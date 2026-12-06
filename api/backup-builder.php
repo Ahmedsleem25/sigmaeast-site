@@ -18,7 +18,7 @@ foreach ($pages as $p => $f) {
 }
 $n = 0;
 foreach (array_keys($assets) as $u) {
-  if ($n >= 150) break;
+  if ($n >= 400) break;
   $name = substr(preg_replace('/[^A-Za-z0-9._-]+/', '_', parse_url($u, PHP_URL_PATH) . '_' . substr(md5($u), 0, 6)), -120);
   $d = get($u); if ($d !== false) { file_put_contents("$dir/assets/$name", $d); $n++; }
 }
