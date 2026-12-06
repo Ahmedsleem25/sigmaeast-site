@@ -222,6 +222,13 @@ dialog::backdrop{background:#141517b3}
 footer{background:var(--ink);color:#a9acb2;font-size:15px}
 footer .fg{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:36px;padding-block:56px}
 footer .fl{display:inline-block;background:#fff;border-radius:6px;padding:8px 12px;margin-bottom:14px}footer .fl img{display:block;height:64px}
+footer ul .en{white-space:nowrap}
+footer .fcerts{display:flex;gap:8px;margin-top:16px}
+footer .fcert{all:unset;cursor:zoom-in;width:64px;height:64px;border-radius:8px;border:1px solid #ffffff1f;background:#fff;overflow:hidden;display:block;user-select:none}
+footer .fcert:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+footer .fcert img{width:100%;height:100%;object-fit:cover;object-position:top;display:block;pointer-events:none}
+footer .fcr{font-size:13px;margin:10px 0 0;color:#a9acb2}
+footer .fsoc{display:flex;gap:8px;margin-top:12px}footer .fsoc a{width:36px;height:36px;border-radius:50%;background:#ffffff14;display:grid;place-items:center;color:#fff}footer .fsoc a:hover{background:var(--or);color:var(--ink)}
 footer h4{color:#fff;font-size:16px;font-weight:500;margin:0 0 12px}
 footer ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}footer a{text-decoration:none}footer a:hover{color:#fff}
 footer .lg{border-top:1px solid #2c2e33;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-block:20px;font-size:14px}
@@ -266,7 +273,7 @@ html[dir=ltr] .k::before{order:0}
 
 <header class="top"><div class="wrap">
   <a class="logo" href="#home" aria-label="Sigma"><img src="logo-lg.webp" alt="شعار سجما المعمارية للمقاولات العامة" width="92" height="54"></a>
-  <nav class="nav" id="nav"><a href="#fleet" data-en="Equipment">المعدات</a><a href="#how" data-en="How it works">آلية التأجير</a><a href="#why" data-en="Why Sigma">لماذا سجما</a><a href="#about" data-en="About">من نحن</a><a href="#docs" data-en="Documents">الوثائق الرسمية</a><a href="#identity" data-en="Identity">هويتنا</a><a href="#contact" data-en="Contact">تواصل</a></nav>
+  <nav class="nav" id="nav"><a href="#fleet" data-en="Equipment">المعدات</a><a href="#how" data-en="How it works">آلية التأجير</a><a href="#why" data-en="Why Sigma">لماذا سجما</a><a href="#about" data-en="About">من نحن</a><a href="#faq" data-en="FAQ">الأسئلة الشائعة</a><a href="#contact" data-en="Contact">تواصل</a></nav>
   <button class="lang" id="lang" type="button" aria-label="English / العربية">EN</button>
   <button class="mb" id="mb" aria-label="Menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2"/></svg></button>
   <a class="btn d" href="tel:+966507080207"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-en="Call now">اتصل الآن</span></a>
@@ -340,15 +347,7 @@ html[dir=ltr] .k::before{order:0}
   <div class="aboutfig"><img src="eq/se220.webp" alt="" loading="lazy"></div>
 </div></section>
 
-<section class="sec g" id="docs"><div class="wrap">
-  <div class="hd"><div><div class="k" data-en="Official documents">الوثائق الرسمية</div><h2 data-en="A registered Saudi company">شركة سعودية مسجلة رسمياً</h2></div><p data-en="Our documents are shown for viewing only. Copies are provided on official request.">الوثائق معروضة للاطلاع فقط، وتُرسل نسخها عند الطلب الرسمي.</p></div>
-  <div class="docs">
-    <article class="doc"><div class="v" data-d="cr" role="button" tabindex="0" aria-label="View"><img src="doc-cr.webp" alt="شهادة السجل التجاري" draggable="false"></div>
-      <div class="i"><h3 data-en="Commercial Registration">شهادة السجل التجاري</h3><span data-en="Unified national number">الرقم الوطني الموحد</span><b class="en">7034357538</b><span class="lock" data-en="View only, not downloadable">للاطلاع فقط، غير قابلة للتحميل</span></div></article>
-    <article class="doc"><div class="v" data-d="vat" role="button" tabindex="0" aria-label="View"><img src="doc-vat.webp" alt="شهادة التسجيل في ضريبة القيمة المضافة" draggable="false"></div>
-      <div class="i"><h3 data-en="VAT Registration Certificate">شهادة التسجيل في ضريبة القيمة المضافة</h3><span data-en="VAT registration number">الرقم الضريبي</span><b class="en">313001003700003</b><span class="lock" data-en="View only, not downloadable">للاطلاع فقط، غير قابلة للتحميل</span></div></article>
-  </div>
-</div></section>
+
 <dialog id="dv"><button class="x" id="dvX" aria-label="Close" style="position:absolute;top:10px;inset-inline-start:10px;z-index:2;width:40px;height:40px;border:0;border-radius:6px;background:#fff;cursor:pointer;font-size:22px">×</button><div class="vb"><img id="dvImg" alt="" draggable="false"></div></dialog>
 
 <section class="band"><div class="wrap">
@@ -394,42 +393,23 @@ html[dir=ltr] .k::before{order:0}
     <span class="btn" style="margin-top:18px" data-en="Open in Google Maps">افتح الموقع في خرائط Google</span></span>
   </a>
 </div></section>
-<style>
-.stn{display:grid;grid-template-columns:1fr 1fr 1.1fr;gap:28px;align-items:center}
-.stn figure{margin:0;position:relative;z-index:1;text-align:center}
-.stn figure img{width:100%;height:auto;display:block;transition:transform .45s cubic-bezier(.2,.7,.2,1);transform-origin:center;cursor:zoom-in}
-.stn figure:hover,.stn figure.zoom{z-index:20}
-.stn>figure:first-child img{transform-origin:right center}.stn .stack img{transform-origin:left center}
-html[dir=ltr] .stn>figure:first-child img{transform-origin:left center}html[dir=ltr] .stn .stack img{transform-origin:right center}
-.stn figure:hover img,.stn figure.zoom img{transform:scale(1.55)}
-.stn figcaption{font-size:14px;color:var(--mu);margin-top:6px}
-.stn .stack{display:grid;gap:22px}
-@media(max-width:860px){.stn{grid-template-columns:1fr 1fr}.stn .stack{grid-column:span 2;grid-template-columns:1fr 1fr}.stn figure:hover img,.stn figure.zoom img{transform:scale(1.25)}}
-@media(hover:none){.stn figure:hover img{transform:none}.stn figure.zoom img{transform:scale(1.3)}}
-@media (prefers-reduced-motion:reduce){.stn figure img{transition:none}}
-</style>
-<section class="sec g" id="identity" style="overflow:hidden"><div class="wrap">
-  <div class="hd"><div><div class="k" data-en="Our identity">هويتنا</div><h2 data-en="Official stationery">الورق الرسمي والمطبوعات</h2></div><p data-en="Hover over an item to enlarge it.">مرّر المؤشر فوق أي نموذج لتكبيره.</p></div>
-  <div class="stn">
-    <figure tabindex="0"><img src="st-lh.webp" alt="الورق الرسمي لسجما" loading="lazy" width="600" height="816"><figcaption data-en="Letterhead">الورق الرسمي</figcaption></figure>
-    <figure tabindex="0"><img src="st-ct.webp" alt="نموذج عقد تأجير المعدات" loading="lazy" width="600" height="816"><figcaption data-en="Rental contract">عقد التأجير</figcaption></figure>
-    <div class="stack">
-      <figure tabindex="0"><img src="st-bf.webp" alt="بطاقة العمل، الوجه الأمامي" loading="lazy" width="600" height="417"><figcaption data-en="Business card">بطاقة العمل</figcaption></figure>
-      <figure tabindex="0"><img src="st-bb.webp" alt="بطاقة العمل، الوجه الخلفي" loading="lazy" width="600" height="416"><figcaption data-en="Business card, back">بطاقة العمل، الخلف</figcaption></figure>
-      <figure tabindex="0"><img src="st-env.webp" alt="الظرف الرسمي" loading="lazy" width="700" height="391"><figcaption data-en="Envelope">الظرف</figcaption></figure>
-    </div>
-  </div>
-</div></section>
+
 
 <footer><div class="wrap">
   <div class="fg">
-    <div><span class="fl"><img src="logo-lg.webp" alt="Sigma" width="109" height="64"></span><p style="margin:0" data-en="Sigma Almimariya Contracting Co. Heavy equipment rental and contracting in Riyadh.">شركة سجما المعمارية للمقاولات العامة. تأجير المعدات الثقيلة والمقاولات في الرياض.</p>
-      <p style="margin:12px 0 0;font-size:14px"><span data-en="CR">السجل التجاري</span> <span class="en">7034357538</span><br><span data-en="VAT">الرقم الضريبي</span> <span class="en">313001003700003</span></p></div>
+    <div><span class="fl"><img src="logo-lg.webp" alt="Sigma" width="109" height="64"></span><p style="margin:0" data-en="Sigma Almimariya Contracting Co. Heavy equipment rental and contracting in Riyadh.">شركة سجما المعمارية للمقاولات العامة. تأجير المعدات الثقيلة والمقاولات في الرياض.</p></div>
     <div><h4 data-en="Equipment">المعدات</h4><ul id="fEq"></ul></div>
-    <div><h4 data-en="Links">روابط</h4><ul><li><a href="#how" data-en="How it works">آلية التأجير</a></li><li><a href="#why" data-en="Why Sigma">لماذا سجما</a></li><li><a href="#docs" data-en="Official documents">الوثائق الرسمية</a></li><li><a href="#faq" data-en="FAQ">الأسئلة الشائعة</a></li><li><a href="SIGMA-Profile-2026.pdf" download data-en="Profile (PDF)">البروفيل (PDF)</a></li></ul></div>
-    <div><h4 data-en="Contact">تواصل</h4><ul><li><a class="en" href="https://wa.me/966507080207" target="_blank" rel="noopener">+966 50 708 0207</a></li><li><a class="en" href="tel:+966114701600">011 470 1600</a></li><li><a class="en" href="mailto:info@sigmaeast.com">info@sigmaeast.com</a></li><li><a href="https://www.facebook.com/profile.php?id=100064415393082" target="_blank" rel="noopener" data-en="Facebook">فيسبوك</a></li></ul></div>
+    <div><h4 data-en="Links">روابط</h4><ul><li><a href="#how" data-en="How it works">آلية التأجير</a></li><li><a href="#why" data-en="Why Sigma">لماذا سجما</a></li><li><a href="#faq" data-en="FAQ">الأسئلة الشائعة</a></li><li><a href="SIGMA-Profile-2026.pdf" download data-en="Profile (PDF)">البروفيل (PDF)</a></li></ul></div>
+    <div><h4 data-en="Contact">تواصل</h4><ul><li><a class="en" href="https://wa.me/966507080207" target="_blank" rel="noopener">+966 50 708 0207</a></li><li><a class="en" href="tel:+966114701600">011 470 1600</a></li><li><a class="en" href="mailto:info@sigmaeast.com">info@sigmaeast.com</a></li></ul>
+      <div class="fcerts" aria-label="الوثائق الرسمية">
+        <button type="button" class="fcert" data-d="cr" title="السجل التجاري 7034357538" aria-label="عرض السجل التجاري"><img src="doc-cr.webp" alt="" width="64" height="64" draggable="false"></button>
+        <button type="button" class="fcert" data-d="vat" title="شهادة الضريبة 313001003700003" aria-label="عرض شهادة الضريبة"><img src="doc-vat.webp" alt="" width="64" height="64" draggable="false"></button>
+      </div>
+      <p class="fcr"><span data-en="CR">سجل تجاري</span>: <span class="en">7034357538</span><br><span data-en="VAT No.">الرقم الضريبي</span>: <span class="en">313001003700003</span></p>
+      <div class="fsoc"><a href="https://www.facebook.com/profile.php?id=100064415393082" target="_blank" rel="noopener" aria-label="Facebook" data-trk="facebook"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M14 8h3V4h-3c-2.8 0-4 1.7-4 4.3V10H7v4h3v8h4v-8h3l1-4h-4V8.6c0-.4.2-.6 1-.6z"/></svg></a><a href="https://wa.me/966507080207" target="_blank" rel="noopener" aria-label="WhatsApp"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.6 11.6 0 0 1-4.6-4.1c-.4-.5-1-1.6-1-2.9s.7-2 1-2.3a1 1 0 0 1 .7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg></a><a href="mailto:info@sigmaeast.com" aria-label="Email"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></a></div>
+    </div>
   </div>
-  <div class="lg"><span>SIGMA ALMIMARIYA CONTRACTING CO.</span><span><span data-en="All rights reserved">جميع الحقوق محفوظة</span> <span id="yr">2026</span></span></div>
+  <div class="lg"><span class="en">SIGMA ALMIMARIYA CONTRACTING CO.</span><span><span data-en="All rights reserved">جميع الحقوق محفوظة</span> <span id="yr">2026</span></span></div>
 </div></footer>
 
 <div class="fab"><a class="w" href="https://wa.me/966507080207" target="_blank" rel="noopener" aria-label="WhatsApp"><svg width="28" height="28" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.6 11.6 0 0 1-4.6-4.1c-.4-.5-1-1.6-1-2.9s.7-2 1-2.3a1 1 0 0 1 .7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg></a><a class="c" href="tel:+966507080207" aria-label="Call"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a></div>
@@ -506,9 +486,9 @@ $('dX').onclick=()=>dlg.close();dlg.addEventListener('click',e=>{if(e.target==dl
 /* official documents: view only */
 const dv=$('dv');
 const openDoc=k=>{$('dvImg').src=`doc-${k}.webp`;dv.showModal()};
-document.querySelectorAll('.doc .v').forEach(v=>{v.onclick=()=>openDoc(v.dataset.d);v.onkeydown=e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();openDoc(v.dataset.d)}}});
+document.querySelectorAll('.fcert').forEach(v=>v.onclick=()=>openDoc(v.dataset.d));
 $('dvX').onclick=()=>dv.close();dv.addEventListener('click',e=>{if(e.target==dv)dv.close()});
-['contextmenu','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('.doc,#dv'))e.preventDefault()}));
+['contextmenu','dragstart'].forEach(ev=>document.addEventListener(ev,e=>{if(e.target.closest('.fcert,#dv'))e.preventDefault()}));
 /* analytics: anonymous visits, clicks and requests -> /api/track.php (works on Hostinger PHP) */
 const TRK='api/track.php';
 const send=o=>{try{const b=JSON.stringify(Object.assign({l:L},o));if(location.protocol.startsWith('http')){if(navigator.sendBeacon)navigator.sendBeacon(TRK,new Blob([b],{type:'application/json'}));else fetch(TRK,{method:'POST',body:b,keepalive:true})}}catch(e){}};
@@ -516,7 +496,6 @@ send({t:'visit',p:location.pathname+location.hash,r:document.referrer,d:innerWid
 document.addEventListener('click',e=>{const a=e.target.closest('a');if(!a)return;const h=a.getAttribute('href')||'';let k=a.dataset.trk||'';
  if(!k){if(h.includes('wa.me'))k='whatsapp';else if(h.startsWith('tel:'))k='call';else if(h.startsWith('mailto:'))k='email';else if(h.includes('.pdf'))k='profile';else if(h.includes('maps.'))k='map';else if(h.includes('facebook.com'))k='facebook'}
  if(k)send({t:'click',k,i:(a.closest('[id]')||{}).id||''})},true);
-document.querySelectorAll('.stn figure').forEach(f=>{f.addEventListener('click',()=>{const on=!f.classList.contains('zoom');document.querySelectorAll('.stn figure.zoom').forEach(x=>x.classList.remove('zoom'));f.classList.toggle('zoom',on)});f.addEventListener('mouseleave',()=>f.classList.remove('zoom'));f.addEventListener('keydown',e=>{if(e.key=='Enter')f.click();if(e.key=='Escape')f.classList.remove('zoom')})});
 $('qf').addEventListener('submit',e=>{e.preventDefault();const v=id=>$(id).value.trim();send({t:'request',eq:v('qEq'),city:v('qCity'),dur:v('qDur'),op:v('qOp')});
  const t=tr(`طلب عرض سعر من موقع سجما\nالمعدة: ${v('qEq')}\nموقع المشروع: ${v('qCity')||'لم يُحدد'}\nمدة الإيجار: ${v('qDur')}\nالتشغيل: ${v('qOp')}`,`Quote request from Sigma website\nEquipment: ${v('qEq')}\nProject location: ${v('qCity')||'Not specified'}\nRental period: ${v('qDur')}\nOperation: ${v('qOp')}`);
  window.open(WA+encodeURIComponent(t),'_blank','noopener')});
