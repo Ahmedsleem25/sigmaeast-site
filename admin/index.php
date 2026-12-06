@@ -11,15 +11,29 @@ $msg = '';
 $act = $_POST['act'] ?? ($_GET['act'] ?? '');
 $okCsrf = isset($_POST['csrf']) && hash_equals($csrf, $_POST['csrf']);
 
-// login / logout
+// security: secret link, lockout, two-step verification, alerts
+require __DIR__ . '/security.php';
+sg_gate_check();
+header('Cache-Control: no-store');
+$lockMin = sg_locked();
 if ($act === 'login') {
-  $tries = $_SESSION['tries'] ?? 0;
-  if ($tries >= 8) { $msg = 'محاولات كثيرة. حاول لاحقاً.'; }
-  elseif (password_verify($_POST['pw'] ?? '', sigma_hash())) { session_regenerate_id(true); $_SESSION['ok'] = 1; $_SESSION['tries'] = 0; header('Location: ./'); exit; }
-  else { $_SESSION['tries'] = $tries + 1; $msg = 'كلمة المرور غير صحيحة.'; }
+  if ($lockMin) { $msg = "تم إيقاف المحاولات مؤقتاً. حاول بعد $lockMin دقيقة."; }
+  elseif (password_verify($_POST['pw'] ?? '', sigma_hash())) {
+    session_regenerate_id(true);
+    if (sg_totp_enabled()) { $_SESSION['pre'] = time(); header('Location: ./'); exit; }
+    sg_clear(); $_SESSION['ok'] = 1; sg_login_alert(); header('Location: ./'); exit;
+  } else { sg_fail(); $lockMin = sg_locked(); $msg = $lockMin ? "تم إيقاف المحاولات $lockMin دقيقة بعد 5 محاولات خاطئة." : 'كلمة المرور غير صحيحة.'; }
 }
-if ($act === 'logout') { session_destroy(); header('Location: ./'); exit; }
+if ($act === 'otp' && !empty($_SESSION['pre'])) {
+  if ($lockMin) { $msg = "تم إيقاف المحاولات مؤقتاً. حاول بعد $lockMin دقيقة."; }
+  elseif (time() - $_SESSION['pre'] > 300) { unset($_SESSION['pre']); $msg = 'انتهت المهلة. سجّل الدخول مرة أخرى.'; }
+  elseif (sg_totp_ok(sg_totp_secret(), $_POST['code'] ?? '')) { unset($_SESSION['pre']); session_regenerate_id(true); sg_clear(); $_SESSION['ok'] = 1; sg_login_alert(); header('Location: ./'); exit; }
+  else { sg_fail(); $lockMin = sg_locked(); $msg = 'رمز التحقق غير صحيح.'; }
+}
+if ($act === 'logout') { $_SESSION = []; session_destroy(); header('Location: ./'); exit; }
 $auth = !empty($_SESSION['ok']);
+$pre = !$auth && !empty($_SESSION['pre']);
+$newGate = '';
 
 const STATUSES = ['جديد', 'تم الرد', 'أُرسل عرض سعر', 'مؤكد', 'مكتمل', 'ملغي'];
 const SOURCES = ['website' => 'الموقع', 'whatsapp' => 'واتساب', 'email' => 'البريد', 'phone' => 'هاتف', 'other' => 'أخرى'];
@@ -37,11 +51,22 @@ if ($auth && $okCsrf) {
     $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? '');
     if ($id && in_array($_POST['status'] ?? '', STATUSES, true)) { $st[$id] = ['s' => $_POST['status'], 'value' => (float)($_POST['value'] ?? 0), 'at' => date('c')]; file_put_contents($sf, json_encode($st, JSON_UNESCAPED_UNICODE), LOCK_EX); $msg = 'حُدّثت الحالة.'; }
   }
+  if ($act === 'gate') { $newGate = sg_gate_create(); $msg = 'تم إنشاء رابط الدخول السري. احفظه الآن.'; }
+  if ($act === 'gate_off') { @unlink(SG_GATE); $msg = 'أُلغي الرابط السري. اللوحة متاحة على /admin.'; }
+  if ($act === 'totp_start') { $_SESSION['totp_new'] = sg_totp_new(); }
+  if ($act === 'totp_confirm' && !empty($_SESSION['totp_new'])) {
+    if (sg_totp_ok($_SESSION['totp_new'], $_POST['code'] ?? '')) { file_put_contents(SG_TOTP, $_SESSION['totp_new'], LOCK_EX); unset($_SESSION['totp_new']); $msg = 'تم تفعيل التحقق بخطوتين.'; sg_mail('تفعيل التحقق بخطوتين في لوحة سجما', 'تم تفعيل التحقق بخطوتين بتاريخ ' . date('Y-m-d H:i')); }
+    else $msg = 'الرمز غير صحيح. أعد المحاولة بالرمز الظاهر في التطبيق.';
+  }
+  if ($act === 'totp_off') {
+    if (sg_totp_enabled() && sg_totp_ok(sg_totp_secret(), $_POST['code'] ?? '')) { @unlink(SG_TOTP); $msg = 'أُلغي التحقق بخطوتين.'; sg_mail('إلغاء التحقق بخطوتين في لوحة سجما', 'تم إلغاء التحقق بخطوتين بتاريخ ' . date('Y-m-d H:i')); }
+    else $msg = 'الرمز غير صحيح.';
+  }
   if ($act === 'pw') {
     $n = $_POST['new'] ?? '';
     if (!password_verify($_POST['old'] ?? '', sigma_hash())) $msg = 'كلمة المرور الحالية غير صحيحة.';
     elseif (mb_strlen($n) < 10) $msg = 'كلمة المرور الجديدة يجب أن تكون 10 أحرف على الأقل.';
-    else { file_put_contents(SIGMA_PW_FILE, password_hash($n, PASSWORD_DEFAULT), LOCK_EX); $msg = 'تم تغيير كلمة المرور.'; }
+    else { file_put_contents(SIGMA_PW_FILE, password_hash($n, PASSWORD_DEFAULT), LOCK_EX); $msg = 'تم تغيير كلمة المرور.'; sg_mail('تغيير كلمة مرور لوحة سجما', 'تم تغيير كلمة المرور بتاريخ ' . date('Y-m-d H:i')); }
   }
 }
 
@@ -113,7 +138,12 @@ button,.btn{font:inherit;background:var(--ink);color:#fff;border:0;border-radius
 .login{max-width:380px;margin:12vh auto;background:#fff;padding:30px;border-radius:8px;border-top:4px solid var(--or);text-align:center}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.g2{grid-template-columns:1fr}.form{grid-template-columns:1fr 1fr}}
 </style></head><body>
-<?php if (!$auth): ?>
+<?php if ($pre): ?>
+<form class="login" method="post"><img src="../logo-lg.webp" alt="سجما" style="height:70px"><h1 style="font-size:20px">التحقق بخطوتين</h1>
+<?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+<p style="color:var(--mu)">اكتب الرمز المكوّن من 6 أرقام من تطبيق Google Authenticator.</p>
+<input type="hidden" name="act" value="otp"><input name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" dir="ltr" style="text-align:center;font-size:24px;letter-spacing:.3em" autofocus required><p><button style="width:100%">تحقق</button></p><p><a href="?act=logout" style="color:var(--mu)">إلغاء</a></p></form>
+<?php elseif (!$auth): ?>
 <form class="login" method="post"><img src="../logo-lg.webp" alt="سجما" style="height:70px"><h1 style="font-size:20px">لوحة طلبات سجما</h1>
 <?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
 <input type="hidden" name="act" value="login"><input type="password" name="pw" placeholder="كلمة المرور" autofocus required><p><button style="width:100%">دخول</button></p></form>
@@ -161,6 +191,32 @@ button,.btn{font:inherit;background:var(--ink);color:#fff;border:0;border-radius
 <select name="status"><?php foreach (STATUSES as $s) echo '<option' . ($s === $r['status'] ? ' selected' : '') . '>' . $s . '</option>'; ?></select><input name="value" type="number" step="1" min="0" value="<?= e($r['value']) ?>" style="width:110px" title="القيمة بالريال"><button>حفظ</button></form></td></tr>
 <?php endforeach; if (!$reqs) echo '<tr><td colspan="7" style="color:var(--mu)">لا توجد طلبات بعد. طلبات نموذج الموقع تظهر هنا تلقائياً.</td></tr>'; ?>
 </table></section>
+<section class="card" id="sec"><h2>الأمان</h2>
+<?php if ($newGate): $gl = (sg_https() ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . '/admin/?k=' . $newGate; ?>
+<div class="msg" style="margin-bottom:14px"><b>رابط الدخول السري (احفظه في المفضلة الآن، لن يظهر مرة أخرى):</b><br><input readonly value="<?= e($gl) ?>" dir="ltr" onclick="this.select()" style="margin-top:6px"></div>
+<?php endif; ?>
+<div class="g2" style="grid-template-columns:1fr 1fr">
+<div><h3 style="font-size:16px;margin:0 0 6px">رابط الدخول السري</h3>
+<p style="color:var(--tx);margin:0 0 10px">عند تفعيله تظهر صفحة «غير موجود» لكل من يفتح /admin بدون الرابط السري. المتصفح الذي تفعّله منه يُحفظ تلقائياً.</p>
+<p><b><?= sg_gate_enabled() ? 'مفعّل' : 'غير مفعّل' ?></b></p>
+<form method="post" style="display:inline"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="act" value="gate"><button><?= sg_gate_enabled() ? 'إنشاء رابط جديد' : 'تفعيل الرابط السري' ?></button></form>
+<?php if (sg_gate_enabled()): ?><form method="post" style="display:inline"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="act" value="gate_off"><button style="background:#fff;color:var(--ink);border:1px solid var(--ln)">إلغاء</button></form><?php endif; ?></div>
+<div><h3 style="font-size:16px;margin:0 0 6px">التحقق بخطوتين</h3>
+<p style="color:var(--tx);margin:0 0 10px">رمز من تطبيق Google Authenticator على جوالك عند كل دخول، بالإضافة إلى كلمة المرور.</p>
+<?php if (sg_totp_enabled()): ?>
+<p><b>مفعّل</b></p><form method="post" style="display:flex;gap:8px;max-width:360px"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="act" value="totp_off"><input name="code" placeholder="الرمز للإلغاء" inputmode="numeric" dir="ltr"><button style="background:#fff;color:var(--ink);border:1px solid var(--ln);white-space:nowrap">إلغاء التفعيل</button></form>
+<?php elseif (!empty($_SESSION['totp_new'])): $uri = 'otpauth://totp/Sigma%20Dashboard:' . rawurlencode('info@sigmaeast.com') . '?secret=' . $_SESSION['totp_new'] . '&issuer=Sigma%20Dashboard'; ?>
+<ol style="margin:0 0 10px;padding-right:18px;color:var(--tx)"><li>افتح Google Authenticator واضغط + ثم «مسح رمز QR».</li><li>امسح الرمز، أو أدخل المفتاح يدوياً.</li><li>اكتب الرمز الظاهر في التطبيق واضغط تأكيد.</li></ol>
+<div id="qr" style="background:#fff;padding:10px;display:inline-block;border:1px solid var(--ln)"></div>
+<p class="en" style="font-size:13px;word-break:break-all;margin:8px 0"><?= e(trim(chunk_split($_SESSION['totp_new'], 4, ' '))) ?></p>
+<form method="post" style="display:flex;gap:8px;max-width:360px"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="act" value="totp_confirm"><input name="code" placeholder="000000" inputmode="numeric" dir="ltr" required><button>تأكيد</button></form>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script>new QRCode(document.getElementById('qr'),{text:<?= json_encode($uri) ?>,width:180,height:180});</script>
+<?php else: ?>
+<p><b>غير مفعّل</b></p><form method="post"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="act" value="totp_start"><button class="btn o" style="border:0">تفعيل التحقق بخطوتين</button></form>
+<?php endif; ?></div>
+</div>
+<p style="color:var(--mu);font-size:13px;margin:14px 0 0">إيقاف تلقائي 30 دقيقة لأي جهاز بعد 5 محاولات خاطئة، وتصل رسالة إلى info@sigmaeast.com عند كل دخول ناجح أو تغيير في إعدادات الأمان. للطوارئ: احذف api/data/gate.hash أو api/data/totp.secret من File Manager في Hostinger.</p>
+</section>
 <section class="card"><h2>تغيير كلمة المرور</h2>
 <form class="form" method="post"><input type="hidden" name="act" value="pw"><input type="hidden" name="csrf" value="<?= $csrf ?>"><label>الحالية<input type="password" name="old" required></label><label>الجديدة (10 أحرف على الأقل)<input type="password" name="new" required></label><div style="align-self:end"><button>تغيير</button></div></form></section>
 </main>

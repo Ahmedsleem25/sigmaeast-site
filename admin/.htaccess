@@ -1,1 +1,4 @@
 Header set X-Robots-Tag "noindex, nofollow"
+<Files "security.php">
+  Require all denied
+</Files>
