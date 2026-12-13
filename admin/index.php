@@ -332,7 +332,7 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
  <div class="bars"><?php foreach ($days as $d => $v) echo '<div style="height:' . round($v / $max * 100) . '%" data-t="' . e($d) . ': ' . $v . '"></div>'; ?></div></section>
 <div class="g2">
  <section class="card"><h2>الطلبات حسب المصدر</h2><?php foreach (SOURCES as $k => $l) echo '<div class="row"><span>' . $l . '</span><b class="en">' . ($bySrc[$k] ?? 0) . '</b></div>'; ?></section>
- <section class="card"><h2>نقرات آخر 30 يوماً</h2><?php foreach (['whatsapp' => 'واتساب', 'call' => 'اتصال', 'email' => 'بريد', 'profile' => 'تحميل البروفيل', 'map' => 'الخريطة', 'facebook' => 'فيسبوك'] as $k => $l) echo '<div class="row"><span>' . $l . '</span><b class="en">' . ($clk[$k] ?? 0) . '</b></div>'; ?></section>
+ <section class="card"><h2>نقرات آخر 30 يوماً</h2><?php foreach (['whatsapp' => 'واتساب', 'call' => 'اتصال', 'email' => 'بريد', 'profile' => 'تحميل البروفايل', 'map' => 'الخريطة', 'facebook' => 'فيسبوك'] as $k => $l) echo '<div class="row"><span>' . $l . '</span><b class="en">' . ($clk[$k] ?? 0) . '</b></div>'; ?></section>
  <section class="card"><h2>حالة الطلبات</h2><?php foreach (STATUSES as $s) echo '<div class="row"><span>' . $s . '</span><b class="en">' . ($byStatus[$s] ?? 0) . '</b></div>'; ?></section>
 </div>
 <div class="g2" style="grid-template-columns:2fr 1fr">
