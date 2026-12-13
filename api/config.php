@@ -24,7 +24,7 @@ const SIGMA_EQ = [
   'STR100C-8C' => 'رصاصة استيل SANY STR100C-8C', 'SPR160C-8' => 'رصاصة كفرات أسفلت SANY SPR160C-8', 'SSP90C-8C' => 'فرادة أسفلت SANY SSP90C-8C',
   'SPS60-C6' => 'فرادة أسفلت SHANTUI SPS60-C6', 'SCM2000C-10R' => 'ماكينة كشط أسفلت SANY SCM2000C-10R',
 ];
-const SIGMA_COST = ['transport' => 'التحميل والنقل ذهاباً وإياباً', 'housing' => 'سكن المشغّل', 'food' => 'إعاشة المشغّل', 'diesel' => 'الديزل'];
+const SIGMA_COST = ['transport' => 'التحميل والنقل ذهاباً وإياباً', 'housing' => 'سكن المشغّل', 'food' => 'إعاشة المشغّل', 'diesel' => 'ديزل المعدة'];
 const SIGMA_UNITS = ['day' => 'يوم', 'week' => 'أسبوع', 'month' => 'شهر'];
 const SIGMA_UNIT_DAYS = ['day' => 1, 'week' => 7, 'month' => 30];
 

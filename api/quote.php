@@ -28,6 +28,7 @@ $cost = [];
 foreach (SIGMA_COST as $k => $label) {
   $v = $in['cost'][$k] ?? '';
   if ($op === 'without' && in_array($k, ['housing', 'food'], true)) $v = 'na';
+  if (in_array($k, ['transport', 'diesel'], true)) $v = 'renter'; // always on the renter
   $cost[$k] = in_array($v, ['renter', 'sigma', 'na'], true) ? $v : 'renter';
 }
 $start = preg_match('/^\d{4}-\d{2}-\d{2}$/', $in['start'] ?? '') ? $in['start'] : '';

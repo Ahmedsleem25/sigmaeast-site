@@ -26,13 +26,13 @@ function qs_prefill($r, $rates) {
   if (($r['op'] ?? '') === 'with' || ($r['operator'] ?? '') === 'مع مشغّل') $it[] = ['label' => 'مشغّل', 'detail' => '', 'qty' => $qty, 'units' => $n, 'unit' => $ul, 'price' => (float)($er['op_' . $u] ?? 0), 'who' => 'sigma'];
   $ex = $rates['extra'];
   $add = function ($k, $units, $unit, $price) use (&$it, $cost, $qty) {
-    $w = $cost[$k] ?? 'renter'; if ($w === 'na') return;
+    $w = in_array($k, ['transport', 'diesel'], true) ? 'renter' : ($cost[$k] ?? 'renter'); if ($w === 'na') return;
     $it[] = ['label' => SIGMA_COST[$k], 'detail' => '', 'qty' => $qty, 'units' => $units, 'unit' => $unit, 'price' => $w === 'sigma' ? (float)$price : 0, 'who' => $w];
   };
-  $add('transport', 2, 'رحلة', $ex['transport']);
+  $add('transport', 2, 'رحلة', 0);
   $add('housing', $days, 'يوم', $ex['housing']);
   $add('food', $days, 'يوم', $ex['food']);
-  $add('diesel', $days, 'يوم', $ex['diesel']);
+  $add('diesel', $days, 'يوم', 0);
   return ['items' => $it, 'vat' => $rates['vat'], 'discount' => 0, 'pay' => $rates['pay'], 'inst' => $rates['inst'], 'validity' => $rates['validity'], 'terms' => $rates['terms'], 'date' => date('Y-m-d'), 'by' => ''];
 }
 function qs_money($v) { return number_format((float)$v, 2); }

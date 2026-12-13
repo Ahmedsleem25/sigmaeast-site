@@ -304,11 +304,9 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
 <div style="overflow-x:auto"><table><tr><th>المعدة</th><th>إيجار يومي</th><th>أسبوعي</th><th>شهري</th><th>مشغّل يومي</th><th>أسبوعي</th><th>شهري</th></tr>
 <?php foreach (SIGMA_EQ as $m => $nm): ?><tr><td><?= e($nm) ?></td><?php foreach (['day', 'week', 'month', 'op_day', 'op_week', 'op_month'] as $k): ?><td><input name="eq[<?= e($m) ?>][<?= $k ?>]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['eq'][$m][$k] ?? 0)) ?>" style="width:100px"></td><?php endforeach; ?></tr><?php endforeach; ?>
 </table></div>
-<h3 style="font-size:16px;margin:18px 0 8px">التكاليف الإضافية (عندما تكون على سجما)</h3>
-<div class="form"><label>التحميل والنقل (لكل رحلة)<input name="extra[transport]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['transport'])) ?>"></label>
-<label>سكن المشغّل (لليوم)<input name="extra[housing]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['housing'])) ?>"></label>
-<label>إعاشة المشغّل (لليوم)<input name="extra[food]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['food'])) ?>"></label>
-<label>الديزل (لليوم)<input name="extra[diesel]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['diesel'])) ?>"></label></div>
+<h3 style="font-size:16px;margin:18px 0 8px">التكاليف الإضافية (عندما تكون على سجما)</h3><p class="mu" style="margin:0 0 8px">التحميل والنقل ذهاباً وإياباً وديزل المعدة دائماً على المستأجر.</p>
+<div class="form"><label>سكن المشغّل (لليوم)<input name="extra[housing]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['housing'])) ?>"></label>
+<label>إعاشة المشغّل (لليوم)<input name="extra[food]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['food'])) ?>"></label></div>
 <h3 style="font-size:16px;margin:18px 0 8px">إعدادات العرض</h3>
 <div class="form"><label>الضريبة %<input name="vat" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['vat'])) ?>"></label><label>صلاحية العرض (يوم)<input name="validity" type="number" min="1" value="<?= e($RT['validity']) ?>"></label><label class="w2">طريقة الدفع<input name="pay" value="<?= e($RT['pay']) ?>"></label></div>
 <h3 style="font-size:16px;margin:18px 0 8px">الدفعات الافتراضية</h3>
