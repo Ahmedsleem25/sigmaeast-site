@@ -58,11 +58,12 @@ function sg_totp_secret() { return trim(file_get_contents(SG_TOTP)); }
 function sg_totp_new() { return sg_b32e(random_bytes(20)); }
 
 // ---------- e-mail alerts ----------
-function sg_mail($subject, $body) {
+function sg_mail_to($to, $subject, $body) {
   $h = "From: Sigma Dashboard <no-reply@sigmaeast.com>\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-  @mail(SG_ALERT_TO, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $h);
+  return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $h);
 }
-function sg_login_alert() {
+function sg_mail($subject, $body) { return sg_mail_to(SG_ALERT_TO, $subject, $body); }
+function sg_login_alert($who = '') {
   $ua = substr($_SERVER['HTTP_USER_AGENT'] ?? '', 0, 160);
-  sg_mail('تسجيل دخول إلى لوحة طلبات سجما', "تم تسجيل دخول ناجح إلى لوحة الطلبات.\nالوقت: " . date('Y-m-d H:i') . " (الرياض)\nالعنوان: " . sg_ip() . "\nالجهاز: $ua\n\nإن لم تكن أنت، غيّر كلمة المرور فوراً من اللوحة.");
+  sg_mail('تسجيل دخول إلى لوحة طلبات سجما', "تم تسجيل دخول ناجح إلى لوحة الطلبات.\nبواسطة: $who\nالوقت: " . date('Y-m-d H:i') . " (الرياض)\nالعنوان: " . sg_ip() . "\nالجهاز: $ua\n\nإن لم تكن أنت، احذف البريد من قائمة الدخول وفعّل التحقق بخطوتين من اللوحة.");
 }

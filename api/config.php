@@ -15,3 +15,44 @@ function sigma_read($name) {
 }
 function sigma_append($name, $rec) { file_put_contents(SIGMA_DATA . '/' . $name, json_encode($rec, JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); }
 function sigma_clean($s, $n = 200) { return mb_substr(trim(strip_tags((string)$s)), 0, $n); }
+
+// ---------- shared settings for quotes and admin sign-in ----------
+define('SIGMA_MAIL_DOMAIN', 'sigmaeast.com');
+define('SIGMA_SITE', 'https://www.sigmaeast.com');
+const SIGMA_EQ = [
+  'SG27-C5' => 'جريدر SHANTUI SG27-C5', 'SE220' => 'حفار SHANTUI SE220', 'SR12-B6' => 'رصاصة ترابية SHANTUI SR12-B6',
+  'STR100C-8C' => 'رصاصة استيل SANY STR100C-8C', 'SPR160C-8' => 'رصاصة كفرات أسفلت SANY SPR160C-8', 'SSP90C-8C' => 'فرادة أسفلت SANY SSP90C-8C',
+  'SPS60-C6' => 'فرادة أسفلت SHANTUI SPS60-C6', 'SCM2000C-10R' => 'ماكينة كشط أسفلت SANY SCM2000C-10R',
+];
+const SIGMA_COST = ['transport' => 'التحميل والنقل ذهاباً وإياباً', 'housing' => 'سكن المشغّل', 'food' => 'إعاشة المشغّل', 'diesel' => 'الديزل'];
+const SIGMA_UNITS = ['day' => 'يوم', 'week' => 'أسبوع', 'month' => 'شهر'];
+const SIGMA_UNIT_DAYS = ['day' => 1, 'week' => 7, 'month' => 30];
+
+// random server secret, created once, never in the repository
+function sigma_secret() {
+  $f = SIGMA_DATA . '/app.secret';
+  if (!file_exists($f)) { file_put_contents($f, bin2hex(random_bytes(32)), LOCK_EX); @chmod($f, 0600); }
+  return trim(file_get_contents($f));
+}
+function sigma_json($name, $def = []) { $f = SIGMA_DATA . '/' . $name; return file_exists($f) ? (json_decode(file_get_contents($f), true) ?: $def) : $def; }
+function sigma_json_put($name, $data) { file_put_contents(SIGMA_DATA . '/' . $name, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX); }
+function sigma_quote_key($id) { return substr(hash_hmac('sha256', 'quote:' . $id, sigma_secret()), 0, 24); }
+function sigma_quote_url($id) { return SIGMA_SITE . '/quote/?id=' . rawurlencode($id) . '&k=' . sigma_quote_key($id); }
+// Saudi mobile to international digits for wa.me
+function sigma_phone_wa($p) {
+  $d = preg_replace('/\D/', '', strtr((string)$p, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9']));
+  if (preg_match('/^05\d{8}$/', $d)) return '966' . substr($d, 1);
+  if (preg_match('/^5\d{8}$/', $d)) return '966' . $d;
+  if (preg_match('/^00(\d+)$/', $d, $m)) return $m[1];
+  return $d;
+}
+// company addresses allowed to sign in to the dashboard (admins.json); default info@
+function sigma_admins() { $a = sigma_json('admins.json', []); return $a ?: ['info@' . SIGMA_MAIL_DOMAIN]; }
+function sigma_is_company_mail($e) { return (bool)preg_match('/^[a-z0-9._%+-]+@' . preg_quote(SIGMA_MAIL_DOMAIN, '/') . '$/', $e); }
+// default prices and quote terms (rates.json), edited from the dashboard
+function sigma_rates() {
+  $r = sigma_json('rates.json', []);
+  $r += ['eq' => [], 'extra' => [], 'vat' => 15, 'validity' => 7, 'pay' => 'تحويل بنكي', 'inst' => [['كامل المبلغ', 100]], 'terms' => ''];
+  $r['extra'] += ['transport' => 0, 'housing' => 0, 'food' => 0, 'diesel' => 0];
+  return $r;
+}

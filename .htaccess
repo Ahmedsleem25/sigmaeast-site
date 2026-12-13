@@ -1,5 +1,6 @@
 Options -Indexes
 DirectoryIndex index.html index.php
+ErrorDocument 404 /404.html
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   Header set Referrer-Policy "strict-origin-when-cross-origin"
@@ -11,3 +12,12 @@ DirectoryIndex index.html index.php
   Require all denied
 </FilesMatch>
 RedirectMatch 404 /\.git
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # one address for search engines: sigmaeast.com -> https://www.sigmaeast.com
+  RewriteCond %{HTTP_HOST} ^sigmaeast\.com$ [NC]
+  RewriteRule ^ https://www.sigmaeast.com%{REQUEST_URI} [R=301,L]
+  # English version
+  RewriteRule ^en/$ /en [R=301,L]
+  RewriteRule ^en$ index.html [L]
+</IfModule>
