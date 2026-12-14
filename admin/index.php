@@ -268,13 +268,17 @@ if ($auth) {
 }
 // page chrome
 $page = isset($_GET['q']) ? 'req' : (isset($_GET['rates']) ? 'rates' : preg_replace('/[^a-z]/', '', $_GET['p'] ?? 'home'));
-$NAV = ['home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'], 'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'],
-  'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3'], 'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
-  'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2'], 'rates' => ['الأسعار الافتراضية', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'],
+$NAV = ['home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
+  'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'],
+  'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3'],
+  'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2'],
+  'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
+  'rates' => ['الأسعار الافتراضية', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'],
   'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2']];
 if (!isset($NAV[$page])) $page = 'home';
 function ico($d, $s = 20) { return '<svg width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $d . '"/></svg>'; }
 function money($v) { return '<span class="num">' . number_format((float)$v) . '</span>'; }
+function ard($d, $t = false) { if (!$d) return '—'; $ts = strtotime($d); if (!$ts) return e($d); $M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '<span class="dt">' . date('j', $ts) . ' ' . $M[date('n', $ts) - 1] . ' ' . date('Y', $ts) . ($t ? ' · <span class="num">' . date('H:i', $ts) . '</span>' : '') . '</span>'; }
 function barlist($arr, $label, $total, $max = 8, $empty = 'لا توجد بيانات بعد.') {
   if (!$arr) return '<p class="mu">' . $empty . '</p>';
   $o = '<div class="bl">'; $top = max(1, max($arr));
@@ -289,74 +293,121 @@ const DEV_AR = ['mobile' => 'جوال', 'desktop' => 'كمبيوتر', 'tablet' 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600&family=Noto+Naskh+Arabic:wght@600;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f6f9;--side:#0f1b2d;--side-act:#1c2c44;--side-ln:#2a3a52;--side-tx:#c5cfdd;--side-mu:#7f8ea6;--sf:#fff;--ln:#e3e7ee;--ln2:#cbd3de;--ink:#0f1b2d;--ink2:#334155;--mu:#64748b;--brand:#ee7b30;--pr:#c2541a;--prs:#fff4ec;--chip:#e9edf3;--dg:#b42318;--dgs:#fdecea;--ok:#1f7a4a;--oks:#e6f4ec;--wrs:#fbf1de;--wr:#8a5a00}
-*{box-sizing:border-box}html,body{margin:0}body{font:15px/1.65 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--ink);background:var(--bg)}
+:root{--bg:#f4f6f9;--side:#0f1b2d;--side-act:#1c2c44;--side-ln:#2a3a52;--side-tx:#c5cfdd;--side-mu:#7f8ea6;--sf:#fff;--sf2:#f8fafc;--ln:#e3e7ee;--ln-s:#edf1f6;--ln2:#cbd3de;--ink:#0f1b2d;--ink2:#334155;--mu:#64748b;--brand:#ee7b30;--pr:#c2541a;--prh:#a8471a;--prs:#fff4ec;--chip:#e9edf3;--dg:#b42318;--dgs:#fdecea;--ok:#1f7a4a;--oks:#e6f4ec;--wrs:#fbf1de;--wr:#8a5a00;--r:14px;--sh:0 1px 2px #0f1b2d0a}
+*{box-sizing:border-box}html,body{margin:0}body{font:14.5px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 .num,.en{font-family:"IBM Plex Sans","IBM Plex Sans Arabic",sans-serif;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
-h1,h2,h3{font-family:"Noto Naskh Arabic","IBM Plex Sans Arabic",serif;font-weight:700;margin:0;color:var(--ink)}
-a{color:var(--pr)}.mu{color:var(--mu)}small{font-size:13px}
+h1{font:700 28px/1.35 "Noto Naskh Arabic","IBM Plex Sans Arabic",serif;margin:0;color:var(--ink)}
+h2,h3{font-family:"IBM Plex Sans Arabic",sans-serif;font-weight:600;margin:0;color:var(--ink)}
+a{color:var(--pr);text-underline-offset:3px}.mu{color:var(--mu)}small{font-size:12.5px}b{font-weight:600}
+:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 /* shell */
-.app{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
-.side{background:var(--side);color:var(--side-tx);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;padding:18px 14px}
-.brand{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--side-ln);background:#16253b;border-radius:12px;margin-bottom:18px}
-.brand img{height:42px;background:#fff;border-radius:8px;padding:4px 6px}.brand b{display:block;color:#fff;font-size:14px}.brand small{color:var(--side-mu);font-size:12px}
-.nav-h{color:var(--side-mu);font-size:12px;margin:6px 10px 6px}
-.nav a{display:flex;align-items:center;gap:10px;color:var(--side-tx);text-decoration:none;padding:10px 12px;border-radius:10px;margin-bottom:2px;font-size:14.5px}
-.nav a:hover{background:#16253b;color:#fff}.nav a[aria-current]{background:var(--side-act);color:#fff;box-shadow:inset -3px 0 0 var(--brand)}
-.nav a .cnt{margin-inline-start:auto;background:var(--dg);color:#fff;font:600 12px "IBM Plex Sans";border-radius:999px;padding:1px 8px}
-.side-f{margin-top:auto;border-top:1px solid var(--side-ln);padding:14px 6px 0;display:grid;gap:10px}
-.who{font-size:12.5px;color:var(--side-mu);word-break:break-all}.who b{color:var(--side-tx);font-weight:500}
-.side-f form button{width:100%;background:transparent;border:1px solid var(--side-ln);color:var(--side-tx);min-height:38px}
+.app{display:grid;grid-template-columns:256px minmax(0,1fr);min-height:100vh}
+.side{background:var(--side);color:var(--side-tx);display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow-y:auto;padding:20px 14px 16px}
+.brand{display:flex;align-items:center;gap:12px;padding:4px 6px 18px;margin-bottom:8px;border-bottom:1px solid var(--side-ln)}
+.brand img{height:40px;width:auto;background:#fff;border-radius:8px;padding:4px 6px}.brand b{display:block;color:#fff;font-size:14.5px;line-height:1.3}.brand small{color:var(--side-mu);font-size:12px}
+.nav-h{color:var(--side-mu);font-size:11.5px;letter-spacing:.3px;margin:16px 12px 6px}
+.nav a{display:flex;align-items:center;gap:10px;color:var(--side-tx);text-decoration:none;padding:9px 12px;border-radius:8px;margin-bottom:2px;font-size:14px}
+.nav a svg{opacity:.75;flex:none}.nav a:hover{background:#16253b;color:#fff}.nav a[aria-current]{background:var(--side-act);color:#fff;font-weight:600;box-shadow:inset -3px 0 0 var(--brand)}.nav a[aria-current] svg{opacity:1;color:var(--brand)}
+.nav a .cnt{margin-inline-start:auto;background:var(--dg);color:#fff;font:600 11.5px/1.6 "IBM Plex Sans";border-radius:999px;padding:0 7px;min-width:20px;text-align:center}.nav a .cnt.wr{background:#b7791f}
+.side-f{margin-top:auto;border-top:1px solid var(--side-ln);padding:14px 6px 0;display:grid;gap:12px}
+.who{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--side-mu);min-width:0}.who .av{width:32px;height:32px;border-radius:50%;background:var(--side-act);color:#fff;display:grid;place-items:center;font:600 13px "IBM Plex Sans";flex:none;text-transform:uppercase}
+.who span{min-width:0}.who b{display:block;color:var(--side-tx);font-weight:500;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.side-f form button{width:100%;background:transparent;border:1px solid var(--side-ln);color:var(--side-tx);min-height:38px;font-size:13.5px}.side-f form button:hover{background:#16253b;border-color:#3a4c66}
 .made{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--side-mu)}
 .wkd{display:inline-flex;align-items:center;text-decoration:none;padding:5px 10px;border:1px solid #ffffff26;border-radius:6px;background:#ffffff0d}.wkd:hover{border-color:var(--brand)}
 .wkd-mark{display:inline-flex;align-items:baseline;gap:4px;line-height:1;direction:ltr;color:#fff}.wkd-mark b{font:800 14px Outfit,sans-serif;letter-spacing:.06em}.wkd-mark i{font:500 10px Outfit,sans-serif;font-style:normal;letter-spacing:.28em;color:var(--brand)}
-.main{min-width:0}.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:22px 32px 6px}.top h1{font-size:24px;margin-inline-end:auto}.top p{flex-basis:100%;margin:2px 0 0;color:var(--mu)}
-.body{padding:14px 32px 40px;display:grid;gap:18px;max-width:1320px}
+.main{min-width:0}
+.top{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;padding:30px 40px 0;max-width:1400px}
+.top .tt{margin-inline-end:auto;min-width:0}.top .tt p{margin:6px 0 0;color:var(--mu);font-size:14px;max-width:760px}
+.crumb{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mu);text-decoration:none;margin-bottom:6px}.crumb:hover{color:var(--ink)}
+.body{padding:22px 40px 56px;display:grid;gap:20px;max-width:1400px}
 /* parts */
-.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:20px}.card>h2{font-size:18px;margin-bottom:12px;display:flex;align-items:center;gap:8px}.card>h2 .mu{font:400 13px "IBM Plex Sans Arabic";margin-inline-start:auto}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
-.kpi{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px 18px}.kpi span{color:var(--mu);font-size:13.5px}.kpi b{display:block;font:600 26px "IBM Plex Sans";direction:ltr;text-align:right;margin-top:4px}
-.kpi.dg{border-color:#f3c6c1;background:#fff8f7}.kpi.dg b{color:var(--dg)}.kpi.wr b{color:var(--wr)}.kpi.ok b{color:var(--ok)}.kpi small{display:block;color:var(--mu);margin-top:2px}
-.g{display:grid;gap:18px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g21{grid-template-columns:2fr 1fr}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--ln)}.row:last-child{border-bottom:0}
-.bars{display:flex;align-items:flex-end;gap:4px;height:150px;direction:ltr}.bars div{flex:1;background:var(--brand);min-height:2px;border-radius:3px 3px 0 0;position:relative;opacity:.85}.bars div:hover{opacity:1}
-.bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;translate:-50% -4px;background:var(--ink);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;white-space:nowrap}
-.bl{display:grid;gap:8px}.bl-r{display:grid;grid-template-columns:minmax(110px,1.2fr) 2fr 44px 40px;align-items:center;gap:10px;font-size:14px}.bl-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bl-t{height:8px;background:var(--chip);border-radius:99px;overflow:hidden}.bl-t i{display:block;height:100%;background:var(--brand);border-radius:99px}.bl-r b{text-align:left}
-.tbl{overflow-x:auto;border:1px solid var(--ln);border-radius:14px;background:var(--sf)}
-table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}th,td{text-align:right;padding:10px 12px;border-bottom:1px solid var(--ln);vertical-align:top}
-th{background:#f8fafc;color:var(--ink2);font-weight:600;font-size:13px;white-space:nowrap}tr:last-child td{border-bottom:0}.card table th{background:#f8fafc}
-.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:500;background:var(--chip);color:var(--ink2);white-space:nowrap}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:18px 20px;box-shadow:var(--sh);min-width:0}
+.card>h2{font-size:15.5px;display:flex;align-items:center;gap:10px;margin:-18px -20px 16px;padding:14px 20px;border-bottom:1px solid var(--ln)}
+.card>h2 .mu,.card>h2>a{font:400 13px "IBM Plex Sans Arabic";margin-inline-start:auto;color:var(--mu);text-decoration:none}.card>h2>a:hover{color:var(--pr)}
+.card>.tbl{margin:-16px -20px -18px;border:0;border-radius:0 0 var(--r) var(--r);box-shadow:none}.card>.tbl:not(:last-child){margin-bottom:16px;border-bottom:1px solid var(--ln)}
+.card>h2+.tbl{margin-top:-16px}.card>.tabs+.tbl,.card>p+.tbl{margin-top:0}
+.sub{font-size:14px;color:var(--ink2);margin:20px 0 10px;padding-top:16px;border-top:1px solid var(--ln)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.kpi{display:flex;flex-direction:column;gap:2px;background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);text-decoration:none;color:inherit;position:relative}
+a.kpi:hover{border-color:var(--ln2)}
+.kpi span{color:var(--mu);font-size:13px;display:flex;align-items:center;gap:8px}.kpi span::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ln2);flex:none}
+.kpi b{font:600 28px/1.25 "IBM Plex Sans";direction:ltr;text-align:right;margin-top:4px;color:var(--ink)}.kpi b.t{font:600 19px/1.5 "IBM Plex Sans Arabic";direction:rtl}
+.kpi small{color:var(--mu)}
+.kpi.dg span::before{background:var(--dg)}.kpi.dg b{color:var(--dg)}.kpi.wr span::before{background:#d99a1f}.kpi.wr b{color:var(--wr)}.kpi.ok span::before{background:var(--ok)}.kpi.ok b{color:var(--ok)}.kpi.pr span::before{background:var(--brand)}
+.g{display:grid;gap:20px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln-s);font-size:14px}.row:first-of-type{padding-top:0}.row:last-child{border-bottom:0;padding-bottom:0}
+.row b.num{font-weight:600}
+/* to-do list (as in Bolisa home) */
+.todo{list-style:none;margin:-16px -20px -18px;padding:0}
+.todo li{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:1px solid var(--ln-s);flex-wrap:wrap}.todo li:last-child{border-bottom:0}
+.todo .k{flex:0 0 108px;font-size:12px;font-weight:600}.todo .k.dg{color:var(--dg)}.todo .k.wr{color:var(--wr)}.todo .k.ok{color:var(--ok)}.todo .k.pr{color:var(--pr)}
+.todo .x{flex:1 1 240px;display:flex;flex-direction:column;gap:1px;min-width:0}.todo .x b{font-size:14px}.todo .x span{font-size:13px;color:var(--mu)}
+.todo .w{font-size:13px;color:var(--ink2);white-space:nowrap}.todo .w.dg{color:var(--dg)}
+.todo .empty{padding:28px 20px}
+/* charts */
+.bars{display:flex;align-items:flex-end;gap:5px;height:168px;direction:ltr;padding-top:8px;border-bottom:1px solid var(--ln)}.bars div{flex:1;background:#f3b78f;min-height:2px;border-radius:3px 3px 0 0;position:relative}.bars div:last-child{background:var(--brand)}.bars div:hover{background:var(--pr)}
+.bars div:hover::after{content:attr(data-t);position:absolute;bottom:100%;left:50%;translate:-50% -6px;background:var(--ink);color:#fff;font:12px "IBM Plex Sans";padding:3px 8px;border-radius:6px;white-space:nowrap;z-index:2}
+.bars-x{display:flex;justify-content:space-between;direction:ltr;font:12px "IBM Plex Sans";color:var(--mu);margin-top:6px}
+.bl{display:grid;gap:11px}.bl-r{display:grid;grid-template-columns:minmax(96px,1.1fr) 2fr 40px 40px;align-items:center;gap:12px;font-size:13.5px}.bl-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-t{height:8px;background:var(--chip);border-radius:99px;overflow:hidden}.bl-t i{display:block;height:100%;background:var(--brand);border-radius:99px}.bl-r b{text-align:left;font-weight:600}.bl-r small{text-align:left}
+/* tables */
+.tbl{overflow-x:auto;border:1px solid var(--ln);border-radius:var(--r);background:var(--sf);box-shadow:var(--sh)}
+table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+th,td{text-align:right;padding:13px 16px;border-bottom:1px solid var(--ln-s);vertical-align:middle}
+th{background:var(--sf2);color:var(--mu);font-weight:600;font-size:12.5px;white-space:nowrap;border-bottom-color:var(--ln);padding-block:11px}
+tbody tr:hover td,table tr:hover>td{background:#fbfcfd}tr:last-child>td{border-bottom:0}
+td .mu,td small{font-size:12.5px}td.act{white-space:nowrap;text-align:left}td.act>*{vertical-align:middle}td.act form{display:inline}
+tr.ed>td{background:var(--sf2)!important;padding:16px}tr[hidden]{display:none}
+.l2{display:block;font-size:12.5px;color:var(--mu);margin-top:1px}
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip);color:var(--ink2);white-space:nowrap;line-height:1.8}
+.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}.pill.plain::before{display:none}
 .pill.dg{background:var(--dgs);color:var(--dg)}.pill.ok{background:var(--oks);color:var(--ok)}.pill.wr{background:var(--wrs);color:var(--wr)}.pill.pr{background:var(--prs);color:var(--pr)}
-.tabs{display:flex;gap:6px;flex-wrap:wrap}.tabs a{padding:6px 14px;border-radius:999px;background:var(--chip);color:var(--ink2);text-decoration:none;font-size:13.5px}.tabs a[aria-current]{background:var(--ink);color:#fff}
-input,select,textarea{font:inherit;border:1px solid var(--ln2);border-radius:10px;padding:9px 11px;width:100%;background:#fff;color:var(--ink);min-height:44px}
-input:focus,select:focus,textarea:focus{outline:2px solid #f4c7a6;border-color:var(--pr)}input[type=file]{padding:8px;min-height:auto}
-label{display:grid;gap:4px;font-size:13.5px;color:var(--ink2)}
-.form{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.form .w2{grid-column:span 2}.form .w4{grid-column:1/-1}
-button,.btn{font:500 14.5px "IBM Plex Sans Arabic",sans-serif;background:var(--pr);color:#fff;border:1px solid var(--pr);border-radius:10px;padding:9px 16px;min-height:44px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-button:hover,.btn:hover{background:#a8471a}.btn.s,button.s{background:#fff;color:var(--ink);border-color:var(--ln2)}.btn.s:hover,button.s:hover{background:#f8fafc}
-.btn.sm,button.sm{min-height:34px;padding:5px 12px;font-size:13.5px;border-radius:8px}.btn.wa{background:#128C4A;border-color:#128C4A}.btn.dg,button.dg{background:#fff;color:var(--dg);border-color:#f3c6c1}
-.msg{background:var(--prs);border:1px solid #f4c7a6;color:#7a3410;padding:11px 14px;border-radius:12px}
-.note{background:#f8fafc;border:1px dashed var(--ln2);border-radius:12px;padding:12px 14px;color:var(--ink2);font-size:14px}
-.q td input,.q td select{min-width:70px}.q td{padding:6px 4px}.q .tot{font:600 14px "IBM Plex Sans"}
-.inst-r{display:grid;grid-template-columns:2fr .8fr 1fr 1.1fr 1.1fr;gap:8px;margin-bottom:8px;align-items:end}
-.co-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
-.co{display:grid;gap:6px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:16px;text-decoration:none;color:inherit}.co:hover{border-color:var(--ln2);box-shadow:0 4px 14px #0f1b2d0f}
-.co h3{font-size:17px}.co .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mu)}
+.tabs{display:inline-flex;gap:2px;flex-wrap:wrap;background:var(--chip);padding:3px;border-radius:10px}
+.tabs a{padding:6px 14px;border-radius:8px;color:var(--ink2);text-decoration:none;font-size:13.5px;display:inline-flex;gap:6px;align-items:center}.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current]{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px #0f1b2d1f}.tabs a .num{font-size:12px;color:var(--mu)}
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+/* forms */
+input,select,textarea{font:inherit;font-size:14px;border:1px solid var(--ln2);border-radius:10px;padding:9px 12px;width:100%;background:#fff;color:var(--ink);min-height:42px}
+input:focus,select:focus,textarea:focus{outline:3px solid #fbe0cd;border-color:var(--pr)}input[type=file]{padding:7px;min-height:auto;font-size:13px;background:var(--sf2)}
+label{display:grid;gap:5px;font-size:13px;color:var(--ink2);font-weight:500}
+.form{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.form .w2{grid-column:span 2}.form .w4{grid-column:1/-1}
+.acts{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.form .acts{grid-column:1/-1;padding-top:4px}
+button,.btn{font:500 14px "IBM Plex Sans Arabic",sans-serif;background:var(--pr);color:#fff;border:1px solid var(--pr);border-radius:10px;padding:8px 16px;min-height:42px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+button:hover,.btn:hover{background:var(--prh);border-color:var(--prh)}.btn.s,button.s{background:#fff;color:var(--ink);border-color:var(--ln2)}.btn.s:hover,button.s:hover{background:var(--sf2);border-color:#b5c0ce}
+.btn.sm,button.sm{min-height:34px;padding:4px 12px;font-size:13px;border-radius:8px}.btn.wa{background:#128C4A;border-color:#128C4A}.btn.wa:hover{background:#0e733c}
+.btn.dg,button.dg{background:#fff;color:var(--dg);border-color:#f0c5c0}.btn.dg:hover,button.dg:hover{background:var(--dgs)}
+.btn.gh,button.gh{background:transparent;border-color:transparent;color:var(--mu)}.btn.gh:hover,button.gh:hover{background:var(--chip);color:var(--ink)}
+.msg{background:var(--oks);border:1px solid #bfe0cc;color:#14532d;padding:11px 16px;border-radius:12px;margin:0;font-size:14px}.msg.e{background:var(--prs);border-color:#f4c7a6;color:#7a3410}
+.note{background:var(--sf2);border:1px solid var(--ln);border-radius:12px;padding:12px 16px;color:var(--ink2);font-size:13.5px;margin:0}
+.foot{font-size:12.5px;color:var(--mu);margin:0}
+.q td input,.q td select{min-width:70px;min-height:38px;padding:6px 9px}.q td{padding:8px 6px}.q th{padding-inline:8px}.q .tot{font:600 14px "IBM Plex Sans";white-space:nowrap}
+.inst-r{display:grid;grid-template-columns:2fr .8fr 1fr 1.1fr 1.1fr;gap:10px;margin-bottom:10px;align-items:end}
+.sum{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-top:18px;padding:14px 18px;background:var(--sf2);border:1px solid var(--ln);border-radius:12px}.sum .big{font:600 22px "IBM Plex Sans"}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.facts dt{font-size:12.5px;color:var(--mu);margin-bottom:3px}.facts dd{margin:0;font-weight:600}.facts dd small{display:block;font-weight:400;color:var(--ink2)}
+.co-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.co{display:flex;flex-direction:column;gap:12px;background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:18px;text-decoration:none;color:inherit;box-shadow:var(--sh)}.co:hover{border-color:var(--ln2);box-shadow:0 6px 18px #0f1b2d12}
+.co-h{display:flex;gap:12px;align-items:center}.co-h .ini{width:42px;height:42px;border-radius:10px;background:var(--side);color:#fff;display:grid;place-items:center;font-weight:700;font-size:16px;flex:none}
+.co h3{font-size:15.5px;line-height:1.4}.co .meta{display:flex;gap:8px 14px;flex-wrap:wrap;align-items:center;font-size:12.5px;color:var(--mu)}
+.co .ft{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:12px;border-top:1px solid var(--ln-s);font-size:12.5px;color:var(--mu)}
 details>summary{cursor:pointer;color:var(--pr);font-weight:500}
-.empty{text-align:center;padding:28px;color:var(--mu)}
+.empty{text-align:center;padding:32px 16px;color:var(--mu)}
+.stack{display:grid;gap:8px}
 /* sign-in */
-.auth{display:grid;grid-template-columns:1fr 1fr;min-height:100vh}
-.auth-side{background:var(--side);color:var(--side-tx);padding:48px;display:flex;flex-direction:column;gap:26px}
-.auth-side .logo{background:#fff;border-radius:14px;padding:10px 14px;width:max-content}.auth-side .logo img{height:84px;display:block}
-.auth-side h1{color:#fff;font-size:30px;line-height:1.5}.auth-side ul{list-style:none;padding:0;margin:0;display:grid;gap:14px}
-.auth-side li{display:flex;gap:12px;align-items:flex-start}.auth-side li span{width:36px;height:36px;border-radius:10px;background:var(--side-act);display:grid;place-items:center;color:var(--brand);flex:none}
-.auth-side li b{display:block;color:#fff;font-weight:600}.auth-side .made{margin-top:auto}
-.auth-form{display:grid;place-items:center;padding:32px}.auth-form .box{width:100%;max-width:400px;display:grid;gap:14px}
-.auth-form h2{font-size:24px}.otp{text-align:center;font:600 26px "IBM Plex Sans";letter-spacing:.35em;direction:ltr}
-@media(max-width:1100px){.g3{grid-template-columns:1fr 1fr}.form{grid-template-columns:1fr 1fr}}
-@media(max-width:900px){.app{grid-template-columns:1fr}.side{position:static;height:auto;padding:12px}.brand{margin-bottom:10px}.nav-h,.side-f .made{display:none}
- .nav{display:flex;overflow-x:auto;gap:4px}.nav a{white-space:nowrap}.side-f{margin-top:8px;padding-top:8px;grid-template-columns:1fr auto;align-items:center}
- .top,.body{padding-inline:16px}.g2,.g3,.g21{grid-template-columns:1fr}.auth{grid-template-columns:1fr}.auth-side{padding:28px}.inst-r{grid-template-columns:1fr 1fr}}
+.auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}
+.auth-side{background:var(--side);color:var(--side-tx);padding:56px;display:flex;flex-direction:column;gap:28px}
+.auth-side .logo{background:#fff;border-radius:14px;padding:10px 14px;width:max-content}.auth-side .logo img{height:76px;display:block}
+.auth-side h1{color:#fff;font-size:32px;line-height:1.5}.auth-side>p{margin:-14px 0 0;color:var(--side-tx);max-width:440px}.auth-side ul{list-style:none;padding:0;margin:0;display:grid;gap:18px;max-width:460px}
+.auth-side li{display:flex;gap:14px;align-items:flex-start;font-size:14px}.auth-side li span{width:40px;height:40px;border-radius:10px;background:var(--side-act);display:grid;place-items:center;color:var(--brand);flex:none}
+.auth-side li b{display:block;color:#fff;font-weight:600;margin-bottom:2px}.auth-side .made{margin-top:auto;justify-content:flex-start;gap:12px}
+.auth-form{display:grid;place-items:center;padding:32px;background:var(--bg)}.auth-form .box{width:100%;max-width:420px;display:grid;gap:16px;background:#fff;border:1px solid var(--ln);border-radius:18px;padding:32px;box-shadow:0 10px 30px #0f1b2d0f}
+.auth-form h2{font:700 24px "Noto Naskh Arabic",serif}.auth-form .box>p{margin:0}.otp{text-align:center;font:600 26px "IBM Plex Sans";letter-spacing:.35em;direction:ltr}
+@media(max-width:1180px){.g3{grid-template-columns:repeat(2,minmax(0,1fr))}.form{grid-template-columns:repeat(2,minmax(0,1fr))}.facts{grid-template-columns:repeat(2,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{position:static;height:auto;padding:12px;overflow:visible}.brand{padding-bottom:10px}.nav-h,.side-f .made,.who{display:none}
+ .nav{display:flex;overflow-x:auto;gap:4px}.nav a{white-space:nowrap}.side-f{margin-top:8px;padding-top:8px}
+ .top{padding:22px 16px 0}.body{padding:16px 16px 40px}.g2,.g3{grid-template-columns:minmax(0,1fr)}.auth{grid-template-columns:minmax(0,1fr)}.auth-side{padding:28px}.inst-r{grid-template-columns:1fr 1fr}
+ .form,.facts{grid-template-columns:minmax(0,1fr)}.form .w2{grid-column:auto}.todo .k{flex-basis:100%}}
 </style></head><body>
 <?php
 $wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><span class="wkd-mark"><b>WKD</b><i>WORKS</i></span></a></span>';
@@ -375,17 +426,17 @@ if (!$auth): ?>
  </section>
  <section class="auth-form"><div class="box">
 <?php if ($pre): ?>
-  <h2>التحقق بخطوتين</h2><?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+  <h2>التحقق بخطوتين</h2><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
   <p class="mu">اكتب الرمز المكوّن من 6 أرقام من تطبيق Google Authenticator.</p>
   <form method="post" style="display:grid;gap:12px"><input type="hidden" name="act" value="otp"><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" autofocus required><button>تحقق</button></form>
   <a href="?act=logout" class="mu">إلغاء</a>
 <?php elseif ($codeStep): ?>
-  <h2>رمز الدخول</h2><?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+  <h2>رمز الدخول</h2><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
   <p class="mu">اكتب الرمز المكوّن من 6 أرقام الذي وصل إلى بريد الشركة.</p>
   <form method="post" style="display:grid;gap:12px"><input type="hidden" name="act" value="code"><input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" autofocus required><button>دخول</button></form>
   <a href="?act=restart" class="mu">استخدم بريداً آخر أو اطلب رمزاً جديداً</a>
 <?php else: ?>
-  <h2>تسجيل الدخول</h2><?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+  <h2>تسجيل الدخول</h2><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
   <p class="mu">ادخل ببريد الشركة <span class="en">@<?= e(SIGMA_MAIL_DOMAIN) ?></span>، ويصلك رمز دخول على نفس البريد.</p>
   <form method="post" style="display:grid;gap:12px"><input type="hidden" name="act" value="send_code"><label>البريد الرسمي<input type="email" name="email" placeholder="name@<?= e(SIGMA_MAIL_DOMAIN) ?>" dir="ltr" autocomplete="username" autofocus required></label><button>أرسل رمز الدخول</button></form>
   <?php if ($pwOn): ?><details><summary>دخول طوارئ بكلمة المرور</summary><form method="post" style="display:grid;gap:10px;margin-top:10px"><input type="hidden" name="act" value="login"><input type="password" name="pw" placeholder="كلمة المرور" autocomplete="current-password" required><button class="s">دخول</button></form></details><?php endif; ?>
@@ -396,46 +447,54 @@ if (!$auth): ?>
 <div class="app">
 <aside class="side">
  <div class="brand"><img src="../logo.webp" alt="سجما"><div><b>سجما المعمارية</b><small>لوحة الإدارة</small></div></div>
- <div class="nav-h">القائمة</div>
- <nav class="nav"><?php foreach ($NAV as $k => [$l, $d]) echo '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt" style="background:var(--wr)">' . count($expiring) . '</span>' : '') . '</a>'; ?></nav>
+ <nav class="nav" aria-label="القائمة الرئيسية"><?php $GRP = ['home' => 'العمل', 'vis' => 'التقارير', 'rates' => 'الإعدادات'];
+ foreach ($NAV as $k => [$l, $d]) { if (isset($GRP[$k])) echo '<div class="nav-h">' . $GRP[$k] . '</div>';
+  echo '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; } ?></nav>
  <div class="side-f">
-  <div class="who">داخل باسم<br><b class="en"><?= e($who) ?></b></div>
+  <div class="who"><span class="av"><?= e(mb_substr($who, 0, 1)) ?></span><span>داخل باسم<b class="en"><?= e($who) ?></b></span></div>
   <form method="post"><input type="hidden" name="act" value="logout"><button>تسجيل الخروج</button></form>
   <?= $wkd ?>
  </div>
 </aside>
 <div class="main">
-<?php if ($page === 'home'): $g30 = $geoCount($since(29)); ?>
-<header class="top"><h1>الرئيسية</h1><a class="btn s" href="?p=req#add">+ طلب جديد</a><p>صباح الخير. هذا ملخص الطلبات والزيارات والدفعات حتى <span class="num"><?= date('Y-m-d H:i') ?></span>.</p></header>
+<?php if ($page === 'home'): $g30 = $geoCount($since(29));
+ $AR_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+ $todo = [];
+ foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount']) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
+ foreach ($expiring as $x) if ($x['exp'] < $today) $todo[] = ['dg', 'مستند منتهي', $x['co'], $x['title'], 'انتهى ' . strip_tags(ard($x['exp'])), 'dg', '?p=co&c=' . $x['c'], 'تجديد المستند'];
+ foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount']) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];
+ foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
+ foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
+ if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
+ $hour = (int)date('G'); ?>
+<header class="top"><div class="tt"><h1><?= $hour < 12 ? 'صباح الخير' : 'مساء الخير' ?></h1><p><?= $AR_D[(int)date('w')] ?> <?= ard($today) ?> · <?= $todo ? 'عندك ' . count($todo) . ' أمور تحتاج متابعة' : 'لا توجد أمور متأخرة اليوم' ?></p></div><a class="btn s" href="?p=req#add">+ طلب جديد</a></header>
 <main class="body">
-<?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
+<section class="card"><h2>مطلوب منك <span class="mu">الأهم أولاً</span></h2>
+<ul class="todo"><?php if (!$todo) echo '<li class="empty">لا توجد دفعات متأخرة أو طلبات جديدة أو مستندات تنتهي قريباً.</li>';
+ foreach (array_slice($todo, 0, 7) as [$k, $kl, $n, $d, $w, $wc, $u, $b]) echo '<li><span class="k ' . $k . '">' . $kl . '</span><div class="x"><b>' . e($n) . '</b><span>' . e($d) . '</span></div>' . ($w !== '' ? '<span class="w ' . $wc . '">' . e($w) . '</span>' : '') . '<a class="btn s sm" href="' . e($u) . '">' . $b . '</a></li>';
+ if (count($todo) > 7) echo '<li class="empty" style="padding:12px 20px">و' . (count($todo) - 7) . ' أمور أخرى في صفحات الدفعات والطلبات والشركات.</li>'; ?></ul></section>
 <div class="kpis">
- <div class="kpi"><span>زيارات اليوم</span><b><?= $cnt($visits, $today) ?></b><small>آخر 7 أيام: <span class="num"><?= $cnt($visits, $since(6)) ?></span></small></div>
- <div class="kpi"><span>زوار مختلفون (30 يوماً)</span><b><?= $uniq($visits, $since(29)) ?></b></div>
- <div class="kpi"><span>طلبات آخر 30 يوماً</span><b><?= $cnt($reqs, $since(29)) ?></b><small>الإجمالي: <span class="num"><?= count($reqs) ?></span></small></div>
+ <a class="kpi dg" href="?p=pay&f=late"><span>دفعات متأخرة</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
+ <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
  <div class="kpi ok"><span>قيمة الطلبات المؤكدة</span><b><?= number_format($won) ?></b><small>ريال</small></div>
- <a class="kpi dg" href="?p=pay&f=late" style="text-decoration:none;color:inherit"><span>دفعات متأخرة</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
- <a class="kpi wr" href="?p=pay&f=soon" style="text-decoration:none;color:inherit"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
+ <a class="kpi pr" href="?p=req"><span>طلبات آخر 30 يوماً</span><b><?= $cnt($reqs, $since(29)) ?></b><small>الإجمالي <span class="num"><?= count($reqs) ?></span> طلب</small></a>
 </div>
 <div class="g g21">
- <section class="card"><h2>الزيارات اليومية <span class="mu">آخر 30 يوماً</span></h2><div class="bars"><?php foreach ($days as $d => $v) echo '<div style="height:' . round($v / $max * 100) . '%" data-t="' . e($d) . ': ' . $v . '"></div>'; ?></div></section>
- <section class="card"><h2>من أين يدخل الزوار <a class="mu" href="?p=vis">التفاصيل</a></h2>
+ <section class="card"><h2>الزيارات اليومية <span class="mu">اليوم <span class="num"><?= $cnt($visits, $today) ?></span> · 30 يوماً <span class="num"><?= $cnt($visits, $since(29)) ?></span> · زوار مختلفون <span class="num"><?= $uniq($visits, $since(29)) ?></span></span></h2>
+  <div class="bars"><?php foreach ($days as $d => $v) echo '<div style="height:' . round($v / $max * 100) . '%" data-t="' . e(strip_tags(ard($d))) . ': ' . $v . '"></div>'; ?></div>
+  <div class="bars-x"><span><?= strip_tags(ard(array_key_first($days))) ?></span><span>اليوم</span></div></section>
+ <section class="card"><h2>من أين يدخل الزوار <a href="?p=vis">التفاصيل</a></h2>
   <?php $top = []; foreach ($g30['rg'] as $k => $v) $top[geo_region_ar($k)] = $v; foreach ($g30['cc'] as $k => $v) if ($k !== 'SA') $top[geo_country_ar($k)] = $v; arsort($top);
   echo barlist($top, fn($k) => $k, $g30['known'], 6, 'تبدأ المناطق في الظهور من أول زيارة بعد نشر التحديث.'); ?></section>
 </div>
-<div class="g g2">
- <section class="card"><h2>دفعات تحتاج متابعة <a class="mu" href="?p=pay">كل الدفعات</a></h2>
-  <?php $need = array_values(array_filter($pay, fn($r) => in_array($r['st'], ['late', 'soon'], true))); if (!$need) echo '<p class="mu">لا توجد دفعات متأخرة أو قريبة.</p>';
-  foreach (array_slice($need, 0, 6) as $r) echo '<div class="row"><span><b>' . e($r['name']) . '</b> <small class="mu">· ' . e($r['label']) . ' · <span class="num">' . e($r['due']) . '</span></small></span><span>' . money($r['amount']) . ' <span class="pill ' . PAY_LABEL[$r['st']][1] . '">' . ($r['st'] === 'late' ? 'متأخرة ' . $r['late'] . ' يوم' : PAY_LABEL[$r['st']][0]) . '</span></span></div>'; ?></section>
- <section class="card"><h2>حالة الطلبات</h2><?php foreach (STATUSES as $s) echo '<div class="row"><span>' . $s . '</span><b class="num">' . ($byStatus[$s] ?? 0) . '</b></div>'; ?></section>
-</div>
 <div class="g g3">
+ <section class="card"><h2>حالة الطلبات <a href="?p=req">كل الطلبات</a></h2><?php foreach (STATUSES as $s) echo '<div class="row"><span>' . $s . '</span><b class="num">' . ($byStatus[$s] ?? 0) . '</b></div>'; ?></section>
  <section class="card"><h2>أكثر المعدات طلباً</h2><?= barlist($byEq, fn($k) => $k, count($reqs), 6, 'لا توجد طلبات بعد.') ?></section>
- <section class="card"><h2>الطلبات حسب المصدر</h2><?php foreach (SOURCES as $k => $l) echo '<div class="row"><span>' . $l . '</span><b class="num">' . ($bySrc[$k] ?? 0) . '</b></div>'; ?></section>
- <section class="card"><h2>نقرات آخر 30 يوماً</h2><?php foreach (['whatsapp' => 'واتساب', 'call' => 'اتصال', 'email' => 'بريد', 'profile' => 'تحميل البروفايل', 'map' => 'الخريطة', 'facebook' => 'فيسبوك'] as $k => $l) echo '<div class="row"><span>' . $l . '</span><b class="num">' . ($clk[$k] ?? 0) . '</b></div>'; ?></section>
+ <section class="card"><h2>القنوات <span class="mu">آخر 30 يوماً</span></h2>
+  <?php foreach (['whatsapp' => 'نقرات واتساب', 'call' => 'نقرات الاتصال', 'email' => 'نقرات البريد', 'profile' => 'تحميل البروفايل'] as $k => $l) echo '<div class="row"><span>' . $l . '</span><b class="num">' . ($clk[$k] ?? 0) . '</b></div>'; ?>
+  <div class="row"><span>طلبات من الموقع</span><b class="num"><?= $bySrc['website'] ?? 0 ?></b></div><div class="row"><span>طلبات من واتساب</span><b class="num"><?= $bySrc['whatsapp'] ?? 0 ?></b></div></section>
 </div>
-<?php if ($expiring): ?><section class="card"><h2>مستندات تنتهي خلال 30 يوماً <a class="mu" href="?p=co">الشركات المعتمدة</a></h2>
-<?php foreach ($expiring as $x) echo '<div class="row"><span><a href="?p=co&c=' . e($x['c']) . '">' . e($x['co']) . '</a> <small class="mu">· ' . e($x['title']) . '</small></span><span class="pill ' . ($x['exp'] < $today ? 'dg' : 'wr') . '">' . ($x['exp'] < $today ? 'انتهى ' : 'ينتهي ') . '<span class="num">' . e($x['exp']) . '</span></span></div>'; ?></section><?php endif; ?>
 </main>
 
 <?php elseif ($page === 'pay'): $f = preg_replace('/[^a-z]/', '', $_GET['f'] ?? 'open');
@@ -443,53 +502,55 @@ if (!$auth): ?>
  if (!isset($FT[$f])) $f = 'open';
  $list = array_filter($pay, fn($r) => $f === 'all' || ($f === 'open' ? $r['st'] !== 'paid' : $r['st'] === $f));
  $paySet = sigma_json('pay-settings.json', ['mail' => 1]); ?>
-<header class="top"><h1>الدفعات والمتأخرات</h1><p>دفعات الطلبات المؤكدة والمكتملة حسب عرض السعر. حدّد موعد كل دفعة، وسجّلها لما تتدفع، وارفع الإيصال لو موجود.</p></header>
+<header class="top"><div class="tt"><h1>الدفعات والمتأخرات</h1><p>دفعات الطلبات المؤكدة والمكتملة حسب عرض السعر. حدّد موعد كل دفعة، وسجّلها عند السداد مع الإيصال.</p></div></header>
 <main class="body">
-<?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis">
- <div class="kpi dg"><span>المتأخر</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></div>
- <div class="kpi wr"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></div>
- <div class="kpi ok"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth) ?></b><small>ريال</small></div>
- <div class="kpi"><span>دفعات بدون موعد</span><b><?= $noDate ?></b><small>حدّد مواعيدها من الجدول</small></div>
+ <a class="kpi dg" href="?p=pay&f=late"><span>المتأخر</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
+ <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
+ <a class="kpi ok" href="?p=pay&f=paid"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth) ?></b><small>ريال</small></a>
+ <a class="kpi" href="?p=pay&f=nodate"><span>دفعات بدون موعد</span><b><?= $noDate ?></b><small>حدّد مواعيدها من الجدول</small></a>
 </div>
+<?php if ($lateC): ?>
 <section class="card"><h2>العملاء المتأخرون <span class="mu">الأكثر تأخيراً أولاً</span></h2>
-<?php if (!$lateC): ?><p class="mu">لا يوجد عملاء متأخرون في الدفع.</p><?php else: ?>
-<div class="tbl" style="border:0"><table><tr><th>العميل</th><th>الدفعات المتأخرة</th><th>أطول تأخير</th><th>المبلغ المتأخر</th><th></th></tr>
+<div class="tbl"><table><thead><tr><th>العميل</th><th>الدفعات المتأخرة</th><th>أطول تأخير</th><th>المبلغ المتأخر</th><th></th></tr></thead><tbody>
 <?php foreach ($lateC as $c): $wa = sigma_phone_wa($c['phone']); $txt = pay_reminder_text($c['items'][0] + ['amount' => $c['items'][0]['amount']]); if ($c['count'] > 1) $txt = 'السلام عليكم ' . ($c['name'] !== '—' ? $c['name'] : '') . "،\nنذكّركم بوجود " . $c['count'] . ' دفعات مستحقة بإجمالي ' . qs_money($c['amount']) . " ريال:\n" . implode("\n", array_map(fn($r) => '- ' . $r['label'] . ' (طلب ' . $r['no'] . '): ' . qs_money($r['amount']) . ' ريال، موعدها ' . $r['due'], $c['items'])) . "\nإذا تم التحويل فنرجو إرسال صورة الإيصال.\nشكراً لكم، سجما المعمارية للمقاولات العامة"; ?>
-<tr><td><b><?= e($c['name']) ?></b><br><span class="en mu"><?= e($c['phone']) ?></span></td><td><?= implode('<br>', array_map(fn($r) => e($r['label']) . ' <small class="mu">· طلب ' . e($r['no']) . '</small>', $c['items'])) ?></td>
+<tr><td><b><?= e($c['name']) ?></b><span class="l2 en"><?= e($c['phone']) ?></span></td><td><?= implode('<br>', array_map(fn($r) => e($r['label']) . ' <small class="mu">· طلب ' . e($r['no']) . '</small>', $c['items'])) ?></td>
 <td><span class="pill dg"><?= $c['days'] ?> يوم</span></td><td><b><?= money($c['amount']) ?></b> <small class="mu">ريال</small></td>
-<td><?= $wa ? '<a class="btn wa sm" href="https://wa.me/' . e($wa) . '?text=' . rawurlencode($txt) . '" target="_blank" rel="noopener">تذكير على واتساب</a>' : '<small class="mu">لا يوجد جوال</small>' ?></td></tr>
-<?php endforeach; ?></table></div><?php endif; ?></section>
+<td class="act"><?= $wa ? '<a class="btn wa sm" href="https://wa.me/' . e($wa) . '?text=' . rawurlencode($txt) . '" target="_blank" rel="noopener">تذكير على واتساب</a>' : '<small class="mu">لا يوجد جوال</small>' ?></td></tr>
+<?php endforeach; ?></tbody></table></div></section>
+<?php endif; ?>
 <section class="card"><h2>كل الدفعات</h2>
-<nav class="tabs" style="margin-bottom:14px"><?php foreach ($FT as $k => $l) echo '<a href="?p=pay&f=' . $k . '"' . ($k === $f ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($pay, fn($r) => $k === 'all' || ($k === 'open' ? $r['st'] !== 'paid' : $r['st'] === $k))) . '</span></a>'; ?></nav>
-<?php if (!$pay): ?><div class="empty">لا توجد دفعات بعد. تظهر الدفعات هنا لما يكون الطلب «مؤكد» أو «مكتمل» وله عرض سعر محفوظ.</div>
+<div class="bar"><nav class="tabs" aria-label="تصفية الدفعات"><?php foreach ($FT as $k => $l) echo '<a href="?p=pay&f=' . $k . '"' . ($k === $f ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($pay, fn($r) => $k === 'all' || ($k === 'open' ? $r['st'] !== 'paid' : $r['st'] === $k))) . '</span></a>'; ?></nav></div>
+<?php if (!$pay): ?><div class="empty">لا توجد دفعات بعد. تظهر الدفعات هنا عندما يكون الطلب «مؤكد» أو «مكتمل» وله عرض سعر محفوظ.</div>
 <?php elseif (!$list): ?><div class="empty">لا توجد دفعات في هذا التصنيف.</div>
-<?php else: ?><div class="tbl" style="border:0"><table><tr><th>العميل والطلب</th><th>الدفعة</th><th>المبلغ</th><th>الحالة</th><th style="min-width:520px">الموعد والسداد</th></tr>
-<?php foreach ($list as $r): ?><tr>
-<td><b><?= e($r['name']) ?></b><br><small class="mu">طلب <a href="?q=<?= e($r['id']) ?>"><?= e($r['no']) ?></a> · <?= e($r['eq']) ?></small></td>
-<td><?= e($r['label']) ?><br><small class="mu num"><?= e(qs_num($r['pct'])) ?>%</small></td><td><b><?= money($r['amount']) ?></b></td>
+<?php else: ?><div class="tbl"><table><thead><tr><th>العميل والطلب</th><th>الدفعة</th><th>المبلغ (ريال)</th><th>الاستحقاق</th><th>الحالة</th><th>السداد</th><th></th></tr></thead><tbody>
+<?php foreach ($list as $r): $eid = 'e-' . $r['id'] . '-' . (int)$r['i']; ?><tr>
+<td><b><?= e($r['name']) ?></b><span class="l2">طلب <a href="?q=<?= e($r['id']) ?>"><?= e($r['no']) ?></a> · <?= e($r['eq']) ?></span></td>
+<td><?= e($r['label']) ?><span class="l2 num"><?= e(qs_num($r['pct'])) ?>%</span></td><td><b><?= money($r['amount']) ?></b></td>
+<td><?= $r['due'] ? ard($r['due']) : '<span class="mu">لم يحدد</span>' ?></td>
 <td><span class="pill <?= PAY_LABEL[$r['st']][1] ?>"><?= $r['st'] === 'late' ? 'متأخرة ' . $r['late'] . ' يوم' : PAY_LABEL[$r['st']][0] ?></span></td>
-<td><form method="post" enctype="multipart/form-data" class="form" style="grid-template-columns:1fr 1fr 1fr;gap:8px"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>">
- <label>موعد الاستحقاق<input type="date" name="due" value="<?= e($r['due']) ?>"></label><label>تاريخ السداد<input type="date" name="paid" value="<?= e($r['paid']) ?>"></label><label>رقم التحويل أو المرجع<input name="ref" value="<?= e($r['ref']) ?>"></label>
- <label class="w2">إيصال (اختياري)<input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
- <div style="display:flex;gap:6px;align-items:end;flex-wrap:wrap"><button class="sm">حفظ</button><?php if ($r['st'] !== 'paid'): ?><button class="sm s" name="paid_now" value="1">تم الدفع اليوم</button><?php endif; ?></div>
- <?= $r['file'] ? '<small class="w4"><a href="?file=pay&id=' . e($r['id']) . '&i=' . (int)$r['i'] . '" target="_blank" rel="noopener">فتح الإيصال المرفوع</a> <span class="mu">(' . e($r['file']['o']) . ')</span></small>' : '' ?>
+<td><?= $r['paid'] ? ard($r['paid']) . ($r['ref'] ? '<span class="l2">مرجع <span class="en">' . e($r['ref']) . '</span></span>' : '') . ($r['file'] ? '<span class="l2"><a href="?file=pay&id=' . e($r['id']) . '&i=' . (int)$r['i'] . '" target="_blank" rel="noopener">الإيصال</a></span>' : '') : '<span class="mu">—</span>' ?></td>
+<td class="act"><?php if ($r['st'] !== 'paid'): ?><form method="post"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>"><input type="hidden" name="due" value="<?= e($r['due']) ?>"><input type="hidden" name="ref" value="<?= e($r['ref']) ?>"><button class="sm" name="paid_now" value="1">تم الدفع اليوم</button></form> <?php endif; ?><button type="button" class="s sm" data-edit="<?= $eid ?>" aria-expanded="false">تعديل</button></td></tr>
+<tr class="ed" id="<?= $eid ?>" hidden><td colspan="7"><form method="post" enctype="multipart/form-data" class="form"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>">
+ <label>موعد الاستحقاق<input type="date" name="due" value="<?= e($r['due']) ?>"></label><label>تاريخ السداد<input type="date" name="paid" value="<?= e($r['paid']) ?>"></label><label>رقم التحويل أو المرجع<input name="ref" value="<?= e($r['ref']) ?>" dir="auto"></label>
+ <label>الإيصال (PDF أو صورة)<input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
+ <div class="acts"><button class="sm">حفظ الدفعة</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button><?= $r['file'] ? '<small class="mu">الإيصال الحالي: ' . e($r['file']['o']) . '. رفع ملف جديد يستبدله.</small>' : '' ?></div>
 </form></td></tr>
-<?php endforeach; ?></table></div><?php endif; ?></section>
-<section class="card"><h2>ملخص يومي على بريد الشركة</h2>
-<p class="mu" style="margin:0 0 10px">كل صباح، لو فيه دفعات متأخرة أو مستحقة خلال 3 أيام، يوصل ملخص بها إلى: <span class="en"><?= e(implode('، ', sigma_admins())) ?></span>. وكل دفعة تتسجل كمدفوعة يوصل عنها تنبيه على <span class="en">info@sigmaeast.com</span>.</p>
-<form method="post" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><?= $hid('pay_mail') ?><b><?= $paySet['mail'] ? 'مفعّل' : 'متوقف' ?></b><?php if ($paySet['mail']): ?><button class="s sm">إيقاف الملخص</button><?php else: ?><input type="hidden" name="on" value="1"><button class="sm">تفعيل الملخص</button><?php endif; ?></form></section>
+<?php endforeach; ?></tbody></table></div><?php endif; ?></section>
+<section class="card"><h2>الملخص اليومي على بريد الشركة <span class="pill <?= $paySet['mail'] ? 'ok' : '' ?>" style="margin-inline-start:auto"><?= $paySet['mail'] ? 'مفعّل' : 'متوقف' ?></span></h2>
+<div class="bar" style="margin:0;justify-content:space-between"><p class="mu" style="margin:0;max-width:760px">كل صباح، إذا كانت هناك دفعات متأخرة أو مستحقة خلال 3 أيام، يصل ملخص بها إلى <span class="en"><?= e(implode('، ', sigma_admins())) ?></span>. وعند تسجيل أي دفعة يصل تنبيه إلى <span class="en">info@sigmaeast.com</span>.</p>
+<form method="post"><?= $hid('pay_mail') ?><?php if ($paySet['mail']): ?><button class="s sm">إيقاف الملخص</button><?php else: ?><input type="hidden" name="on" value="1"><button class="sm">تفعيل الملخص</button><?php endif; ?></form></div></section>
 </main>
 
 <?php elseif ($page === 'vis'): $pd = in_array((int)($_GET['d'] ?? 30), [7, 30, 90, 365], true) ? (int)($_GET['d'] ?? 30) : 30; $G = $geoCount($since($pd - 1)); $topRg = array_key_first($G['rg']); ?>
-<header class="top"><h1>الزوار ومناطقهم</h1><nav class="tabs"><?php foreach ([7 => '7 أيام', 30 => '30 يوماً', 90 => '90 يوماً', 365 => 'سنة'] as $k => $l) echo '<a href="?p=vis&d=' . $k . '"' . ($k === $pd ? ' aria-current="page"' : '') . '>' . $l . '</a>'; ?></nav>
-<p>من أي دولة يدخل الزوار، وداخل السعودية من أي منطقة ومدينة. نحدد المكان وقت الزيارة ولا نحفظ عنوان IP.</p></header>
+<header class="top"><div class="tt"><h1>الزوار ومناطقهم</h1><p>من أي دولة يدخل الزوار، وداخل السعودية من أي منطقة ومدينة. نحدد المكان وقت الزيارة ولا نحفظ عنوان IP.</p></div><nav class="tabs" aria-label="الفترة"><?php foreach ([7 => '7 أيام', 30 => '30 يوماً', 90 => '90 يوماً', 365 => 'سنة'] as $k => $l) echo '<a href="?p=vis&d=' . $k . '"' . ($k === $pd ? ' aria-current="page"' : '') . '>' . $l . '</a>'; ?></nav><a class="btn s" href="?act=csv&k=visits">تصدير CSV</a></header>
 <main class="body">
 <div class="kpis">
  <div class="kpi"><span>زيارات</span><b><?= $G['n'] ?></b></div>
  <div class="kpi"><span>زوار مختلفون</span><b><?= count($G['u']) ?></b></div>
  <div class="kpi"><span>من داخل السعودية</span><b><?= $G['known'] ? round($G['sa'] / $G['known'] * 100) . '%' : '—' ?></b><small><?= $G['sa'] ?> زيارة</small></div>
- <div class="kpi"><span>أكثر منطقة</span><b style="font:700 19px 'IBM Plex Sans Arabic';direction:rtl"><?= $topRg !== null ? e(geo_region_ar($topRg)) : '—' ?></b></div>
+ <div class="kpi"><span>أكثر منطقة</span><b class="t"><?= $topRg !== null ? e(geo_region_ar($topRg)) : '—' ?></b></div>
 </div>
 <?php if ($G['n'] && $G['known'] < $G['n']) echo '<p class="note">' . ($G['n'] - $G['known']) . ' زيارة في هذه الفترة كانت قبل تفعيل تحديد المناطق، فهي محسوبة في الأرقام ومش ظاهرة في المناطق.</p>'; ?>
 <div class="g g2">
@@ -501,67 +562,69 @@ if (!$auth): ?>
  <section class="card"><h2>الأجهزة</h2><?= barlist($G['dev'], fn($k) => DEV_AR[$k === 'm' ? 'mobile' : ($k === 'd' ? 'desktop' : $k)] ?? $k, $G['n'], 4) ?></section>
  <section class="card"><h2>مصادر الزيارات</h2><?php $rf = []; foreach ($visits as $v) if (substr($v['ts'], 0, 10) >= $since($pd - 1)) { $h = parse_url($v['ref'] ?? '', PHP_URL_HOST) ?: 'مباشر'; $rf[$h] = ($rf[$h] ?? 0) + 1; } arsort($rf); echo barlist($rf, fn($k) => $k, $G['n'], 8); ?></section>
 </div>
-<p class="mu" style="font-size:12.5px">تحديد المكان تقريبي ويعتمد على شبكة الزائر. يتضمن هذا المنتج بيانات GeoLite2 من MaxMind، المتاحة على <span class="en">maxmind.com</span>.</p>
-<p><a class="btn s" href="?act=csv&k=visits">تصدير الزيارات CSV</a></p>
+<p class="foot">تحديد المكان تقريبي ويعتمد على شبكة الزائر. يتضمن هذا المنتج بيانات GeoLite2 من MaxMind، المتاحة على <span class="en">maxmind.com</span>.</p>
+
 </main>
 
 <?php elseif ($page === 'co'): $cid = preg_replace('/[^a-f0-9]/', '', $_GET['c'] ?? ''); $C = $cos[$cid] ?? null; $kf = $_GET['k'] ?? ''; ?>
 <?php if ($C): ?>
-<header class="top"><h1><?= e($C['name']) ?></h1><span class="pill pr"><?= e(CO_KINDS[$C['kind']] ?? '') ?></span><a class="btn s" href="?p=co">كل الشركات</a></header>
+<header class="top"><div class="tt"><a class="crumb" href="?p=co">→ الشركات المعتمدة</a><h1><?= e($C['name']) ?></h1><p><span class="pill pr"><?= e(CO_KINDS[$C['kind']] ?? '') ?></span><?= $C['field'] ? ' <span class="mu">· ' . e($C['field']) . '</span>' : '' ?><?= $C['cr'] ? ' <span class="mu">· سجل تجاري <span class="num">' . e($C['cr']) . '</span></span>' : '' ?></p></div><a class="btn" href="#up">+ رفع ملف</a></header>
 <main class="body">
-<?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; elseif (isset($_GET['up'])) echo '<p class="msg">رُفع الملف.</p>'; elseif (isset($_GET['ok'])) echo '<p class="msg">حُفظت بيانات الشركة.</p>'; ?>
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; elseif (isset($_GET['up'])) echo '<p class="msg">رُفع الملف.</p>'; elseif (isset($_GET['ok'])) echo '<p class="msg">حُفظت بيانات الشركة.</p>'; ?>
 <section class="card"><h2>الملفات والشهادات <span class="mu"><?= count($C['files']) ?> ملف</span></h2>
 <?php if (!$C['files']): ?><p class="mu">لا توجد ملفات بعد. ارفع السجل التجاري أو شهادة الاعتماد أو العقد من النموذج تحت.</p><?php else: ?>
-<div class="tbl" style="border:0"><table><tr><th>الملف</th><th>ينتهي</th><th>الحجم</th><th>رُفع</th><th></th></tr>
-<?php foreach (array_reverse($C['files']) as $fl): $ex = $fl['exp'] ?? ''; ?><tr><td><b><?= e($fl['title']) ?></b><br><small class="mu"><?= e($fl['o']) ?></small></td>
-<td><?= $ex ? '<span class="pill ' . ($ex < $today ? 'dg' : ($ex <= $in30 ? 'wr' : 'ok')) . '"><span class="num">' . e($ex) . '</span></span>' : '<span class="mu">—</span>' ?></td><td class="num"><?= files_size($fl['size']) ?></td>
-<td><span class="num"><?= e(substr($fl['at'], 0, 10)) ?></span><br><small class="mu en"><?= e($fl['by'] ?? '') ?></small></td>
-<td style="white-space:nowrap"><a class="btn s sm" href="?file=co&c=<?= e($cid) ?>&n=<?= e($fl['n']) ?>" target="_blank" rel="noopener">فتح</a>
+<div class="tbl"><table><thead><tr><th>الملف</th><th>تاريخ الانتهاء</th><th>الحجم</th><th>رُفع</th><th></th></tr></thead><tbody>
+<?php foreach (array_reverse($C['files']) as $fl): $ex = $fl['exp'] ?? ''; ?><tr><td><b><?= e($fl['title']) ?></b><span class="l2"><?= e($fl['o']) ?></span></td>
+<td><?= $ex ? '<span class="pill ' . ($ex < $today ? 'dg' : ($ex <= $in30 ? 'wr' : 'ok')) . '">' . ($ex < $today ? 'انتهى ' : '') . strip_tags(ard($ex)) . '</span>' : '<span class="mu">بدون تاريخ</span>' ?></td><td class="num"><?= files_size($fl['size']) ?></td>
+<td><?= ard(substr($fl['at'], 0, 10)) ?><span class="l2 en"><?= e($fl['by'] ?? '') ?></span></td>
+<td class="act"><a class="btn s sm" href="?file=co&c=<?= e($cid) ?>&n=<?= e($fl['n']) ?>" target="_blank" rel="noopener">فتح</a>
 <form method="post" style="display:inline" onsubmit="return confirm('حذف الملف نهائياً؟')"><?= $hid('co_file_del') ?><input type="hidden" name="c" value="<?= e($cid) ?>"><input type="hidden" name="n" value="<?= e($fl['n']) ?>"><button class="dg sm">حذف</button></form></td></tr>
-<?php endforeach; ?></table></div><?php endif; ?>
-<form method="post" enctype="multipart/form-data" class="form" style="margin-top:16px;padding-top:16px;border-top:1px solid var(--ln)"><?= $hid('co_file') ?><input type="hidden" name="c" value="<?= e($cid) ?>">
+<?php endforeach; ?></tbody></table></div><?php endif; ?>
+<h3 class="sub" id="up">رفع ملف جديد</h3>
+<form method="post" enctype="multipart/form-data" class="form"><?= $hid('co_file') ?><input type="hidden" name="c" value="<?= e($cid) ?>">
  <label class="w2">اسم الملف<input name="title" placeholder="مثال: شهادة الاعتماد كمورد 2027"></label><label>تاريخ الانتهاء (اختياري)<input type="date" name="exp"></label><span></span>
- <label class="w2">الملف (PDF أو صورة أو Word أو Excel، حتى 15 ميجابايت)<input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"></label><div style="align-self:end"><button>رفع الملف</button></div></form>
+ <label class="w2">الملف<input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx,.xls,.xlsx"></label><div class="acts" style="grid-column:span 2;align-self:end"><button>رفع الملف</button><small class="mu">PDF أو صورة أو Word أو Excel، حتى 15 ميجابايت</small></div></form>
 </section>
 <section class="card"><h2>بيانات الشركة</h2>
 <form method="post" class="form"><?= $hid('co_save') ?><input type="hidden" name="c" value="<?= e($cid) ?>">
-<?php $cf = $C; include __DIR__ . '/co-fields.php'; ?><div class="w4" style="display:flex;gap:10px"><button>حفظ التعديلات</button></div></form>
-<form method="post" style="margin-top:12px" onsubmit="return confirm('حذف الشركة وكل ملفاتها نهائياً؟')"><?= $hid('co_del') ?><input type="hidden" name="c" value="<?= e($cid) ?>"><button class="dg sm">حذف الشركة وملفاتها</button></form></section>
+<?php $cf = $C; include __DIR__ . '/co-fields.php'; ?><div class="acts"><button>حفظ التعديلات</button></div></form>
+<h3 class="sub">حذف الشركة</h3><div class="bar" style="margin:0;justify-content:space-between"><p class="mu" style="margin:0">يحذف بيانات الشركة وكل ملفاتها نهائياً، ولا يمكن التراجع.</p>
+<form method="post" onsubmit="return confirm('حذف الشركة وكل ملفاتها نهائياً؟')"><?= $hid('co_del') ?><input type="hidden" name="c" value="<?= e($cid) ?>"><button class="dg sm">حذف الشركة وملفاتها</button></form></div></section>
 </main>
 <?php else: $shown = array_filter($cos, fn($c) => $kf === '' || $c['kind'] === $kf); ?>
-<header class="top"><h1>الشركات المعتمدة</h1><a class="btn" href="#new">+ إضافة شركة</a><p>ملف لكل شركة أو جهة: السجل التجاري، شهادات الاعتماد، العقود، مع تنبيه قبل انتهاء أي مستند.</p></header>
+<header class="top"><div class="tt"><h1>الشركات المعتمدة</h1><p>ملف لكل شركة أو جهة: السجل التجاري، شهادات الاعتماد، العقود، مع تنبيه قبل انتهاء أي مستند.</p></div><a class="btn" href="#new">+ إضافة شركة</a></header>
 <main class="body">
-<?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; elseif (isset($_GET['del'])) echo '<p class="msg">حُذفت الشركة وملفاتها.</p>'; ?>
-<nav class="tabs"><a href="?p=co"<?= $kf === '' ? ' aria-current="page"' : '' ?>>الكل <span class="num"><?= count($cos) ?></span></a><?php foreach (CO_KINDS as $k => $l) echo '<a href="?p=co&k=' . $k . '"' . ($kf === $k ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($cos, fn($c) => $c['kind'] === $k)) . '</span></a>'; ?></nav>
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; elseif (isset($_GET['del'])) echo '<p class="msg">حُذفت الشركة وملفاتها.</p>'; ?>
+<div class="bar" style="margin:0"><nav class="tabs" aria-label="نوع الشركة"><a href="?p=co"<?= $kf === '' ? ' aria-current="page"' : '' ?>>الكل <span class="num"><?= count($cos) ?></span></a><?php foreach (CO_KINDS as $k => $l) echo '<a href="?p=co&k=' . $k . '"' . ($kf === $k ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($cos, fn($c) => $c['kind'] === $k)) . '</span></a>'; ?></nav></div>
 <?php if (!$shown): ?><div class="card empty">لا توجد شركات بعد. أضف أول شركة من النموذج تحت، ثم ارفع ملفاتها.</div><?php else: ?>
 <div class="co-list"><?php foreach ($shown as $k => $c): $ne = ''; foreach ($c['files'] as $fl) if (!empty($fl['exp']) && ($ne === '' || $fl['exp'] < $ne)) $ne = $fl['exp']; ?>
-<a class="co" href="?p=co&c=<?= e($k) ?>"><h3><?= e($c['name']) ?></h3><div class="meta"><span class="pill pr"><?= e(CO_KINDS[$c['kind']] ?? '') ?></span><?= $c['field'] ? '<span>' . e($c['field']) . '</span>' : '' ?></div>
-<div class="meta"><span><?= count($c['files']) ?> ملف</span><?= $c['cr'] ? '<span>سجل <span class="num">' . e($c['cr']) . '</span></span>' : '' ?><?= $ne ? '<span class="pill ' . ($ne < $today ? 'dg' : ($ne <= $in30 ? 'wr' : 'ok')) . '">أقرب انتهاء <span class="num">' . e($ne) . '</span></span>' : '' ?></div></a>
+<a class="co" href="?p=co&c=<?= e($k) ?>"><div class="co-h"><span class="ini"><?= e(mb_substr(preg_replace('/^(شركة|مؤسسة|الشركة)\s+/u', '', $c['name']), 0, 1)) ?></span><div><h3><?= e($c['name']) ?></h3><div class="meta"><?= $c['field'] ? '<span>' . e($c['field']) . '</span>' : '' ?><?= $c['cr'] ? '<span>سجل <span class="num">' . e($c['cr']) . '</span></span>' : '' ?></div></div></div>
+<div><span class="pill pr plain"><?= e(CO_KINDS[$c['kind']] ?? '') ?></span></div>
+<div class="ft"><span><?= count($c['files']) ?> ملف</span><?= $ne ? '<span class="pill ' . ($ne < $today ? 'dg' : ($ne <= $in30 ? 'wr' : 'ok')) . '">' . ($ne < $today ? 'انتهى ' : 'أقرب انتهاء ') . strip_tags(ard($ne)) . '</span>' : '<span>لا توجد تواريخ انتهاء</span>' ?></div></a>
 <?php endforeach; ?></div><?php endif; ?>
 <section class="card" id="new"><h2>إضافة شركة أو جهة</h2>
-<form method="post" class="form"><?= $hid('co_save') ?><?php $cf = []; include __DIR__ . '/co-fields.php'; ?><div class="w4"><button>إضافة ثم رفع الملفات</button></div></form></section>
+<form method="post" class="form"><?= $hid('co_save') ?><?php $cf = []; include __DIR__ . '/co-fields.php'; ?><div class="acts"><button>إضافة ثم رفع الملفات</button></div></form></section>
 </main>
 <?php endif; ?>
 <?php elseif ($page === 'req' && isset($_GET['q'])):
   $qid = preg_replace('/[^a-f0-9]/', '', $_GET['q']); $R = null; foreach ($reqs as $x) if ($x['id'] === $qid) $R = $x;
   $saved = $quotes[$qid] ?? null; $Q = $saved ?: ($R ? qs_prefill($R, sigma_rates()) : null); ?>
-<header class="top"><h1>عرض سعر <?= $R ? '<span class="num">' . e($R['no'] ?? $R['id']) . '</span>' : '' ?></h1><?= $R ? '<span class="pill">' . e($R['status']) . '</span>' : '' ?><a class="btn s" href="?p=req">رجوع للطلبات</a></header>
+<header class="top"><div class="tt"><a class="crumb" href="?p=req">→ الطلبات وعروض الأسعار</a><h1>عرض سعر <?= $R ? '<span class="num">' . e($R['no'] ?? $R['id']) . '</span>' : '' ?></h1><p><?= $R ? '<span class="pill">' . e($R['status']) . '</span>' : '' ?></p></div></header>
 <main class="body">
 <?php if (!$R): ?><p class="msg">الطلب غير موجود.</p><?php else: $T = qs_totals($Q); $url = sigma_quote_url($qid);
  $waMsg = 'السلام عليكم ' . ($R['name'] ?? '') . "،\nمرفق عرض سعر سجما لطلبكم رقم " . ($R['no'] ?? $qid) . ":\n" . $url . "\nالإجمالي: " . qs_money($T['total']) . ' ريال شامل الضريبة.';
  $waTo = sigma_phone_wa($R['phone'] ?? ''); ?>
 <?php if (isset($_GET['saved'])) echo '<p class="msg">حُفظ عرض السعر.</p>'; ?>
-<section class="card"><h2>بيانات الطلب</h2>
-<div class="g" style="grid-template-columns:repeat(4,1fr);gap:12px">
- <div><span class="mu">العميل</span><br><b><?= e($R['name'] ?: '—') ?></b><br><span class="en"><?= e($R['phone'] ?? '') ?></span></div>
- <div><span class="mu">المعدة</span><br><b><?= e($R['equipment']) ?></b><?= ($R['qty'] ?? 1) > 1 ? ' × ' . e($R['qty']) : '' ?></div>
- <div><span class="mu">الموقع والبدء</span><br><b><?= e($R['city']) ?></b><?= !empty($R['site']) ? '<br><small>' . e($R['site']) . '</small>' : '' ?><?= !empty($R['start']) ? '<br><span class="num">' . e($R['start']) . '</span>' : '' ?></div>
- <div><span class="mu">المدة والتشغيل</span><br><b><?= e($R['period']) ?> / <?= e($R['operator']) ?></b>
- <?php foreach (($R['cost'] ?? []) as $k => $w) if ($w !== 'na') echo '<br><small>' . e(SIGMA_COST[$k] ?? $k) . ': ' . ($w === 'sigma' ? 'على سجما' : 'على المستأجر') . '</small>'; ?></div>
-</div><?= !empty($R['note']) ? '<p style="margin:12px 0 0"><b>ملاحظات العميل:</b> ' . e($R['note']) . '</p>' : '' ?></section>
+<section class="card"><h2>بيانات الطلب <span class="mu"><?= ard(substr($R['ts'], 0, 10)) ?> · <?= e(SOURCES[$R['source']] ?? $R['source']) ?></span></h2>
+<dl class="facts" style="margin:0">
+ <div><dt>العميل</dt><dd><?= e($R['name'] ?: '—') ?><small class="en"><?= e($R['phone'] ?? '') ?></small></dd></div>
+ <div><dt>المعدة</dt><dd><?= e($R['equipment']) ?><?= ($R['qty'] ?? 1) > 1 ? ' × ' . e($R['qty']) : '' ?></dd></div>
+ <div><dt>الموقع والبدء</dt><dd><?= e($R['city']) ?><?= !empty($R['site']) ? '<small>' . e($R['site']) . '</small>' : '' ?><?= !empty($R['start']) ? '<small>يبدأ ' . ard($R['start']) . '</small>' : '' ?></dd></div>
+ <div><dt>المدة والتشغيل</dt><dd><?= e($R['period']) ?> · <?= e($R['operator']) ?><?php foreach (($R['cost'] ?? []) as $k => $w) if ($w !== 'na') echo '<small>' . e(SIGMA_COST[$k] ?? $k) . ': ' . ($w === 'sigma' ? 'على سجما' : 'على المستأجر') . '</small>'; ?></dd></div>
+</dl><?= !empty($R['note']) ? '<p class="note" style="margin-top:14px"><b>ملاحظات العميل:</b> ' . e($R['note']) . '</p>' : '' ?></section>
 <form class="card q" method="post" id="qform"><h2>بنود عرض السعر <span class="mu">الأسعار قبل الضريبة. البند الذي على المستأجر يظهر بدون سعر</span></h2>
 <input type="hidden" name="act" value="quote_save"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="id" value="<?= e($qid) ?>">
-<div class="tbl"><table id="qt"><tr><th>البند</th><th>التفاصيل</th><th>العدد</th><th>المدة/الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>على</th><th>الإجمالي</th><th></th></tr>
+<div class="tbl" style="box-shadow:none"><table id="qt"><tr><th>البند</th><th>التفاصيل</th><th>العدد</th><th>المدة/الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>على</th><th>الإجمالي</th><th></th></tr>
 <?php foreach (array_merge($Q['items'], [['label' => '', 'detail' => '', 'qty' => 1, 'units' => 1, 'unit' => '', 'price' => 0, 'who' => 'sigma']]) as $i => $it): ?>
 <tr><td><input name="it[<?= $i ?>][label]" value="<?= e($it['label']) ?>" placeholder="بند إضافي"></td><td><input name="it[<?= $i ?>][detail]" value="<?= e($it['detail']) ?>"></td>
 <td><input name="it[<?= $i ?>][qty]" type="number" step="any" min="0" value="<?= e(qs_num($it['qty'])) ?>" style="width:70px"></td><td><input name="it[<?= $i ?>][units]" type="number" step="any" min="0" value="<?= e(qs_num($it['units'])) ?>" style="width:80px"></td>
@@ -569,7 +632,7 @@ if (!$auth): ?>
 <td><select name="it[<?= $i ?>][who]"><option value="sigma"<?= $it['who'] === 'sigma' ? ' selected' : '' ?>>سجما</option><option value="renter"<?= $it['who'] === 'renter' ? ' selected' : '' ?>>المستأجر</option></select></td>
 <td class="tot num">—</td><td><button type="button" class="rm s sm" title="حذف البند">×</button></td></tr>
 <?php endforeach; ?></table></div>
-<p><button type="button" id="addRow" class="s">+ بند جديد</button></p>
+<p style="margin:12px 0 18px"><button type="button" id="addRow" class="s sm">+ بند جديد</button></p>
 <div class="form">
  <label>خصم (ريال)<input name="discount" type="number" step="0.01" min="0" value="<?= e(qs_num($Q['discount'] ?? 0)) ?>"></label>
  <label>الضريبة %<input name="vat" type="number" step="0.01" min="0" value="<?= e(qs_num($Q['vat'])) ?>"></label>
@@ -577,7 +640,7 @@ if (!$auth): ?>
  <label>طريقة الدفع<input name="pay" value="<?= e($Q['pay']) ?>" list="pays"></label>
 </div>
 <datalist id="pays"><option>تحويل بنكي</option><option>نقداً</option><option>شيك</option><option>تحويل بنكي أو شيك</option></datalist>
-<h3 style="font-size:17px;margin:18px 0 8px">الدفعات ومواعيدها</h3>
+<h3 class="sub">الدفعات ومواعيدها</h3>
 <p class="mu" style="margin:0 0 10px;font-size:13.5px">موعد الاستحقاق يظهر في صفحة الدفعات، وتنبيه المتأخرات يشتغل لما الطلب يكون «مؤكد» أو «مكتمل». العميل يشوف في العرض اسم الدفعة ونسبتها ومبلغها بس.</p>
 <div id="inst">
 <?php foreach (array_merge($Q['inst'], [['', 0]]) as $i => $p): ?><div class="inst-r">
@@ -588,8 +651,8 @@ if (!$auth): ?>
  <label>تاريخ السداد<input type="date" name="inst[<?= $i ?>][paid]" value="<?= e($p['paid'] ?? '') ?>"><input type="hidden" name="inst[<?= $i ?>][ref]" value="<?= e($p['ref'] ?? '') ?>"></label>
 </div><?php endforeach; ?></div>
 <label style="margin-top:10px">الشروط والملاحظات (تظهر في العرض)<textarea name="terms" rows="4"><?= e($Q['terms']) ?></textarea></label>
-<div class="row" style="margin-top:14px;border:0;flex-wrap:wrap"><span>الإجمالي قبل الضريبة <b class="num" id="tSub">—</b> · الضريبة <b class="num" id="tVat">—</b></span><span>الإجمالي <b class="num" id="tTot" style="font-size:22px">—</b> ريال</span></div>
-<p style="display:flex;gap:10px;flex-wrap:wrap"><button>حفظ عرض السعر</button>
+<div class="sum"><span class="mu">قبل الضريبة <b class="num" id="tSub" style="color:var(--ink)">—</b> · الضريبة <b class="num" id="tVat" style="color:var(--ink)">—</b></span><span>الإجمالي <b class="num big" id="tTot">—</b> ريال</span></div>
+<p class="acts" style="margin:18px 0 0"><button>حفظ عرض السعر</button>
 <?php if ($saved): ?><a class="btn s" href="<?= e($url) ?>" target="_blank" rel="noopener">فتح العرض / حفظ PDF</a>
 <?php if ($waTo): ?><a class="btn wa" id="waSend" href="https://wa.me/<?= e($waTo) ?>?text=<?= rawurlencode($waMsg) ?>" target="_blank" rel="noopener">أرسل العرض للعميل على واتساب</a><?php endif; ?>
 <?php else: ?><span class="mu" style="align-self:center">احفظ العرض أولاً لتظهر أزرار الفتح والإرسال.</span><?php endif; ?></p>
@@ -612,18 +675,28 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
 </main>
 
 <?php elseif ($page === 'req'): ?>
-<header class="top"><h1>الطلبات وعروض الأسعار</h1><a class="btn s" href="?act=csv&k=requests">تصدير CSV</a><a class="btn" href="#add">+ طلب جديد</a><p>طلبات نموذج الموقع تظهر هنا تلقائياً، وطلبات واتساب والهاتف تضيفها من النموذج تحت.</p></header>
+<header class="top"><div class="tt"><h1>الطلبات وعروض الأسعار</h1><p>طلبات نموذج الموقع تظهر هنا تلقائياً، وطلبات واتساب والهاتف تضيفها من النموذج أسفل الصفحة.</p></div><a class="btn s" href="?act=csv&k=requests">تصدير CSV</a><a class="btn" href="#add">+ طلب جديد</a></header>
 <main class="body">
-<?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
-<div class="tbl"><table><tr><th>التاريخ والرقم</th><th>المصدر</th><th>العميل</th><th>المعدة</th><th>الموقع</th><th>المدة / التشغيل</th><th>عرض السعر</th><th>الحالة والقيمة</th></tr>
-<?php foreach (array_slice($reqs, 0, 300) as $r): ?>
-<tr><td><span class="num"><?= e(substr($r['ts'], 0, 16)) ?></span><?= !empty($r['no']) ? '<br><b class="num">' . e($r['no']) . '</b>' : '' ?></td><td><span class="pill <?= $r['source'] === 'website' ? 'pr' : ($r['source'] === 'whatsapp' ? 'ok' : '') ?>"><?= e(SOURCES[$r['source']] ?? $r['source']) ?></span></td>
-<td><?= e($r['name'] ?? '') ?><br><span class="en mu"><?= e($r['phone'] ?? '') ?></span></td><td><?= e($r['equipment']) ?><?= ($r['qty'] ?? 1) > 1 ? ' × ' . e($r['qty']) : '' ?></td><td><?= e($r['city']) ?><?= !empty($r['start']) ? '<br><small class="num">' . e($r['start']) . '</small>' : '' ?></td><td><?= e($r['period']) ?> / <?= e($r['operator']) ?><?php foreach (($r['cost'] ?? []) as $ck => $cw) if ($cw !== 'na') echo '<br><small>' . e(SIGMA_COST[$ck] ?? $ck) . ': ' . ($cw === 'sigma' ? 'سجما' : 'المستأجر') . '</small>'; ?><?= !empty($r['note']) ? '<br><small>' . e($r['note']) . '</small>' : '' ?></td>
-<td><a class="btn sm <?= isset($quotes[$r['id']]) ? 's' : '' ?>" href="?q=<?= e($r['id']) ?>"><?= isset($quotes[$r['id']]) ? 'عرض / تعديل' : 'إعداد عرض' ?></a></td>
-<td><form method="post" style="display:flex;gap:6px"><?= $hid('status') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>">
-<select name="status" style="min-width:120px"><?php foreach (STATUSES as $s) echo '<option' . ($s === $r['status'] ? ' selected' : '') . '>' . $s . '</option>'; ?></select><input name="value" type="number" step="1" min="0" value="<?= e($r['value']) ?>" style="width:110px" title="القيمة بالريال"><button class="sm">حفظ</button></form></td></tr>
-<?php endforeach;  if (!$reqs) echo '<tr><td colspan="8" class="empty">لا توجد طلبات بعد. طلبات نموذج الموقع تظهر هنا تلقائياً.</td></tr>'; ?>
-</table></div>
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; $rf = $_GET['s'] ?? ''; $shownR = array_filter($reqs, fn($r) => $rf === '' || $r['status'] === $rf); ?>
+<div class="bar" style="margin:0"><nav class="tabs" aria-label="تصفية الطلبات"><a href="?p=req"<?= $rf === '' ? ' aria-current="page"' : '' ?>>الكل <span class="num"><?= count($reqs) ?></span></a><?php foreach (STATUSES as $s) echo '<a href="?p=req&s=' . rawurlencode($s) . '"' . ($rf === $s ? ' aria-current="page"' : '') . '>' . $s . ' <span class="num">' . ($byStatus[$s] ?? 0) . '</span></a>'; ?></nav></div>
+<div class="tbl"><table><thead><tr><th>الطلب</th><th>العميل</th><th>المعدة والموقع</th><th>المدة والتشغيل</th><th>الحالة</th><th>القيمة (ريال)</th><th></th></tr></thead><tbody>
+<?php $ST_C = ['جديد' => 'pr', 'تم الرد' => '', 'أُرسل عرض سعر' => 'wr', 'مؤكد' => 'ok', 'مكتمل' => 'ok', 'ملغي' => 'dg'];
+foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = isset($quotes[$r['id']]); ?>
+<tr><td><b class="num"><?= e($r['no'] ?? '—') ?></b><span class="l2"><?= ard(substr($r['ts'], 0, 10)) ?> · <?= e(SOURCES[$r['source']] ?? $r['source']) ?></span></td>
+<td><b><?= e(($r['name'] ?? '') ?: '—') ?></b><span class="l2 en"><?= e($r['phone'] ?? '') ?></span></td>
+<td><?= e($r['equipment']) ?><?= ($r['qty'] ?? 1) > 1 ? ' × ' . e($r['qty']) : '' ?><span class="l2"><?= e($r['city']) ?><?= !empty($r['start']) ? ' · يبدأ ' . strip_tags(ard($r['start'])) : '' ?></span></td>
+<td><?= e($r['period']) ?><span class="l2"><?= e($r['operator']) ?></span></td>
+<td><span class="pill <?= $ST_C[$r['status']] ?? '' ?>"><?= e($r['status']) ?></span></td>
+<td><?= $r['value'] ? '<b>' . money($r['value']) . '</b>' : '<span class="mu">—</span>' ?></td>
+<td class="act"><a class="btn sm <?= $hasQ ? 's' : '' ?>" href="?q=<?= e($r['id']) ?>"><?= $hasQ ? 'عرض السعر' : 'إعداد عرض' ?></a> <button type="button" class="s sm" data-edit="<?= $eid ?>" aria-expanded="false">تعديل</button></td></tr>
+<tr class="ed" id="<?= $eid ?>" hidden><td colspan="7">
+<?php $cl = []; foreach (($r['cost'] ?? []) as $ck => $cw) if ($cw !== 'na') $cl[] = e(SIGMA_COST[$ck] ?? $ck) . ': ' . ($cw === 'sigma' ? 'على سجما' : 'على المستأجر'); if ($cl || !empty($r['note'])) echo '<p class="mu" style="margin:0 0 12px;font-size:13px">' . implode(' · ', $cl) . (!empty($r['note']) ? ($cl ? '<br>' : '') . 'ملاحظات العميل: ' . e($r['note']) : '') . '</p>'; ?>
+<form method="post" class="form"><?= $hid('status') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>">
+<label>الحالة<select name="status"><?php foreach (STATUSES as $s) echo '<option' . ($s === $r['status'] ? ' selected' : '') . '>' . $s . '</option>'; ?></select></label>
+<label>القيمة بالريال<input name="value" type="number" step="1" min="0" value="<?= e($r['value']) ?>"></label>
+<div class="acts" style="grid-column:span 2;align-self:end"><button class="sm">حفظ</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button></div></form></td></tr>
+<?php endforeach;  if (!$shownR) echo '<tr><td colspan="7" class="empty">' . ($reqs ? 'لا توجد طلبات بهذه الحالة.' : 'لا توجد طلبات بعد. طلبات نموذج الموقع تظهر هنا تلقائياً.') . '</td></tr>'; ?>
+</tbody></table></div>
 <section class="card" id="add"><h2>إضافة طلب من واتساب أو البريد أو الهاتف</h2>
 <form class="form" method="post"><?= $hid('add') ?>
  <label>المصدر<select name="source"><?php foreach (SOURCES as $k => $l) if ($k !== 'website') echo "<option value=\"$k\">$l</option>"; ?></select></label>
@@ -632,31 +705,31 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
  <label>المعدة<input name="equipment" list="eqs"></label><label>الموقع<input name="city"></label>
  <label>المدة<select name="period"><option>يومي</option><option>أسبوعي</option><option selected>شهري</option><option>حسب مدة المشروع</option></select></label>
  <label>التشغيل<select name="operator"><option>مع مشغّل</option><option>بدون مشغّل</option></select></label>
- <label class="w2">ملاحظات<input name="note"></label><div style="align-self:end"><button>إضافة الطلب</button></div>
+ <label class="w4">ملاحظات<input name="note"></label><div class="acts"><button>إضافة الطلب</button></div>
  <datalist id="eqs"><?php foreach (SIGMA_EQ as $nm) echo '<option>' . e($nm) . '</option>'; ?></datalist>
 </form></section>
 </main>
 
 <?php elseif ($page === 'rates'): $RT = sigma_rates(); ?>
-<header class="top"><h1>الأسعار الافتراضية وشروط العروض</h1><p>تُستخدم لتعبئة أول نسخة من كل عرض سعر تلقائياً، وتقدر تعدّلها داخل كل عرض. الأسعار بالريال وقبل الضريبة.</p></header>
-<main class="body"><?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+<header class="top"><div class="tt"><h1>الأسعار الافتراضية وشروط العروض</h1><p>تُستخدم لتعبئة أول نسخة من كل عرض سعر تلقائياً، وتقدر تعدّلها داخل كل عرض. الأسعار بالريال وقبل الضريبة.</p></div></header>
+<main class="body"><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <form class="card" method="post"><?= $hid('rates') ?>
-<div class="tbl"><table><tr><th>المعدة</th><th>إيجار يومي</th><th>أسبوعي</th><th>شهري</th><th>مشغّل يومي</th><th>أسبوعي</th><th>شهري</th></tr>
+<div class="tbl" style="box-shadow:none"><table><tr><th>المعدة</th><th>إيجار يومي</th><th>أسبوعي</th><th>شهري</th><th>مشغّل يومي</th><th>أسبوعي</th><th>شهري</th></tr>
 <?php foreach (SIGMA_EQ as $m => $nm): ?><tr><td><?= e($nm) ?></td><?php foreach (['day', 'week', 'month', 'op_day', 'op_week', 'op_month'] as $k): ?><td><input name="eq[<?= e($m) ?>][<?= $k ?>]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['eq'][$m][$k] ?? 0)) ?>" style="width:100px"></td><?php endforeach; ?></tr><?php endforeach; ?>
 </table></div>
-<h3 style="font-size:17px;margin:18px 0 6px">التكاليف الإضافية (عندما تكون على سجما)</h3><p class="mu" style="margin:0 0 8px">التحميل والنقل ذهاباً وإياباً وديزل المعدة دائماً على المستأجر.</p>
+<h3 class="sub">التكاليف الإضافية (عندما تكون على سجما)</h3><p class="mu" style="margin:0 0 8px">التحميل والنقل ذهاباً وإياباً وديزل المعدة دائماً على المستأجر.</p>
 <div class="form"><label>سكن المشغّل (لليوم)<input name="extra[housing]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['housing'])) ?>"></label>
 <label>إعاشة المشغّل (لليوم)<input name="extra[food]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['food'])) ?>"></label></div>
-<h3 style="font-size:17px;margin:18px 0 8px">إعدادات العرض</h3>
+<h3 class="sub">إعدادات العرض</h3>
 <div class="form"><label>الضريبة %<input name="vat" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['vat'])) ?>"></label><label>صلاحية العرض (يوم)<input name="validity" type="number" min="1" value="<?= e($RT['validity']) ?>"></label><label class="w2">طريقة الدفع<input name="pay" value="<?= e($RT['pay']) ?>"></label></div>
-<h3 style="font-size:17px;margin:18px 0 8px">الدفعات الافتراضية</h3>
+<h3 class="sub">الدفعات الافتراضية</h3>
 <?php foreach (array_merge($RT['inst'], [['', 0], ['', 0]]) as $i => $p): ?><div class="form" style="grid-template-columns:2fr 1fr;margin-bottom:8px"><input name="inst[<?= $i ?>][label]" value="<?= e($p[0]) ?>" placeholder="مثال: دفعة مقدمة عند التأكيد"><input name="inst[<?= $i ?>][pct]" type="number" step="any" min="0" max="100" value="<?= e($p[1] ? qs_num($p[1]) : '') ?>" placeholder="%"></div><?php endforeach; ?>
 <label style="margin-top:10px">الشروط والملاحظات الافتراضية (مثل بيانات الحساب البنكي)<textarea name="terms" rows="5"><?= e($RT['terms']) ?></textarea></label>
-<p><button>حفظ</button></p></form></main>
+<p class="acts" style="margin:18px 0 0"><button>حفظ الأسعار والشروط</button></p></form></main>
 
 <?php elseif ($page === 'acc'): ?>
-<header class="top"><h1>الدخول والأمان</h1><p>مين يقدر يدخل اللوحة، والرابط السري، والتحقق بخطوتين.</p></header>
-<main class="body"><?php if ($msg) echo '<p class="msg">' . e($msg) . '</p>'; ?>
+<header class="top"><div class="tt"><h1>الدخول والأمان</h1><p>مين يقدر يدخل اللوحة، والرابط السري، والتحقق بخطوتين.</p></div></header>
+<main class="body"><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <section class="card" id="mails"><h2>الدخول ببريد الشركة</h2>
 <p class="mu" style="margin:0 0 10px">هذه العناوين فقط تقدر تدخل اللوحة. عند الدخول يصل رمز من 6 أرقام إلى البريد نفسه، صالح 10 دقائق. يُقبل بريد <span class="en">@<?= e(SIGMA_MAIL_DOMAIN) ?></span> فقط.</p>
 <?php foreach (sigma_admins() as $m): ?><div class="row"><span class="en"><?= e($m) ?></span><form method="post" style="margin:0"><?= $hid('mail_del') ?><input type="hidden" name="email" value="<?= e($m) ?>"><button class="s sm">حذف</button></form></div><?php endforeach; ?>
@@ -667,12 +740,12 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
 <div class="msg" style="margin-bottom:14px"><b>رابط الدخول السري (احفظه في المفضلة الآن، لن يظهر مرة أخرى):</b><br><input readonly value="<?= e($gl) ?>" dir="ltr" onclick="this.select()" style="margin-top:6px"></div>
 <?php endif; ?>
 <div class="g g2">
-<div><h3 style="font-size:17px;margin:0 0 6px">رابط الدخول السري</h3>
+<div><h3 style="font-size:15px;margin:0 0 6px">رابط الدخول السري</h3>
 <p class="mu" style="margin:0 0 10px">عند تفعيله تظهر صفحة «غير موجود» لكل من يفتح /admin بدون الرابط السري. المتصفح الذي تفعّله منه يُحفظ تلقائياً.</p>
 <p><span class="pill <?= sg_gate_enabled() ? 'ok' : '' ?>"><?= sg_gate_enabled() ? 'مفعّل' : 'غير مفعّل' ?></span></p>
 <form method="post" style="display:inline"><?= $hid('gate') ?><button><?= sg_gate_enabled() ? 'إنشاء رابط جديد' : 'تفعيل الرابط السري' ?></button></form>
 <?php if (sg_gate_enabled()): ?><form method="post" style="display:inline"><?= $hid('gate_off') ?><button class="s">إلغاء</button></form><?php endif; ?></div>
-<div><h3 style="font-size:17px;margin:0 0 6px">التحقق بخطوتين</h3>
+<div><h3 style="font-size:15px;margin:0 0 6px">التحقق بخطوتين</h3>
 <p class="mu" style="margin:0 0 10px">رمز من تطبيق Google Authenticator على جوالك عند كل دخول، بالإضافة إلى رمز البريد.</p>
 <?php if (sg_totp_enabled()): ?>
 <p><span class="pill ok">مفعّل</span></p><form method="post" style="display:flex;gap:8px;max-width:380px"><?= $hid('totp_off') ?><input name="code" placeholder="الرمز للإلغاء" inputmode="numeric" dir="ltr"><button class="s">إلغاء التفعيل</button></form>
@@ -693,5 +766,6 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
 </main>
 <?php endif; ?>
 </div></div>
+<script>document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const r=document.getElementById(b.dataset.edit);if(!r)return;r.hidden=!r.hidden;document.querySelectorAll('[data-edit="'+b.dataset.edit+'"][aria-expanded]').forEach(x=>x.setAttribute('aria-expanded',String(!r.hidden)));if(!r.hidden){const f=r.querySelector('input,select');f&&f.focus()}});</script>
 <?php endif; ?>
 </body></html>
