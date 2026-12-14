@@ -2,11 +2,18 @@
 // Quote helpers shared by the dashboard and the printable quote page.
 if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
 
-function qs_inst($src) {
+// instalments: [0 => label, 1 => percent, 'due' => due date, 'paid' => paid date, 'ref' => payment reference, 'file' => receipt]
+function qs_date($d) { $d = trim((string)$d); return preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) ? $d : ''; }
+function qs_inst($src, $old = []) {
   $out = [];
-  foreach ((array)($src['inst'] ?? []) as $r) {
+  foreach ((array)($src['inst'] ?? []) as $i => $r) {
     $l = sigma_clean($r['label'] ?? '', 80); $p = max(0, min(100, (float)($r['pct'] ?? 0)));
-    if ($l !== '' && $p > 0) $out[] = [$l, $p];
+    if ($l === '' || $p <= 0) continue;
+    $row = [$l, $p];
+    foreach (['due', 'paid'] as $k) if (($v = qs_date($r[$k] ?? '')) !== '') $row[$k] = $v;
+    if (($v = sigma_clean($r['ref'] ?? '', 80)) !== '') $row['ref'] = $v;
+    $f = $old[$i]['file'] ?? ''; if ($f !== '' && ($old[$i][0] ?? '') === $l) $row['file'] = $f;
+    $out[] = $row;
   }
   return $out ?: [['كامل المبلغ', 100]];
 }

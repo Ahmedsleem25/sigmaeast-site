@@ -18,7 +18,10 @@ $fl[$vid] = ($fl[$vid] ?? 0) + 1;
 file_put_contents($cnt, json_encode($fl), LOCK_EX);
 if ($fl[$vid] > 60) { exit('{"ok":1}'); }
 if ($t === 'visit') {
-  sigma_append('visits.jsonl', $base + ['page' => sigma_clean($in['p'] ?? '/', 120), 'ref' => sigma_clean($in['r'] ?? '', 200), 'dev' => sigma_clean($in['d'] ?? '', 10)]);
+  // place of the visit (country; region and city inside Saudi Arabia), looked up here and never with the IP stored
+  require_once __DIR__ . '/geo-lib.php';
+  $g = geo_lookup($_SERVER['REMOTE_ADDR'] ?? '') ?: ['cc' => '', 'rg' => '', 'ct' => ''];
+  sigma_append('visits.jsonl', $base + ['page' => sigma_clean($in['p'] ?? '/', 120), 'ref' => sigma_clean($in['r'] ?? '', 200), 'dev' => sigma_clean($in['d'] ?? '', 10)] + $g);
 } elseif ($t === 'click') {
   $k = sigma_clean($in['k'] ?? '', 20);
   if (!in_array($k, ['whatsapp', 'call', 'email', 'profile', 'map', 'facebook'], true)) { http_response_code(400); exit('{"ok":0}'); }
@@ -31,3 +34,7 @@ if ($t === 'visit') {
     'name' => '', 'phone' => '', 'note' => '']);
 } else { http_response_code(400); exit('{"ok":0}'); }
 echo '{"ok":1}';
+// once a day, the first visit also sends the payments summary to the company's dashboard addresses
+if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+require_once __DIR__ . '/pay-lib.php';
+pay_daily_mail();
