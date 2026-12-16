@@ -3,7 +3,7 @@
 if (!defined('SIGMA_DATA')) exit;
 
 const FL_KINDS = ['paver' => 'فرادة أسفلت', 'steel' => 'رصاصة استيل', 'tire' => 'رصاصة كفرات أسفلت', 'grader' => 'جريدر', 'excavator' => 'حفار / بوكلين',
-  'soil' => 'رصاصة ترابية', 'water' => 'وايت / تنكر مياه', 'other' => 'أخرى'];
+  'soil' => 'رصاصة ترابية', 'water' => 'سيارة (تنكر مياه أو وايت)', 'other' => 'أخرى'];
 const FL_CREW_KINDS = ['paver', 'steel', 'tire']; // an asphalt crew = paver + steel roller + tire roller
 const FL_STATUS = ['available' => 'متاحة', 'rented' => 'مؤجرة', 'maintenance' => 'صيانة'];
 // fleet models already on the website: quick-fill for the add form (chassis numbers are always typed by the admin)
@@ -13,7 +13,7 @@ const FL_MODELS = ['SG27-C5' => ['grader', 'SHANTUI'], 'SE220' => ['excavator', 
 // official documents and service dates, per equipment and per driver (each item on its own)
 const FL_DOCS_EQ = ['customs' => 'البطاقة الجمركية', 'tuv' => 'شهادة / رخصة TÜV', 'ins' => 'التأمين', 'svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)', 'insp' => 'الفحص الدوري (الموعد القادم)'];
 const FL_DOCS_DRV = ['lic' => 'رخصة السائق / المشغّل', 'permits' => 'تصاريح السائق', 'tuv' => 'شهادة TÜV للمشغّل'];
-// vehicles (water truck and tanker) have their own papers, different from the heavy equipment (Ahmed, Dec 16 2026)
+// vehicles (the MAN water tanker and the Isuzu «وايت MC1/RC2/MC70») have their own papers, different from the heavy equipment (Ahmed, Dec 16 2026)
 const FL_VEH_KINDS = ['water'];
 const FL_DOCS_VEH = ['vlic' => 'رخصة السيارة', 'reg' => 'الاستمارة', 'dlic' => 'رخصة السائق', 'vins' => 'تأمين السيارة', 'dmed' => 'التأمين الطبي للسائق', 'svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)'];
 function fl_is_vehicle($e) { return in_array($e['kind'] ?? '', FL_VEH_KINDS, true); }

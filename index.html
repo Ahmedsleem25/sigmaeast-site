@@ -397,7 +397,7 @@ footer .fwarn{font-size:13px;opacity:.8;margin:10px 0 0}
 </div></section>
 
 <section class="sec g wsec" id="water"><div class="wrap">
-  <div class="hd"><div><div class="k" data-en="Water trucks">معدات المياه</div><h2 data-en="Water truck and water tanker for your site">وايت وتنكر مياه لموقعك</h2></div></div>
+  <div class="hd"><div><div class="k" data-en="Vehicles">السيارات</div><h2 data-en="MAN water tanker and the MC1/RC2/MC70 truck">تنكر مياه ماركة مان ووايت MC1/RC2/MC70</h2></div></div>
   <div class="wl" id="wl"></div>
   <p class="hint" data-en="These are vehicles, so their papers differ from the heavy equipment: vehicle licence, registration and vehicle insurance, and the driver has a valid driving licence and medical insurance.">هذه سيارات، وأوراقها غير أوراق المعدات الثقيلة: رخصة السيارة والاستمارة وتأمين السيارة، والسائق معه رخصة قيادة سارية وتأمين طبي.</p>
 </div></section>
@@ -565,10 +565,11 @@ const F=[
  {id:'ssp90c-8c',cat:'asph',kit:1,ar:'فرادة أسفلت',en:'Asphalt Paver',br:'SANY',md:'SSP90C-8C',yr:2025,u:['فرش دقيق للأسفلت بجودة سطح متجانسة لمشاريع الطرق.','Accurate asphalt paving with a consistent surface for road projects.'],sp:[['عرض الفرش','Paving width','حتى 9.2 م (هيدروليكي)','Up to 9.2 m (hydraulic)'],['أقصى سماكة','Max. thickness','50 سم','50 cm'],['الإنتاجية','Output','900 طن/ساعة','900 t/h']],src:SA+'paver/54/211/',sn:['مواصفات طراز SSP90C-8','SSP90C-8 specifications']},
  {id:'sps60-c6',cat:'asph',kit:1,ar:'فرادة أسفلت',en:'Asphalt Paver',br:'SHANTUI',md:'SPS60-C6',yr:2025,u:['فرش دقيق وإنتاجية موثوقة للطرق والبنية التحتية.','Accurate paving and reliable output for roads and infrastructure.'],sp:[['عرض الفرش','Paving width','2.55 – 6 م','2.55 – 6 m'],['الإنتاجية','Output','750 طن/ساعة','750 t/h'],['قدرة المحرك','Engine power','140 kW · 190 hp','140 kW · 190 hp'],['الوزن التشغيلي','Operating weight','21 طن','21 t'],['المحرك','Engine','Shangchai SC9DF290.1G3','Shangchai SC9DF290.1G3']],src:'https://shantui.by/product/asfaltoukladchiki/asfaltoukladchik-sps60-c6',sn:['عرض الفرش الأساسي 2.55–5 م وحتى 6 م بالتمديدات','Basic paving width 2.55–5 m, up to 6 m with extensions'],sl:['وكيل شانتوي الرسمي','Shantui official dealer']}
 ];
-/* water trucks: shown in their own section under the fleet, without photos (Ahmed, Dec 16 2026). opt: offered in the quote form */
+/* vehicles: shown in their own section under the fleet, without photos (Ahmed, Dec 16 2026). opt: offered in the quote form.
+   The Isuzu is named «وايت MC1/RC2/MC70», not a water truck (Ahmed, Dec 16 2026); it has no usage line until he gives one */
 const W=[
  {ar:'تنكر مياه',en:'Water Tanker',br:'MAN',md:'18 TON',yr:2004,cap:['18 طن','18 t'],opt:['تنكر مياه ماركة مان','MAN water tanker'],u:['نقل كميات كبيرة من المياه للمشاريع ورشها لأعمال الدمك وتخفيف الغبار.','Carrying large amounts of water to projects and spraying it for compaction and dust control.']},
- {ar:'وايت مياه',en:'Water Truck',br:'ISUZU',md:'MC1/RC2/MC70',yr:2025,cap:['5 طن','5 t'],u:['توريد المياه للمواقع ورشها لأعمال الدمك وتخفيف الغبار.','Water supply and spraying on site for compaction work and dust control.']}
+ {ar:'وايت MC1/RC2/MC70',en:'MC1/RC2/MC70 truck',br:'ISUZU',md:'MC1/RC2/MC70',yr:2025,cap:['5 طن','5 t']}
 ];
 /* response and delivery times: confirm before publishing */
 const SVC={reply:['نرد على الطلبات خلال ساعة في أوقات العمل','We reply to requests within one hour during working hours'],delivery:['والتوصيل عادة خلال 24 إلى 48 ساعة داخل الرياض، وحسب المسافة لبقية المناطق','and delivery is usually within 24 to 48 hours in Riyadh, depending on distance elsewhere']};
@@ -633,7 +634,7 @@ const T=[...document.querySelectorAll('[data-en]')];T.forEach(e=>e.dataset.ar=e.
 const dyn=()=>{
  render();
  $('ctg').innerHTML=cats.map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${cat==c[0]}"><img src="eq/${c[3]}.webp" alt="" loading="lazy"><b>${c[1][A()]}</b><span>${c[2][A()]}</span></button>`).join('');
- $('wl').innerHTML=W.map((w,i)=>`<article><div><h3>${tr(w.ar,w.en)}</h3><div class="md"><span class="en">${w.br} · ${esc(w.md)} · ${w.yr}</span></div></div><p>${w.u[A()]}</p><ul class="sp"><li><span>${tr('السعة','Capacity')}</span><b>${w.cap[A()]}</b></li><li><span>${tr('سنة الموديل','Model year')}</span><b class="en">${w.yr}</b></li></ul>${w.opt?`<button type="button" class="btn" data-wadd="${i}">${tr('إضافة','Add')}</button>`:`<a class="btn o" href="${WA+encodeURIComponent(tr(`السلام عليكم، أرغب في استئجار ${w.ar} ${w.br} ${w.md} (${w.yr}). هل هو متوفر؟`,`Hello, I'd like to rent the ${w.en} ${w.br} ${w.md} (${w.yr}). Is it available?`))}" target="_blank" rel="noopener">${tr('اسأل على واتساب','Ask on WhatsApp')}</a>`}</article>`).join('');
+ $('wl').innerHTML=W.map((w,i)=>`<article><div><h3>${tr(w.ar,w.en)}</h3><div class="md"><span class="en">${w.br} · ${esc(w.md)} · ${w.yr}</span></div></div>${w.u?`<p>${w.u[A()]}</p>`:''}<ul class="sp"><li><span>${tr('السعة','Capacity')}</span><b>${w.cap[A()]}</b></li><li><span>${tr('سنة الموديل','Model year')}</span><b class="en">${w.yr}</b></li></ul>${w.opt?`<button type="button" class="btn" data-wadd="${i}">${tr('إضافة','Add')}</button>`:`<a class="btn o" href="${WA+encodeURIComponent(tr(`السلام عليكم، أرغب في استئجار ${w.ar} ${w.br}${w.ar.includes(w.md)?'':' '+w.md} (${w.yr}). هل هو متوفر؟`,`Hello, I'd like to rent the ${w.en.includes(w.md)?w.br+' '+w.en:w.en+' '+w.br+' '+w.md} (${w.yr}). Is it available?`))}" target="_blank" rel="noopener">${tr('اسأل على واتساب','Ask on WhatsApp')}</a>`}</article>`).join('');
  $('heroCats').innerHTML=F.map((f,i)=>`<a href="#fleet" data-i="${i}">${nm(f)}</a>`).join('');
  $('whyG').innerHTML=why.map(w=>`<div>${ic(w[2])}<h3>${w[0][A()]}</h3><p>${w[1][A()]}</p></div>`).join('');
  $('faqL').innerHTML=faq().map(q=>`<details><summary>${q[0][A()]}</summary><p>${q[1][A()]}</p></details>`).join('');
