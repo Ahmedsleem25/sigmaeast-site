@@ -32,7 +32,7 @@ function ho_all_back($c) {
   return true;
 }
 function ho_next_no() {
-  $n = 0; foreach (sigma_json('contracts.json') as $c) foreach ($c['handover'] ?? [] as $h) if (preg_match('/^HO-' . date('Y') . '-(\d+)$/', $h['no'] ?? '', $m)) $n = max($n, (int)$m[1]);
+  $n = 0; foreach (sigma_json('contracts.json') + sigma_json('contracts-deleted.json') as $c) foreach ($c['handover'] ?? [] as $h) if (preg_match('/^HO-' . date('Y') . '-(\d+)$/', $h['no'] ?? '', $m)) $n = max($n, (int)$m[1]);
   return 'HO-' . date('Y') . '-' . str_pad((string)($n + 1), 4, '0', STR_PAD_LEFT);
 }
 // items that were fine at delivery and have an issue at return: a possible damage claim to settle with the client

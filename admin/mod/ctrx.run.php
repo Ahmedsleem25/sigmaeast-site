@@ -6,6 +6,7 @@
 // contracts-deleted.json so its number is never reused. Its handover records go with it, its unpaid invoices are cancelled,
 // machines it still had out go back to available, and timesheet hours stay as they are. A contract with a paid invoice cannot be deleted.
 if (!defined('SIGMA_DATA')) exit;
+require_once __DIR__ . '/../../api/purge-lib.php'; require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/partners-lib.php';
 if (!function_exists('sd_no_norm')) { function sd_no_norm($s) { $s = strtr((string)$s, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9','۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9']); return preg_replace('/[^A-Z0-9]/', '', strtoupper($s)); } }
 if (in_array($act, ['c_edit', 'c_del'], true)) {
   $cs = sd_contracts(); $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $c = $cs[$cid] ?? null; $xBy = sg_me()['name'] ?? $who;
@@ -35,28 +36,35 @@ if (in_array($act, ['c_edit', 'c_del'], true)) {
       }
     }
     $_GET['p'] = 'ctr'; $_GET['c'] = $cid;
-  } else { // c_del
+  } else { // c_del: the contract and everything that came from it (see api/purge-lib.php)
     $why = sigma_clean($_POST['why'] ?? '', 300); $typed = sd_no_norm($_POST['confirm_no'] ?? '');
-    $IA = inv_all(); $mine = array_filter($IA, fn($i) => $i['cid'] === $cid && $i['state'] !== 'void');
-    $paid = array_filter($mine, fn($i) => inv_paid_sum($i) > 0);
+    $P = pg_plan('c', $cid);
     if ($typed !== sd_no_norm($c['no'])) { $msg = ($typed === '' ? 'اكتب رقم العقد ' : 'الرقم المكتوب مش مطابق. اكتب رقم العقد ') . $c['no'] . ' في خانة التأكيد.'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
     elseif (mb_strlen($why) < 3) { $msg = 'اكتب سبب الحذف، زي «عقد تجربة».'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
-    elseif ($paid) { $msg = 'العقد عليه فواتير مسجل فيها دفعات (' . implode('، ', array_map(fn($i) => $i['no'] ?: $i['month'], $paid)) . ')، فما ينفعش يتحذف. ألغِ العقد بدل الحذف.'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
+    elseif (isset($P['err'])) { $msg = $P['err']; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
     else {
-      // unpaid invoices of this contract are cancelled
-      foreach ($mine as $iid => $I) { $IA[$iid]['state'] = 'void'; $IA[$iid]['void'] = ['by' => $xBy, 'at' => date('c'), 'why' => 'حُذف العقد ' . $c['no'] . ': ' . $why]; }
-      if ($mine) inv_put($IA);
-      // machines this contract still has out with the client go back to available
-      $back = []; $fe = fl_eq(); $feCh = false;
-      foreach (array_unique(array_column(ho_list($c), 'eq')) as $code) { $o = ho_open_out($c, $code); if ($o && !empty($o['eid']) && isset($fe[$o['eid']]) && ($fe[$o['eid']]['status'] ?? '') === 'rented') { $fe[$o['eid']]['status'] = 'available'; $back[] = $fe[$o['eid']]['code']; $feCh = true; } }
-      if ($feCh) sigma_json_put('equipment.json', $fe);
-      // a copy is kept so the number is never reused; the contract leaves the list, its link and the verify page
-      $del = sigma_json('contracts-deleted.json'); $del[$cid] = $c + ['deleted' => ['by' => $xBy, 'at' => date('c'), 'why' => $why]]; sigma_json_put('contracts-deleted.json', $del);
-      unset($cs[$cid]); sigma_json_put('contracts.json', $cs);
-      sg_audit('حذف عقد', $c['no'], 'السبب: ' . $why . ($mine ? ' · أُلغيت فواتير: ' . count($mine) : '') . (ho_list($c) ? ' · محاضر: ' . count(ho_list($c)) : '') . ($back ? ' · رجعت متاحة: ' . implode('، ', $back) : ''));
-      $msg = 'حُذف العقد ' . $c['no'] . '.' . ($mine ? ' أُلغيت ' . count($mine) . ' فاتورة غير مدفوعة عليه.' : '') . ($back ? ' رجعت المعدات ' . implode('، ', $back) . ' متاحة.' : '') . ' تقدر تصدر عقد جديد من عرض السعر ' . $c['qno'] . '.';
+      $lines = pg_lines($P); $back = pg_run($P, $xBy, $why);
+      sg_audit('حذف عقد', $c['no'], 'السبب: ' . $why . ' · اتحذف معاه: ' . implode(' · ', $lines) . ($back ? ' · رجعت متاحة: ' . implode('، ', $back) : ''));
+      $msg = 'حُذف العقد ' . $c['no'] . ($P['withReq'] && ($P['rows'] || $P['quote'] || $P['vers']) ? ' ومعاه طلب العميل وعرض السعر' : '') . (($P['client'] && $P['clientKeep'] === '') ? ' والعميل ' . $P['client']['name'] : '') . '.' . ($back ? ' رجعت المعدات ' . implode('، ', $back) . ' متاحة.' : '');
       $_GET['p'] = 'ctr'; unset($_GET['c']);
     }
   }
   if ($msg !== '' && !preg_match('/^(حُ|تم)/u', $msg)) $cxMsg = [$act, $msg]; // also shown inside the edit or delete box
+}
+
+// q_del: a request and its quote that never became a contract, with everything that came from it. Main admin only.
+if ($act === 'q_del') {
+  $rid = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $why = sigma_clean($_POST['why'] ?? '', 300); $typed = sd_no_norm($_POST['confirm_no'] ?? '');
+  $P = pg_plan('q', $rid); $no = $P['rno'] ?? '';
+  if (!sg_is_admin()) $msg = 'حذف عرض السعر للأدمن الرئيسي فقط.';
+  elseif (isset($P['err'])) $msg = $P['err'];
+  elseif ($typed !== sd_no_norm($no)) $msg = ($typed === '' ? 'اكتب رقم الطلب ' : 'الرقم المكتوب مش مطابق. اكتب رقم الطلب ') . $no . ' في خانة التأكيد.';
+  elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف، زي «طلب تجربة».';
+  else {
+    $lines = pg_lines($P); pg_run($P, sg_me()['name'] ?? $who, $why);
+    sg_audit('حذف طلب وعرض سعر', $no, 'السبب: ' . $why . ' · اتحذف: ' . implode(' · ', $lines));
+    $msg = 'حُذف الطلب ' . $no . ' وعرض السعر' . (($P['client'] && $P['clientKeep'] === '') ? ' والعميل ' . $P['client']['name'] : '') . '.';
+    $_GET['p'] = 'req'; unset($_GET['q']);
+  }
+  if (!preg_match('/^حُ/u', $msg)) { $cxMsg = ['q_del', $msg]; $_GET['q'] = $rid; }
 }

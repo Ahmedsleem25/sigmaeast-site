@@ -759,6 +759,7 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
 })();
 </script>
 <?php require __DIR__ . '/mod/qflow.part.php'; ?>
+<?php if (sg_is_admin() && is_file(__DIR__ . '/mod/purge.part.php')) { require_once __DIR__ . '/mod/purge.part.php'; echo $pgBox('q', $qid, $R['no'] ?? $qid, '?q=' . $qid . '#qdel'); } ?>
 <?php endif; ?>
 </main>
 

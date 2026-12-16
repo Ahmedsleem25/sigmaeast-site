@@ -68,16 +68,7 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
  <div class="acts"><button class="s">حفظ التعديل</button></div></form>
 <?php else: ?><p class="mu" style="margin:0">العقد <?= e(SD_C_ST[$c['state']][0]) ?>، فما ينفعش يتعدّل. لو فيه غلط: ألغِ العقد وأصدر عقد جديد من عرض السعر، أو احذفه لو كان تجربة.</p><?php endif; ?>
 </section>
-<?php $xInv = inv_of_contract($c['id']); $xPaid = array_filter($xInv, fn($i) => inv_paid_sum($i) > 0); ?>
-<section class="card" id="cdel"><h2>حذف العقد <span class="mu">للعقود التجريبية</span></h2>
-<p class="mu" style="margin:0 0 10px">الحذف يشيل العقد من القائمة ومن رابط العميل وصفحة التحقق، ومعاه محاضر الاستلام والتسليم<?= $xInv ? '، ويلغي ' . count($xInv) . ' فاتورة غير مدفوعة عليه' : '' ?>. المعدات اللي لسه عند العميل بالعقد ده ترجع متاحة، وساعات التشغيل تفضل زي ما هي. رقم العقد ما يتكررش في عقد جديد، وتقدر تصدر عقد جديد من نفس عرض السعر.</p>
-<?php if ($xPaid): ?><p class="msg e" style="margin:0">العقد عليه فواتير مسجل فيها دفعات، فما ينفعش يتحذف. ألغِ العقد بدل الحذف.</p>
-<?php else: ?><?php if (($cxMsg[0] ?? '') === 'c_del') echo '<p class="msg e" style="margin:0 0 10px">' . e($cxMsg[1]) . '</p>'; ?>
-<form method="post" class="form" style="align-items:end" action="?p=ctr&amp;c=<?= e($c['id']) ?>#cdel"><?= $hid('c_del') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
- <label>للتأكيد اكتب رقم العقد: <b dir="ltr"><?= e($c['no']) ?></b><input name="confirm_no" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
- <label>سبب الحذف (مثلاً: عقد تجربة)<input name="why" maxlength="300"></label>
- <div class="acts"><button class="s dg">حذف العقد</button></div></form><?php endif; ?>
-</section>
+<?php require_once __DIR__ . '/purge.part.php'; echo $pgBox('c', $c['id'], $c['no'], '?p=ctr&c=' . $c['id'] . '#cdel'); ?>
 <?php endif; ?>
 <?php if ($cDel && $c['state'] !== 'void'): ?><section class="card"><h2>إلغاء العقد</h2><form method="post" class="form" style="align-items:end"><?= $hid('c_void') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><label class="w2">سبب الإلغاء (طلب رسمي)<input name="reason" required maxlength="300"></label><div class="acts"><button class="s dg">إلغاء العقد</button></div></form></section><?php endif; ?>
 </main>

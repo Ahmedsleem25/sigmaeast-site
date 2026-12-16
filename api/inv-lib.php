@@ -87,7 +87,8 @@ function inv_comm_base($inv) {
   return round(max(0, $b), 2);
 }
 function inv_next_no() {
-  $n = 0; foreach (sigma_json('invoices.json') as $i) if (preg_match('/^INV-' . date('Y') . '-(\d+)$/', $i['no'] ?? '', $mm)) $n = max($n, (int)$mm[1]);
+  $all = array_values(sigma_json('invoices.json')); foreach (sigma_json('deleted.json') as $d) foreach ($d['invoices'] ?? [] as $i) if ($i) $all[] = $i; // deleted numbers are not reused
+  $n = 0; foreach ($all as $i) if (preg_match('/^INV-' . date('Y') . '-(\d+)$/', $i['no'] ?? '', $mm)) $n = max($n, (int)$mm[1]);
   return 'INV-' . date('Y') . '-' . str_pad((string)($n + 1), 4, '0', STR_PAD_LEFT);
 }
 // after a payment: every machine back and every invoice of the request paid moves it to «تم التحصيل»
