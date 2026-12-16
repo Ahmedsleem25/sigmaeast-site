@@ -30,6 +30,10 @@ foreach ($invAll as $iv) {
 }
 $overdue = ($canPay ? $lateSum : 0) + $invLate; $overdueN = ($canPay ? count($lateC) : 0) + $invLateN;
 $collected = ($canPay ? $paidMonth : 0) + $invMon;
+// old work (main admin only, read-only): its running contracts and this month's collections count like new ones
+$lgOn = sg_is_admin(); $LG = ['ctr' => [], 'pay' => []]; $lgAct = 0; $lgMon = 0;
+if ($lgOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $LG = lg_all(); $lgAct = lg_active_n($LG, $today); $lgMon = lg_month_paid($LG, $mon); }
+$collected += $lgMon;
 $due72 = $canPay ? array_values(array_filter($pay, fn($r) => $r['st'] !== 'paid' && $r['due'] !== '' && $r['due'] >= $today && $r['due'] <= $in72)) : [];
 // fleet
 $rentKind = [];
@@ -53,12 +57,12 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  <a class="tile t-hero" href="?p=req"><span class="tl">طلبات اليوم</span><b><?= $todayN ?></b><small>أمس <span class="num"><?= $yestN ?></span> · آخر 14 يوماً <span class="num"><?= $n14 ?></span></small></a>
  <a class="tile<?= $waitQ ? ' wr' : '' ?>" href="?p=req&s=<?= rawurlencode('أُرسل العرض') ?>"><span class="tl">عروض بانتظار رد العميل</span><b><?= count($waitQ) ?></b><small><?= $waitQ ? 'أقدمها ' . e($ago(min(array_column($waitQ, 'ts')))) : 'لا توجد عروض معلقة' ?></small></a>
 <?php endif; if ($canCtr): ?>
- <a class="tile ok" href="?p=ctr"><span class="tl">عقود نشطة</span><b><?= $ctrAct ?></b><small><?= $ctrUp ? 'موقعة بانتظار الاعتماد <span class="num">' . $ctrUp . '</span>' : 'لا توجد عقود بانتظار الاعتماد' ?></small></a>
+ <a class="tile ok" href="?p=ctr"><span class="tl">عقود نشطة</span><b><?= $ctrAct + $lgAct ?></b><small><?= $ctrUp ? 'موقعة بانتظار الاعتماد <span class="num">' . $ctrUp . '</span>' : 'لا توجد عقود بانتظار الاعتماد' ?><?= $lgAct ? ' · منها <span class="num">' . $lgAct . '</span> من الشغل القديم' : '' ?></small></a>
 <?php endif; if ($fleetOn): ?>
  <a class="tile" href="?p=idle"><span class="tl">المعدات المؤجرة / المتاحة</span><b><span class="num"><?= $flSt['rented'] ?? 0 ?></span> <i>/</i> <span class="num"><?= $flSt['available'] ?? 0 ?></span></b><small>من <span class="num"><?= count($flEq) ?></span> معدة · صيانة <span class="num"><?= $flSt['maintenance'] ?? 0 ?></span></small></a>
 <?php endif; if ($canPay || $canInv): ?>
  <a class="tile t-w<?= $overdue > 0 ? ' dg' : '' ?>" href="<?= $canPay ? '?p=pay&f=late' : '?p=inv' ?>"><span class="tl">المتأخرات</span><b><?= number_format($overdue) ?> <i>ريال</i></b><small><?= $overdue > 0 ? 'دفعات وفواتير متأخرة على <span class="num">' . $overdueN . '</span> ' . ($overdueN === 1 ? 'عميل أو فاتورة' : 'عملاء وفواتير') : 'لا توجد متأخرات' ?></small></a>
- <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected) ?> <i>ريال</i></b><small>المسجل كمدفوع منذ أول الشهر</small></a>
+ <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected) ?> <i>ريال</i></b><small>المسجل كمدفوع منذ أول الشهر<?= $lgMon ? ' · منها <span class="num">' . number_format($lgMon) . '</span> من الشغل القديم' : '' ?></small></a>
 <?php endif; ?>
 <?php if ($canReq): $mx = max(1, max($d14)); ?>
  <section class="tile t-chart"><h2>الطلبات آخر 14 يوماً <span class="mu"><span class="num"><?= $n14 ?></span> طلب<?php $c = $pct($n14, $p14); if ($c !== null) echo ' · ' . ($c >= 0 ? 'زيادة' : 'نقص') . ' <span class="num">' . abs($c) . '%</span> عن الأسبوعين السابقين'; ?></span></h2>

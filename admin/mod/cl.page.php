@@ -41,6 +41,17 @@ $wqCard = function ($card, $from, $at) { ob_start(); ?>
  <?php if ($card['parties']): ?><div><dt>الملاك والمديرون</dt><dd><?= e(implode('، ', array_slice($card['parties'], 0, 6))) ?></dd></div><?php endif; ?>
 </dl><p class="mu" style="margin:8px 0 0;font-size:12.5px"><?= $from === 'cache' ? 'من نسخة محفوظة بتاريخ ' : 'من واثق بتاريخ ' ?><?= e(substr($at, 0, 10)) ?></p>
 <?php return ob_get_clean(); };
+// money per client, new work and old work together (main admin only, read-only): contract value, collected, remaining
+$acOn = sg_is_admin(); $acCtr = []; $acInv = []; $acLg = ['ctr' => [], 'pay' => []];
+if ($acOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $acLg = lg_all(); $acCtr = array_filter(sd_contracts(), fn($k) => ($k['state'] ?? '') !== 'void'); $acInv = array_filter(inv_all(), fn($i) => ($i['state'] ?? '') !== 'void'); }
+$acc = function ($c) use ($reqsOf, $acCtr, $acInv, $acLg, $pay) {
+  $rids = array_column($reqsOf($c), 'id'); $o = ['nv' => 0.0, 'np' => 0.0, 'n' => 0];
+  foreach ($acCtr as $k) if (in_array($k['qid'] ?? '', $rids, true)) { $o['nv'] += $k['T']['total']; $o['n']++; }
+  foreach ($pay as $r) if ($r['paid'] !== '' && in_array($r['id'], $rids, true)) $o['np'] += $r['amount'] - (float)($r['refund']['amt'] ?? 0);
+  foreach ($acInv as $i) if (in_array($i['qid'] ?? '', $rids, true)) $o['np'] += inv_paid_sum($i);
+  $L = lg_sum($acLg, $c['id']);
+  return $o + ['lv' => $L['total'], 'lp' => $L['paid'], 'ln' => $L['n'], 'value' => $o['nv'] + $L['total'], 'paid' => $o['np'] + $L['paid'], 'rem' => max(0, $o['nv'] - $o['np']) + $L['rem']];
+};
 require __DIR__ . '/crc.part.php'; // commercial register upload and reading on this page
 require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this client on the website (main admin only)
 ?>
@@ -51,6 +62,12 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <?php if (!empty($C['wathq'])): ?><section class="card"><h2>بيانات السجل من واثق</h2><?= $wqCard($C['wathq'], 'wathq', $C['wathq']['at'] ?? '') ?></section><?php endif; ?>
 <?= $crcBox($C['id'], $C) ?>
 <?= $ptBox($C) ?>
+<?php if ($acOn): $A = $acc($C); if ($A['n'] || $A['ln'] || $A['paid']): ?>
+<section class="card" id="acc"><h2>حساب العميل <span class="mu">الشغل الجديد والقديم معاً</span></h2>
+<dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($A['value']) ?> <small>ريال · <?= $A['n'] + $A['ln'] ?> عقد<?= $A['ln'] ? '، منها ' . $A['ln'] . ' قديم' : '' ?></small></dd></div>
+<div><dt>المحصّل</dt><dd><?= money($A['paid']) ?> <small>ريال<?= $A['lp'] ? ' · منها ' . money($A['lp']) . ' شغل قديم' : '' ?></small></dd></div>
+<div><dt>المتبقي</dt><dd><?= money($A['rem']) ?> <small>ريال</small></dd></div></dl></section>
+<?php endif; endif; ?>
 <?php if (sg_is_admin()): require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgS = lg_sum($lgD, $C['id']); ?>
 <section class="card" id="lgcl"><h2>الشغل القديم <span class="mu"><?= $lgS['n'] ?> عقد · <?= $lgS['np'] ?> دفعة</span></h2><?php if (!$lgS['n'] && !$lgS['np']) echo '<p class="mu">لا يوجد شغل قديم مسجل لهذا العميل.</p>'; else { ?>
 <dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($lgS['total']) ?> <small>ريال</small></dd></div><div><dt>المحصّل</dt><dd><?= money($lgS['paid']) ?> <small>ريال</small></dd></div><div><dt>المتبقي</dt><dd><?= money($lgS['rem']) ?> <small>ريال</small></dd></div></dl><?php } ?>
@@ -104,9 +121,9 @@ elseif ($cAdd): ?><section class="card" id="crnew"><h2>إضافة عميل من 
 <div class="bar" style="margin:0"><nav class="tabs" aria-label="مستوى العميل"><a href="?p=cl"<?= $lf === '' ? ' aria-current="page"' : '' ?>>الكل <span class="num"><?= count($cls) ?></span></a><?php foreach (CRM_LEVELS as $k => $l) echo '<a href="?p=cl&l=' . $k . '"' . ($lf === $k ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($cls, fn($c) => $c['level'] === $k)) . '</span></a>'; ?></nav>
 <form method="get" style="display:flex;gap:8px"><input type="hidden" name="p" value="cl"><?php if ($lf) echo '<input type="hidden" name="l" value="' . e($lf) . '">'; ?><input name="s" value="<?= e($qs) ?>" placeholder="اسم أو رقم موحد أو جوال"><button class="s sm">بحث</button></form></div>
 <section class="card"><?php if (!$shown) echo '<p class="empty">' . ($cls ? 'لا توجد نتائج.' : 'لا يوجد عملاء بعد. أنشئ العميل من صفحة الطلب، أو اقرأ السجل التجاري، أو أضفه يدوياً.') . '</p>'; else { ?>
-<div class="tbl"><table><thead><tr><th>العميل</th><th>الأرقام</th><th>مسجل باسم</th><th>الطلبات</th><th>آخر تحديث</th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>العميل</th><th>الأرقام</th><th>مسجل باسم</th><th>الطلبات</th><?php if ($acOn) echo '<th>قيمة العقود</th><th>المحصّل</th>'; ?><th>آخر تحديث</th></tr></thead><tbody>
 <?php foreach ($shown as $c): $n = count($reqsOf($c)); ?><tr><td><a href="?p=cl&c=<?= e($c['id']) ?>"><b><?= e($c['name']) ?></b></a><span class="l2"><span class="pill <?= CRM_LEVEL_C[$c['level']] ?>"><?= CRM_LEVELS[$c['level']] ?></span><?= $c['kind'] === 'person' ? ' <span class="pill plain">فرد</span>' : '' ?></span></td>
-<td class="num"><?= e(($c['unified'] ?? '') ?: (($c['cr'] ?? '') ?: '—')) ?></td><td><?= !empty($c['owner']) ? e(crm_user_name($c['owner'])) : '<span class="mu">بدون</span>' ?></td><td class="num"><?= $n ?></td><td><?= ard(substr($c['upd'] ?? $c['created'], 0, 10)) ?></td></tr>
+<td class="num"><?= e(($c['unified'] ?? '') ?: (($c['cr'] ?? '') ?: '—')) ?></td><td><?= !empty($c['owner']) ? e(crm_user_name($c['owner'])) : '<span class="mu">بدون</span>' ?></td><td class="num"><?= $n ?></td><?php if ($acOn) { $A = $acc($c); echo '<td class="num">' . ($A['value'] ? money($A['value']) : '<span class="mu">—</span>') . '</td><td class="num">' . ($A['paid'] ? money($A['paid']) : '<span class="mu">—</span>') . '</td>'; } ?><td><?= ard(substr($c['upd'] ?? $c['created'], 0, 10)) ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?></section>
 <?php if ($cAdd): ?><section class="card" id="new"><h2>إضافة عميل يدوياً</h2><?= $clForm([], true) ?></section><?php endif; ?>
 <?php if ($isAdmin): ?><section class="card"><h2>إعدادات الربط مع واثق <span class="mu">للأدمن الرئيسي فقط</span></h2>

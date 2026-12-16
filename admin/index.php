@@ -584,14 +584,18 @@ if (!$auth): ?>
  $FT = ['open' => 'غير مدفوعة', 'late' => 'متأخرة', 'soon' => 'خلال 7 أيام', 'nodate' => 'بدون موعد', 'paid' => 'مدفوعة', 'all' => 'الكل'];
  if (!isset($FT[$f])) $f = 'open';
  $list = array_filter($pay, fn($r) => $f === 'all' || ($f === 'open' ? $r['st'] !== 'paid' : $r['st'] === $f));
- $paySet = sigma_json('pay-settings.json', ['mail' => 1]); ?>
+ $paySet = sigma_json('pay-settings.json', ['mail' => 1]);
+ // old work (main admin only, read-only): its collections show with the paid instalments; edited on its own page
+ $lgP = []; $lgMonP = 0; $lgCl = []; $lgCtr = [];
+ if (sg_is_admin()) { require_once __DIR__ . '/../api/legacy-lib.php'; $lgD = lg_all(); $lgP = $lgD['pay']; $lgCtr = $lgD['ctr']; uasort($lgP, fn($a, $b) => strcmp($b['date'], $a['date'])); $lgMonP = lg_month_paid($lgD, substr($today, 0, 7)); $lgCl = crm_clients(); }
+ $lgShow = in_array($f, ['paid', 'all'], true) ? $lgP : []; ?>
 <header class="top"><div class="tt"><h1>الدفعات والمتأخرات</h1><p>دفعات الطلبات التي وافق عليها العميل حسب عرض السعر. حدّد موعد كل دفعة، وسجّلها عند السداد مع الإيصال.</p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis">
  <a class="kpi dg" href="?p=pay&f=late"><span>المتأخر</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
  <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
- <a class="kpi ok" href="?p=pay&f=paid"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth) ?></b><small>ريال</small></a>
+ <a class="kpi ok" href="?p=pay&f=paid"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth + $lgMonP) ?></b><small>ريال<?= $lgMonP ? ' · منها ' . number_format($lgMonP) . ' شغل قديم' : '' ?></small></a>
  <a class="kpi" href="?p=pay&f=nodate"><span>دفعات بدون موعد</span><b><?= $noDate ?></b><small>حدّد مواعيدها من الجدول</small></a>
 </div>
 <?php if ($lateC): ?>
@@ -604,9 +608,9 @@ if (!$auth): ?>
 <?php endforeach; ?></tbody></table></div></section>
 <?php endif; ?>
 <section class="card"><h2>كل الدفعات</h2>
-<div class="bar"><nav class="tabs" aria-label="تصفية الدفعات"><?php foreach ($FT as $k => $l) echo '<a href="?p=pay&f=' . $k . '"' . ($k === $f ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($pay, fn($r) => $k === 'all' || ($k === 'open' ? $r['st'] !== 'paid' : $r['st'] === $k))) . '</span></a>'; ?></nav></div>
-<?php if (!$pay): ?><div class="empty">لا توجد دفعات بعد. تظهر الدفعات هنا بعد موافقة العميل على العرض، ما دام الطلب غير ملغي.</div>
-<?php elseif (!$list): ?><div class="empty">لا توجد دفعات في هذا التصنيف.</div>
+<div class="bar"><nav class="tabs" aria-label="تصفية الدفعات"><?php foreach ($FT as $k => $l) echo '<a href="?p=pay&f=' . $k . '"' . ($k === $f ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . (count(array_filter($pay, fn($r) => $k === 'all' || ($k === 'open' ? $r['st'] !== 'paid' : $r['st'] === $k))) + (in_array($k, ['paid', 'all'], true) ? count($lgP) : 0)) . '</span></a>'; ?></nav></div>
+<?php if (!$pay && !$lgP): ?><div class="empty">لا توجد دفعات بعد. تظهر الدفعات هنا بعد موافقة العميل على العرض، ما دام الطلب غير ملغي.</div>
+<?php elseif (!$list && !$lgShow): ?><div class="empty">لا توجد دفعات في هذا التصنيف.</div>
 <?php else: ?><div class="tbl"><table><thead><tr><th>العميل والطلب</th><th>الدفعة</th><th>المبلغ (ريال)</th><th>الاستحقاق</th><th>الحالة</th><th>السداد</th><th></th></tr></thead><tbody>
 <?php foreach ($list as $r): $eid = 'e-' . $r['id'] . '-' . (int)$r['i']; ?><tr>
 <td><b><?= e($r['name']) ?></b><span class="l2">طلب <a href="?q=<?= e($r['id']) ?>"><?= e($r['no']) ?></a> · <?= e($r['eq']) ?></span></td>
@@ -621,6 +625,12 @@ if (!$auth): ?>
  <?php if ($r['paid']): ?><label>تاريخ رد مبلغ<input type="date" name="refund_date" value="<?= e($r['refund']['date'] ?? '') ?>"></label><label>مبلغ الرد<input name="refund_amt" inputmode="decimal" dir="ltr" value="<?= e($r['refund']['amt'] ?? '') ?>"></label><label>سبب الرد<input name="refund_note" maxlength="200" value="<?= e($r['refund']['note'] ?? '') ?>"></label><?php endif; ?>
  <div class="acts"><button class="sm">حفظ الدفعة</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button><?= $r['file'] ? '<small class="mu">الإيصال الحالي: ' . e($r['file']['o']) . '. رفع ملف جديد يستبدله.</small>' : '' ?></div>
 </form></td></tr>
+<?php endforeach;
+foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
+<td><b><?= e($lgCl[$lgp['cid']]['name'] ?? '—') ?></b><span class="l2">شغل قديم<?= $lc ? ' · عقد <a href="?p=lg&amp;c=' . e($lgp['cid']) . '">' . e($lc['no'] !== '' ? $lc['no'] : mb_substr($lc['eq'], 0, 30)) . '</a>' : '' ?></span></td>
+<td><?= e(LG_METHODS[$lgp['method']] ?? 'دفعة') ?></td><td><b><?= money($lgp['amount']) ?></b></td><td><span class="mu">—</span></td>
+<td><span class="pill ok">مدفوعة · شغل قديم</span></td><td><?= ard($lgp['date']) . ($lgp['ref'] !== '' ? '<span class="l2">مرجع <span class="en">' . e($lgp['ref']) . '</span></span>' : '') ?></td>
+<td class="act"><a class="btn s sm" href="?p=lg&amp;c=<?= e($lgp['cid']) ?>">فتح</a></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?></section>
 <section class="card"><h2>الملخص اليومي على بريد الشركة <span class="pill <?= $paySet['mail'] ? 'ok' : '' ?>" style="margin-inline-start:auto"><?= $paySet['mail'] ? 'مفعّل' : 'متوقف' ?></span></h2>
 <div class="bar" style="margin:0;justify-content:space-between"><p class="mu" style="margin:0;max-width:760px">كل صباح، إذا كانت هناك دفعات متأخرة أو مستحقة خلال 3 أيام، يصل ملخص بها إلى <span class="en"><?= e(implode('، ', sigma_admins())) ?></span>. وعند تسجيل أي دفعة يصل تنبيه إلى <span class="en">info@sigmaeast.com</span>.</p>

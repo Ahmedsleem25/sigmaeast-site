@@ -72,13 +72,18 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
 <?php endif; ?>
 <?php if ($cDel && $c['state'] !== 'void'): ?><section class="card"><h2>إلغاء العقد</h2><form method="post" class="form" style="align-items:end"><?= $hid('c_void') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><label class="w2">سبب الإلغاء (طلب رسمي)<input name="reason" required maxlength="300"></label><div class="acts"><button class="s dg">إلغاء العقد</button></div></form></section><?php endif; ?>
 </main>
-<?php else: $cnt = array_count_values(array_column($cs, 'state')); ?>
+<?php else: $cnt = array_count_values(array_column($cs, 'state'));
+  // old work (main admin only, read-only): listed with the contracts; edited on its own page
+  $lgOn = sg_is_admin(); $lgC = []; $lgCl = []; $lgD = ['ctr' => [], 'pay' => []]; $today = date('Y-m-d');
+  if ($lgOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgC = $lgD['ctr']; uasort($lgC, fn($a, $b) => strcmp(($b['date'] ?: $b['from']) ?: $b['at'], ($a['date'] ?: $a['from']) ?: $a['at'])); $lgCl = crm_clients(); }
+  $lgAct = $lgOn ? lg_active_n($lgD, $today) : 0; ?>
 <header class="top"><div class="tt"><h1>العقود</h1><p>يصدر العقد من صفحة عرض السعر بعد موافقة العميل، ويتفعل بعد اعتماد النسخة الموقعة.</p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . ($ok($msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
-<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>بانتظار توقيع العميل</span><b class="num"><?= ($cnt['issued'] ?? 0) + ($cnt['rejected'] ?? 0) ?></b></div><div class="kpi"><span>بانتظار اعتمادك</span><b class="num"><?= $cnt['uploaded'] ?? 0 ?></b></div><div class="kpi"><span>عقود سارية</span><b class="num"><?= $cnt['active'] ?? 0 ?></b></div></div>
-<?php if (!$cs): ?><div class="card empty">لا توجد عقود بعد. أول عقد يصدر من صفحة عرض السعر بعد موافقة العميل.</div><?php else: ?>
+<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>بانتظار توقيع العميل</span><b class="num"><?= ($cnt['issued'] ?? 0) + ($cnt['rejected'] ?? 0) ?></b></div><div class="kpi"><span>بانتظار اعتمادك</span><b class="num"><?= $cnt['uploaded'] ?? 0 ?></b></div><div class="kpi"><span>عقود سارية</span><b class="num"><?= ($cnt['active'] ?? 0) + $lgAct ?></b><?= $lgAct ? '<small>منها ' . $lgAct . ' من الشغل القديم</small>' : '' ?></div><?php if ($lgOn && ($cs || $lgC)): $sumN = array_sum(array_map(fn($c) => $c['state'] === 'void' ? 0 : $c['T']['total'], $cs)); $sumL = array_sum(array_column($lgC, 'total')); ?><div class="kpi"><span>قيمة العقود</span><b class="num"><?= number_format($sumN + $sumL) ?></b><small>ريال<?= $sumL ? ' · منها ' . number_format($sumL) . ' شغل قديم' : '' ?></small></div><?php endif; ?></div>
+<?php if (!$cs && !$lgC): ?><div class="card empty">لا توجد عقود بعد. أول عقد يصدر من صفحة عرض السعر بعد موافقة العميل.</div><?php else: ?>
 <div class="tbl"><table><tr><th>رقم العقد</th><th>العميل</th><th>عرض السعر</th><th>الإجمالي</th><th>التاريخ</th><th>الحالة</th></tr>
-<?php foreach ($cs as $c) echo '<tr><td><a class="num" href="?p=ctr&c=' . e($c['id']) . '">' . e($c['no']) . '</a></td><td>' . e($c['req']['name'] ?? '') . '</td><td class="num">' . e($c['qno']) . '</td><td class="num">' . qs_money($c['T']['total']) . '</td><td>' . ard(substr($c['at'], 0, 10)) . '</td><td><span class="pill ' . SD_C_ST[$c['state']][1] . '">' . SD_C_ST[$c['state']][0] . '</span></td></tr>'; ?></table></div><?php endif; ?>
+<?php foreach ($cs as $c) echo '<tr><td><a class="num" href="?p=ctr&c=' . e($c['id']) . '">' . e($c['no']) . '</a></td><td>' . e($c['req']['name'] ?? '') . '</td><td class="num">' . e($c['qno']) . '</td><td class="num">' . qs_money($c['T']['total']) . '</td><td>' . ard(substr($c['at'], 0, 10)) . '</td><td><span class="pill ' . SD_C_ST[$c['state']][1] . '">' . SD_C_ST[$c['state']][0] . '</span></td></tr>';
+foreach ($lgC as $c) { $st = LG_CTR_ST[lg_ctr_state($c, $today)]; echo '<tr><td><a class="num" href="?p=lg&amp;c=' . e($c['cid']) . '">' . e($c['no'] !== '' ? $c['no'] : 'بدون رقم') . '</a></td><td>' . e($lgCl[$c['cid']]['name'] ?? '—') . '</td><td><span class="mu">' . e(mb_substr($c['eq'], 0, 40) ?: 'شغل قديم') . '</span></td><td class="num">' . qs_money($c['total']) . '</td><td>' . ($c['date'] !== '' ? ard($c['date']) : ($c['from'] !== '' ? ard($c['from']) : '—')) . '</td><td><span class="pill ' . $st[1] . '">' . $st[0] . '</span></td></tr>'; } ?></table></div><?php endif; ?>
 </main>
 <?php endif; ?>
