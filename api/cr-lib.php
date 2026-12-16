@@ -9,24 +9,25 @@ const CR_TYPES = ['pdf', 'jpg', 'jpeg', 'png', 'webp'];
 const CR_STATES = ['pending' => 'بانتظار المراجعة', 'approved' => 'معتمد', 'rejected' => 'مرفوض'];
 const CR_STATE_C = ['pending' => 'wr', 'approved' => 'ok', 'rejected' => 'dg'];
 
-function cr_all() { return sigma_json('crdocs.json'); }
-function cr_put($a) { sigma_json_put('crdocs.json', $a); }
-function cr_get($id) { return cr_all()[$id] ?? null; }
-function cr_pending() { return array_filter(cr_all(), fn($d) => ($d['state'] ?? '') === 'pending'); }
+const CR_CL = 'crclients.json'; // documents uploaded from the clients page: keyed by the client id, or by a new id until a new client is approved
+function cr_all($s = 'crdocs.json') { return sigma_json($s); }
+function cr_put($a, $s = 'crdocs.json') { sigma_json_put($s, $a); }
+function cr_get($id, $s = 'crdocs.json') { return cr_all($s)[$id] ?? null; }
+function cr_pending($s = 'crdocs.json') { return array_filter(cr_all($s), fn($d) => ($d['state'] ?? '') === 'pending'); }
 function cr_kind($n) { return strtolower(pathinfo((string)$n, PATHINFO_EXTENSION)) === 'pdf' ? 'pdf' : 'img'; }
 
 // saves an uploaded file for request $id; returns the new record or an Arabic error. $by is 'client' or the employee's name.
-function cr_save_upload($id, $up, $by) {
+function cr_save_upload($id, $up, $by, $s = 'crdocs.json', $extra = []) {
   if (!is_array($up) || ($up['error'] ?? 4) === 4) return 'اختر ملف السجل التجاري أولاً.';
   if (($up['error'] ?? 0) === 0 && ($up['size'] ?? 0) > CR_MAX) return 'الملف أكبر من 8 ميجابايت.';
   if (!in_array(strtolower(pathinfo($up['name'] ?? '', PATHINFO_EXTENSION)), CR_TYPES, true)) return 'ارفع السجل التجاري بصيغة PDF أو صورة (JPG أو PNG).';
   $sha = is_file($up['tmp_name'] ?? '') ? hash_file('sha256', $up['tmp_name']) : '';
   $f = files_save($up); if (!is_array($f)) return $f;
-  $all = cr_all(); $old = $all[$id] ?? null;
-  $rec = ['file' => $f + ['sha' => $sha], 'by' => $by, 'at' => date('c'), 'state' => 'pending', 'hist' => $old['hist'] ?? []];
+  $all = cr_all($s); $old = $all[$id] ?? null;
+  $rec = ['file' => $f + ['sha' => $sha], 'by' => $by, 'at' => date('c'), 'state' => 'pending', 'hist' => $old['hist'] ?? []] + $extra;
   if ($old) $rec['hist'][] = ['file' => $old['file'], 'state' => $old['state'], 'at' => $old['at'], 'by' => $old['by'], 'review' => $old['review'] ?? null];
   $rec['hist'] = array_slice($rec['hist'], -10);
-  $all[$id] = $rec; cr_put($all);
+  $all[$id] = $rec; cr_put($all, $s);
   return $rec;
 }
 
@@ -52,4 +53,19 @@ function cr_check($f) {
   if ($f['unified'] !== '' && !preg_match('/^7\d{9}$/', $f['unified'])) return 'الرقم الموحد 10 أرقام ويبدأ بـ 7.';
   if ($f['cr'] !== '' && !preg_match('/^\d{10}$/', $f['cr'])) return 'رقم السجل التجاري 10 أرقام.';
   return '';
+}
+
+// why an approval can't go ahead yet ('' when it can): the fields, then a gov.sa QR or a written note of how the admin checked
+function cr_approve_err($f, $host, $why) {
+  $err = cr_check($f); if ($err) return $err;
+  if ($host === '' && mb_strlen($why) < 3) return $f['qr'] === '' ? 'لم يُقرأ رمز QR من الوثيقة. اكتب كيف تحققت من السجل (مثل: طابقته في موقع وزارة التجارة) قبل الاعتماد.' : 'رمز QR لا يشير إلى نطاق حكومي (gov.sa). اكتب كيف تحققت من السجل، أو ارفض الوثيقة.';
+  return '';
+}
+// the client record after an approved commercial register: filled fields replace the old ones, a new company becomes verified
+function cr_apply($c, $f, $doc, $host, $why, $by, $from) {
+  foreach (['name', 'unified', 'cr', 'city', 'activity', 'address', 'managers'] as $k) if ($f[$k] !== '') $c[$k] = $f[$k];
+  if (($c['level'] ?? 'new') === 'new') { $c['level'] = 'verified'; $c['verified_at'] = date('c'); $c['verified_by'] = $by . ' (من السجل التجاري)'; }
+  $c['cr_doc'] = $from + ['n' => $doc['file']['n'], 'sha' => $doc['file']['sha'], 'qr_host' => $host, 'at' => date('c'), 'by' => $by] + ($host === '' ? ['why' => $why] : []);
+  $c['upd'] = date('c'); $c['upd_by'] = $by;
+  return $c;
 }

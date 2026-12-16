@@ -41,12 +41,14 @@ $wqCard = function ($card, $from, $at) { ob_start(); ?>
  <?php if ($card['parties']): ?><div><dt>الملاك والمديرون</dt><dd><?= e(implode('، ', array_slice($card['parties'], 0, 6))) ?></dd></div><?php endif; ?>
 </dl><p class="mu" style="margin:8px 0 0;font-size:12.5px"><?= $from === 'cache' ? 'من نسخة محفوظة بتاريخ ' : 'من واثق بتاريخ ' ?><?= e(substr($at, 0, 10)) ?></p>
 <?php return ob_get_clean(); };
+require __DIR__ . '/crc.part.php'; // commercial register upload and reading on this page
 ?>
 <?php if ($C): $rq = $reqsOf($C); ?>
 <header class="top"><div class="tt"><a class="crumb" href="?p=cl">→ العملاء والتحقق</a><h1><?= e($C['name']) ?></h1><p><span class="pill <?= CRM_LEVEL_C[$C['level']] ?>"><?= CRM_LEVELS[$C['level']] ?></span><?= !empty($C['owner']) ? ' <span class="mu">· مسجل باسم ' . e(crm_user_name($C['owner'])) . '</span>' : '' ?><?= !empty($C['verified_at']) ? ' <span class="mu">· وُثق ' . strip_tags(ard(substr($C['verified_at'], 0, 10))) . ' بواسطة ' . e($C['verified_by'] ?? '') . '</span>' : '' ?></p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if (!empty($C['wathq'])): ?><section class="card"><h2>بيانات السجل من واثق</h2><?= $wqCard($C['wathq'], 'wathq', $C['wathq']['at'] ?? '') ?></section><?php endif; ?>
+<?= $crcBox($C['id'], $C) ?>
 <section class="card"><h2>الطلبات <span class="mu"><?= count($rq) ?></span></h2><?php if (!$rq) echo '<p class="mu">لا توجد طلبات مرتبطة بعد. اربط الطلب من صفحته.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>الطلب</th><th>المعدة</th><th>المسؤول</th><th>التاريخ</th></tr></thead><tbody>
 <?php foreach (array_reverse($rq) as $x) echo '<tr><td><a href="?q=' . e($x['id']) . '" class="num">' . e($x['no'] ?? $x['id']) . '</a> <span class="pill">' . e(crm_req_status($x['id'])) . '</span></td><td>' . e($x['equipment'] ?? '') . '</td><td>' . (!empty($x['owner']) ? e(crm_user_name($x['owner'])) : '<span class="mu">بدون</span>') . '</td><td>' . ard(substr($x['ts'], 0, 10)) . '</td></tr>'; ?>
@@ -66,6 +68,13 @@ $wqCard = function ($card, $from, $at) { ob_start(); ?>
 <header class="top"><div class="tt"><h1>العملاء والتحقق</h1><p>كل عميل يمر بثلاث مراحل: طلب جديد غير موثق، ثم شركة موثقة بعد قراءة السجل، ثم عميل معتمد للتعامل.</p></div><?php if ($cAdd): ?><a class="btn" href="#new">+ إضافة عميل</a><?php endif; ?></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
+<?php $crdK = preg_replace('/[^a-f0-9]/', '', $_GET['crd'] ?? ''); $crdD = $crdK !== '' ? cr_get($crdK, CR_CL) : null;
+if ($crdD && ($crdD['cid'] ?? '') === '' && $crcMine($crdD, null)): echo $crcBox($crdK, null);
+elseif ($cAdd): ?><section class="card" id="crnew"><h2>إضافة عميل من السجل التجاري</h2>
+<form method="post" class="form" enctype="multipart/form-data"><?= $hid('crc_upload') ?><label class="w2">ملف السجل التجاري<input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp"></label><div class="acts" style="align-self:end"><button class="s">رفع وقراءة</button></div></form>
+<p class="mu" style="margin:8px 0 0;font-size:13px">ارفع السجل (PDF من وزارة التجارة أفضل، حتى 8 ميجابايت). تُقرأ البيانات ورمز QR في متصفحك، وتراجعها قبل إضافة العميل. لو الشركة مسجلة من قبل، تُحدّث بياناتها.</p>
+<?php if ($crcWaiting): ?><h3 class="sub">بانتظار المراجعة</h3><ul style="margin:0;padding-inline-start:18px"><?php foreach ($crcWaiting as $wk => $wd) echo '<li><a href="?p=cl&amp;crd=' . e($wk) . '">' . e($wd['file']['o']) . '</a> <span class="mu">· رفعه ' . e($wd['by']) . ' · ' . ard(substr($wd['at'], 0, 10)) . '</span></li>'; ?></ul><?php endif; ?>
+</section><?php endif; ?>
 <?php if ($cAdd): ?><section class="card" id="wq"><h2>قراءة سجل تجاري <span class="pill <?= $wready ? 'ok' : 'wr' ?>"><?= $wready ? 'الربط مع واثق مفعّل' : 'واثق غير مفعّل: إدخال يدوي' ?></span></h2>
 <form method="post" class="form"><?= $hid('cl_wathq') ?><label>الرقم الموحد أو رقم السجل<input name="num" dir="ltr" inputmode="numeric" maxlength="10" required placeholder="7XXXXXXXXX" value="<?= e($wq['num'] ?? '') ?>"></label>
  <label style="display:flex;gap:6px;align-items:center;font-weight:400;align-self:end"><input type="checkbox" name="force" value="1" style="width:auto"> تجاهل النسخة المحفوظة</label><div class="acts" style="align-self:end"><button class="s">قراءة السجل</button></div></form>
