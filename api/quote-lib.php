@@ -13,6 +13,7 @@ function qs_inst($src, $old = []) {
     foreach (['due', 'paid'] as $k) if (($v = qs_date($r[$k] ?? '')) !== '') $row[$k] = $v;
     if (($v = sigma_clean($r['ref'] ?? '', 80)) !== '') $row['ref'] = $v;
     $f = $old[$i]['file'] ?? ''; if ($f !== '' && ($old[$i][0] ?? '') === $l) $row['file'] = $f;
+    if (!empty($old[$i]['refund']) && ($old[$i][0] ?? '') === $l) $row['refund'] = $old[$i]['refund'];
     $out[] = $row;
   }
   return $out ?: [['كامل المبلغ', 100]];

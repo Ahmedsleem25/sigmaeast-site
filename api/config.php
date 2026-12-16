@@ -42,6 +42,21 @@ function sigma_secret() {
 }
 function sigma_json($name, $def = []) { $f = SIGMA_DATA . '/' . $name; return file_exists($f) ? (json_decode(file_get_contents($f), true) ?: $def) : $def; }
 function sigma_json_put($name, $data) { file_put_contents(SIGMA_DATA . '/' . $name, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), LOCK_EX); }
+// request statuses (spec 7.3). Older names saved before December 2026 are read as the new ones.
+const SIGMA_STATUSES = ['جديد', 'قيد التسعير', 'أُرسل العرض', 'وافق العميل', 'طلب تعديل', 'تم التسليم', 'تم التحصيل', 'ملغي'];
+const SIGMA_ST_OLD = ['تم الرد' => 'قيد التسعير', 'أُرسل عرض سعر' => 'أُرسل العرض', 'مؤكد' => 'وافق العميل', 'مكتمل' => 'تم التسليم'];
+const SIGMA_ST_WON = ['وافق العميل', 'تم التسليم', 'تم التحصيل']; // the client approved: billed, counted as won
+function sigma_st($s) { $s = (string)$s; return SIGMA_ST_OLD[$s] ?? (in_array($s, SIGMA_STATUSES, true) ? $s : 'جديد'); }
+function sigma_status_all() { $a = sigma_json('status.json'); foreach ($a as &$x) $x['s'] = sigma_st($x['s'] ?? ''); unset($x); return $a; }
+function sigma_status_of($id) { return sigma_st(sigma_json('status.json')[$id]['s'] ?? 'جديد'); }
+// every change keeps who, when and why (last 30 changes per request)
+function sigma_status_set($id, $s, $value = null, $by = '', $why = '') {
+  if (!in_array($s, SIGMA_STATUSES, true)) return null;
+  $all = sigma_json('status.json'); $old = sigma_st($all[$id]['s'] ?? 'جديد'); $hist = $all[$id]['hist'] ?? [];
+  if ($old !== $s) $hist[] = ['from' => $old, 'to' => $s, 'by' => $by, 'why' => $why, 'at' => date('c')];
+  $all[$id] = ['s' => $s, 'value' => $value ?? ($all[$id]['value'] ?? 0), 'at' => date('c'), 'hist' => array_slice($hist, -30)] + ($by !== '' ? ['by' => $by] : []);
+  sigma_json_put('status.json', $all); return $old;
+}
 function sigma_quote_key($id) { return substr(hash_hmac('sha256', 'quote:' . $id, sigma_secret()), 0, 24); }
 function sigma_quote_url($id) { return SIGMA_SITE . '/quote/?id=' . rawurlencode($id) . '&k=' . sigma_quote_key($id); }
 // Saudi mobile to international digits for wa.me

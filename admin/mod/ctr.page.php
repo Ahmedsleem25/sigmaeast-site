@@ -27,15 +27,32 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
 <form method="post" class="form" style="align-items:end;margin-top:10px"><?= $hid('c_review') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><input type="hidden" name="dec" value="reject"><label class="w2">سبب الرفض (يظهر للعميل)<input name="reason" required maxlength="300"></label><div class="acts"><button class="s dg">رفض النسخة</button></div></form><?php endif; ?>
 <?php endif; ?></section>
 
-<section class="card"><h2>محاضر الاستلام والتسليم</h2>
-<?php if ($c['handover']): ?><div class="tbl" style="box-shadow:none"><table><tr><th>النوع</th><th>التاريخ</th><th>المعدة</th><th>عداد الساعات</th><th>الديزل</th><th>الحالة والملاحظات</th><th>بواسطة</th></tr>
-<?php foreach ($c['handover'] as $h) echo '<tr><td>' . ($h['dir'] === 'out' ? 'تسليم للعميل' : 'استلام من العميل') . '</td><td>' . ard($h['date']) . '</td><td class="en">' . e($h['eq']) . '</td><td class="num">' . e($h['hours']) . '</td><td>' . e($h['diesel']) . '</td><td>' . e($h['cond']) . '</td><td>' . e($h['by']) . '</td></tr>'; ?></table></div><?php endif; ?>
+<section class="card" id="ho"><h2>محاضر الاستلام والتسليم</h2>
+<?php $hos = ho_list($c); if ($hos): ?><div class="tbl" style="box-shadow:none"><table><tr><th>المحضر</th><th>النوع</th><th>التاريخ</th><th>المعدة</th><th>العداد</th><th>الديزل</th><th>الحالة</th><th>توقيع العميل</th><th></th></tr>
+<?php foreach ($hos as $h): $iss = array_filter($h['chk'], fn($x) => $x[0] === 'issue'); ?>
+<tr><td class="num"><?= e($h['no'] ?: '—') ?></td><td><?= HO_DIR[$h['dir']] ?></td><td><?= ard($h['date']) ?><?= $h['time'] ? '<span class="l2 en">' . e($h['time']) . '</span>' : '' ?></td><td class="en"><?= e($h['eq'] ?: '—') ?></td>
+<td class="num"><?= e($h['hours']) ?><?= isset($h['used']) && $h['used'] !== null ? '<span class="l2">عمل ' . e(qs_num($h['used'])) . ' ساعة</span>' : '' ?></td><td><?= e(ho_diesel_label($h['diesel'])) ?></td>
+<td><?= $h['issues'] ? '<span class="pill dg">ملاحظات جديدة ' . count($h['issues']) . '</span><span class="l2">' . e(implode('؛ ', $h['issues'])) . '</span>' : ($iss ? '<span class="pill wr">' . count($iss) . ' ملاحظة</span>' : ($h['chk'] ? '<span class="pill ok">سليمة</span>' : e($h['cond']))) ?></td>
+<td><?php if (!empty($h['signed'])): ?><a href="?file=hos&c=<?= e($c['id']) ?>&h=<?= e($h['id']) ?>">النسخة الموقعة</a><span class="l2 en"><?= e(substr($h['signed']['sha'], 0, 12)) ?></span>
+<?php elseif ($cEd && !str_starts_with($h['id'], 'old')): ?><form method="post" enctype="multipart/form-data" style="display:flex;gap:6px;align-items:center"><?= $hid('c_hand_sign') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><input type="hidden" name="h" value="<?= e($h['id']) ?>"><input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" required style="max-width:170px"><button class="s sm">رفع</button></form>
+<?php else: ?><span class="mu">لم تُرفع</span><?php endif; ?></td>
+<td class="act"><?php if (!str_starts_with($h['id'], 'old')): ?><a class="btn s sm" target="_blank" rel="noopener" href="?file=ho&c=<?= e($c['id']) ?>&h=<?= e($h['id']) ?>">طباعة</a><?php endif; ?><?php foreach ($h['photos'] as $pi => $_) echo ' <a href="?file=hop&c=' . e($c['id']) . '&h=' . e($h['id']) . '&i=' . $pi . '" target="_blank" rel="noopener">صورة ' . ($pi + 1) . '</a>'; ?></td></tr>
+<?php endforeach; ?></table></div><?php endif; ?>
 <?php if ($c['state'] !== 'active'): ?><p class="mu">لا تسليم قبل اعتماد النسخة الموقعة والمختومة من العميل.</p>
-<?php elseif ($cEd): ?><form method="post"><?= $hid('c_hand') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><div class="form w4">
-<label>النوع<select name="dir"><option value="out">تسليم للعميل</option><option value="in">استلام من العميل</option></select></label><label>التاريخ<input type="date" name="date" value="<?= date('Y-m-d') ?>" required></label>
-<label>المعدة<select name="eq"><?php foreach ($c['eqs'] ?: [['eq' => '', 'name' => 'كل المعدات']] as $r) echo '<option value="' . e($r['eq']) . '">' . e(trim($r['eq'] . ' ' . $r['name'])) . '</option>'; ?></select></label>
-<label>عداد الساعات<input name="hours" inputmode="decimal" dir="ltr"></label><label>مستوى الديزل<input name="diesel" placeholder="مثال: ربع خزان"></label><label class="w2">الحالة والملاحظات<input name="cond" maxlength="400" placeholder="خدوش، نواقص، ملحقات مسلّمة"></label></div>
-<div class="acts"><button>تسجيل المحضر</button></div></form><?php endif; ?></section>
+<?php elseif ($cEd): $outNow = array_filter(array_column($c['eqs'] ?: [['eq' => '']], 'eq'), fn($k) => ho_open_out($c, $k)); ?>
+<details<?= $hos ? '' : ' open' ?>><summary class="btn s sm" style="display:inline-flex">+ محضر جديد</summary>
+<form method="post" enctype="multipart/form-data" style="margin-top:12px"><?= $hid('c_hand') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><div class="form w4">
+<label>النوع<select name="dir"><option value="out">تسليم للعميل</option><option value="in"<?= $outNow ? ' selected' : '' ?>>استلام من العميل</option></select></label>
+<label>التاريخ<input type="date" name="date" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" required></label><label>الوقت<input type="time" name="time" value="<?= date('H:i') ?>"></label>
+<label>المعدة<select name="eq"><?php foreach ($c['eqs'] ?: [['eq' => '', 'name' => 'كل المعدات', 'chassis' => '']] as $r) echo '<option value="' . e($r['eq']) . '">' . e(trim($r['eq'] . ' ' . $r['name'] . (!empty($r['chassis']) ? ' · هيكل ' . $r['chassis'] : ''))) . (in_array($r['eq'], $outNow, true) ? ' (لدى العميل)' : '') . '</option>'; ?></select></label>
+<label>عداد الساعات<input name="hours" inputmode="decimal" dir="ltr" required></label><label>مستوى الديزل<select name="diesel" required><option value="">اختر</option><?php foreach (HO_DIESEL as $k => $l) echo '<option value="' . $k . '">' . $l . '</option>'; ?></select></label>
+<label>اسم المستلم أو المسلّم من طرف العميل<input name="rcv" required maxlength="80"></label><label>صفته<input name="rcv_role" maxlength="60" placeholder="مهندس الموقع، مشرف…"></label></div>
+<div class="tbl" style="box-shadow:none;margin-top:10px"><table><tr><th>البند</th><th>الحالة</th><th>الملاحظة (مطلوبة لو عليه ملاحظة)</th></tr>
+<?php foreach (HO_CHK as $k => $l) echo '<tr><td>' . $l . '</td><td><select name="chk[' . $k . ']"><option value="ok">سليم</option><option value="issue">عليه ملاحظة</option></select></td><td><input name="chn[' . $k . ']" maxlength="160"></td></tr>'; ?></table></div>
+<div class="form w4" style="margin-top:10px"><label class="w2">ملاحظات عامة<input name="cond" maxlength="400" placeholder="نواقص، ملحقات مسلّمة، أي اتفاق في الموقع"></label>
+<label class="w2">صور عند الحاجة فقط (حتى <?= HO_PH_MAX ?>)<input type="file" name="ph[]" accept=".jpg,.jpeg,.png,.webp" multiple></label></div>
+<p class="mu" style="font-size:13px;margin:8px 0">العميل يوقّع المحضر المطبوع بنفسه. بعد التسجيل اطبع المحضر، ثم ارفع النسخة الموقعة من الجدول.</p>
+<div class="acts"><button>تسجيل المحضر</button></div></form></details><?php endif; ?></section>
 
 <?php if ($cDel && $c['state'] !== 'void'): ?><section class="card"><h2>إلغاء العقد</h2><form method="post" class="form" style="align-items:end"><?= $hid('c_void') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><label class="w2">سبب الإلغاء (طلب رسمي)<input name="reason" required maxlength="300"></label><div class="acts"><button class="s dg">إلغاء العقد</button></div></form></section><?php endif; ?>
 </main>

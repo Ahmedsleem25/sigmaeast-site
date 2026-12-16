@@ -20,6 +20,8 @@ require __DIR__ . '/security.php';
 require_once __DIR__ . '/../api/users-lib.php';
 require_once __DIR__ . '/../api/fleet-lib.php';
 require_once __DIR__ . '/../api/docs-lib.php';
+require_once __DIR__ . '/../api/ho-lib.php';
+require_once __DIR__ . '/../api/inv-lib.php';
 require_once __DIR__ . '/../api/crm-lib.php';
 require_once __DIR__ . '/../api/docs-render.php';
 require_once __DIR__ . '/../api/ts-lib.php';
@@ -89,7 +91,7 @@ $pre = !$auth && !empty($_SESSION['pre']);
 $codeStep = !$auth && !$pre && !empty($_SESSION['code_step']);
 $who = $_SESSION['who'] ?? '';
 $newGate = '';
-const STATUSES = ['جديد', 'تم الرد', 'أُرسل عرض سعر', 'مؤكد', 'مكتمل', 'ملغي'];
+const STATUSES = SIGMA_STATUSES;
 const SOURCES = ['website' => 'الموقع', 'emp_link' => 'الموقع من رابط موظف', 'emp' => 'موظف (نموذج داخلي)', 'whatsapp' => 'واتساب', 'email' => 'البريد', 'phone' => 'هاتف', 'other' => 'أخرى'];
 const CO_KINDS = ['reg' => 'جهة سجما معتمدة لديها', 'sub' => 'شركة معتمدة لدى سجما'];
 
@@ -111,10 +113,9 @@ if ($auth && $okCsrf) {
     $msg = 'أُضيف الطلب.';
   }
   if ($act === 'status') {
-    $sf = SIGMA_DATA . '/status.json'; $st = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
-    $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? '');
-    if ($id && ($_POST['status'] ?? '') === 'مؤكد' && ($st[$id]['s'] ?? '') !== 'مؤكد' && !(($sa = sd_state($id)['accepted']) && ($lv = sd_latest($id)) && $sa['v'] === $lv['v'])) $msg = 'الطلب يصير «مؤكد» بموافقة العميل على العرض من رابطه، أو باعتماد العقد الموقع. لا يتأكد يدوياً.';
-    elseif ($id && in_array($_POST['status'] ?? '', STATUSES, true)) { $st[$id] = ['s' => $_POST['status'], 'value' => (float)($_POST['value'] ?? 0), 'at' => date('c')]; file_put_contents($sf, json_encode($st, JSON_UNESCAPED_UNICODE), LOCK_EX); $msg = 'حُدّثت الحالة.'; }
+    $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $ns = (string)($_POST['status'] ?? ''); $cur = $id ? sigma_status_of($id) : '';
+    if ($id && $ns === 'وافق العميل' && $cur !== 'وافق العميل' && !(($sa = sd_state($id)['accepted']) && ($lv = sd_latest($id)) && $sa['v'] === $lv['v'])) $msg = 'الطلب يصير «وافق العميل» بموافقة العميل على العرض من رابطه فقط. لا يُضبط يدوياً.';
+    elseif ($id && in_array($ns, STATUSES, true)) { sigma_status_set($id, $ns, (float)($_POST['value'] ?? 0), sg_me()['name'] ?? $who, 'تعديل يدوي'); $msg = 'حُدّثت الحالة.'; }
   }
   if ($act === 'gate') { $newGate = sg_gate_create(); $msg = 'تم إنشاء رابط الدخول السري. احفظه الآن.'; }
   if ($act === 'gate_off') { @unlink(SG_GATE); $msg = 'أُلغي الرابط السري. اللوحة متاحة على /admin.'; }
@@ -150,15 +151,14 @@ if ($auth && $okCsrf) {
         'pay' => sigma_clean($_POST['pay'] ?? '', 80), 'inst' => qs_inst($_POST, sigma_json('quotes.json')[$id]['inst'] ?? []), 'validity' => max(1, (int)($_POST['validity'] ?? 7)),
         'terms' => mb_substr(trim(strip_tags((string)($_POST['terms'] ?? ''))), 0, 2000), 'date' => date('Y-m-d'), 'by' => $who];
       $all = sigma_json('quotes.json'); $all[$id] = $q; sigma_json_put('quotes.json', $all);
-      $t = qs_totals($q); $sf = SIGMA_DATA . '/status.json'; $st = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
-      $st[$id] = ['s' => $st[$id]['s'] ?? 'جديد', 'value' => $t['total'], 'at' => date('c')]; file_put_contents($sf, json_encode($st, JSON_UNESCAPED_UNICODE), LOCK_EX);
+      $t = qs_totals($q); $cur = sigma_status_of($id); sigma_status_set($id, $cur === 'جديد' ? 'قيد التسعير' : $cur, $t['total'], $who, 'حفظ بنود العرض');
       header('Location: ?q=' . $id . '&saved=1'); exit;
     }
   }
   if ($act === 'quote_sent') {
-    $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $sf = SIGMA_DATA . '/status.json'; $st = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
+    $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? '');
     $t = qs_totals(sigma_json('quotes.json')[$id] ?? ['items' => []]);
-    if ($id) { $st[$id] = ['s' => 'أُرسل عرض سعر', 'value' => $t['total'], 'at' => date('c')]; file_put_contents($sf, json_encode($st, JSON_UNESCAPED_UNICODE), LOCK_EX); }
+    if ($id && in_array(sigma_status_of($id), ['جديد', 'قيد التسعير', 'طلب تعديل'], true)) sigma_status_set($id, 'أُرسل العرض', $t['total'], $who, 'إرسال العرض');
     exit('ok');
   }
   if ($act === 'pw') {
@@ -175,11 +175,24 @@ if ($auth && $okCsrf) {
       foreach (['due', 'paid'] as $k) { $v = qs_date($_POST[$k] ?? ''); if ($v === '') unset($p[$k]); else $p[$k] = $v; }
       if (!empty($_POST['paid_now'])) $p['paid'] = date('Y-m-d');
       $ref = sigma_clean($_POST['ref'] ?? '', 80); if ($ref === '') unset($p['ref']); else $p['ref'] = $ref;
+      // refund of a paid instalment (the commission on it is deducted in the month of the refund)
+      $rfd = qs_date($_POST['refund_date'] ?? ''); $rfa = round((float)str_replace(',', '', (string)($_POST['refund_amt'] ?? 0)), 2); $rfn = sigma_clean($_POST['refund_note'] ?? '', 200);
+      $instAmt = round(qs_totals($all[$id])['total'] * $p[1] / 100, 2); $rfErr = '';
+      if ($rfd !== '' || $rfa > 0) {
+        if (empty($p['paid'])) $rfErr = 'لا يُسجل رد على دفعة غير مدفوعة.';
+        elseif ($rfd === '' || $rfd > date('Y-m-d') || $rfd < $p['paid']) $rfErr = 'تاريخ الرد بين تاريخ السداد واليوم.';
+        elseif ($rfa <= 0 || $rfa > $instAmt) $rfErr = 'مبلغ الرد بين 0.01 و' . qs_money($instAmt) . ' ريال.';
+        elseif (mb_strlen($rfn) < 3) $rfErr = 'اكتب سبب الرد.';
+        else { $p['refund'] = ['date' => $rfd, 'amt' => $rfa, 'note' => $rfn, 'by' => $who, 'at' => date('c')]; sg_audit('رد مبلغ من دفعة', $id, $p[0] . ' · ' . qs_money($rfa) . ' · ' . $rfn); }
+      }
       $up = $_FILES['receipt'] ?? null; $saved = null;
       if ($up && ($up['error'] ?? 4) !== 4) { $saved = files_save($up); if (is_string($saved)) $msg = $saved; else { if (!empty($p['file'])) files_delete($p['file']['n'] ?? ''); $p['file'] = $saved; } }
       unset($p); sigma_json_put('quotes.json', $all);
       if (!is_string($saved)) {
-        $r = $all[$id]['inst'][$i]; $msg = !empty($r['paid']) ? 'سُجّلت الدفعة كمدفوعة بتاريخ ' . $r['paid'] . '.' : 'حُفظت بيانات الدفعة.';
+        $r = $all[$id]['inst'][$i]; $msg = $rfErr ?: (!empty($r['paid']) ? 'سُجّلت الدفعة كمدفوعة بتاريخ ' . $r['paid'] . '.' : 'حُفظت بيانات الدفعة.');
+        // a request billed by instalments (no monthly invoices) is collected when every instalment is paid and the equipment is delivered
+        $hasInv = array_filter(sigma_json('invoices.json'), fn($v) => $v['qid'] === $id && $v['state'] !== 'void');
+        if (!$hasInv && !array_filter($all[$id]['inst'], fn($x) => empty($x['paid'])) && sigma_status_of($id) === 'تم التسليم') { sigma_status_set($id, 'تم التحصيل', null, $who, 'سُددت كل الدفعات'); $msg .= ' اكتمل السداد وصار الطلب «تم التحصيل».'; }
         if (!empty($r['paid'])) sg_mail('تسجيل دفعة في لوحة سجما', 'سُجّلت دفعة «' . $r[0] . '» للطلب ' . $id . ' كمدفوعة بتاريخ ' . $r['paid'] . ($r['ref'] ?? '' ? ' (مرجع: ' . $r['ref'] . ')' : '') . "\nبواسطة: $who");
       }
     }
@@ -228,7 +241,7 @@ if ($auth) {
   }
   pay_daily_mail();
   $visits = sigma_read('visits.jsonl'); $clicks = sigma_read('clicks.jsonl'); $reqs = sigma_read('requests.jsonl');
-  $sf = SIGMA_DATA . '/status.json'; $st = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
+  $st = sigma_status_all();
   $rmeta = crm_req_meta(); // later changes kept beside the append-only request log: owner, linked client, follow-up
   foreach ($reqs as &$r) { $r = crm_req($r, $rmeta); $r['status'] = $st[$r['id']]['s'] ?? 'جديد'; $r['value'] = $st[$r['id']]['value'] ?? 0; } unset($r);
   usort($reqs, fn($a, $b) => strcmp($b['ts'], $a['ts']));
@@ -264,7 +277,7 @@ if ($auth) {
   $byStatus = []; foreach ($reqs as $r) $byStatus[$r['status']] = ($byStatus[$r['status']] ?? 0) + 1;
   $clk = []; foreach ($clicks as $k) if (substr($k['ts'], 0, 10) >= $since(29)) $clk[$k['kind']] = ($clk[$k['kind']] ?? 0) + 1;
   $refs = []; foreach ($visits as $v) if (substr($v['ts'], 0, 10) >= $since(29)) { $h = parse_url($v['ref'] ?? '', PHP_URL_HOST) ?: 'مباشر'; $refs[$h] = ($refs[$h] ?? 0) + 1; } arsort($refs);
-  $won = array_sum(array_map(fn($r) => in_array($r['status'], ['مؤكد', 'مكتمل']) ? $r['value'] : 0, $reqs));
+  $won = array_sum(array_map(fn($r) => in_array($r['status'], SIGMA_ST_WON, true) ? $r['value'] : 0, $reqs));
   // payments
   $pay = pay_rows($reqs, $quotes, $today); $lateC = pay_late_clients($pay);
   $sumSt = function ($s) use ($pay) { return array_sum(array_map(fn($r) => $r['st'] === $s ? $r['amount'] : 0, $pay)); };
@@ -297,6 +310,7 @@ $NAV = [ // key => [label, icon, required permission, group]
   'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'req', 'العمل'],
   'ctr' => ['العقود', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', 'ctr', 'العمل'],
   'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3', 'pay', 'العمل'],
+  'inv' => ['الفواتير الشهرية', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'inv', 'العمل'],
   'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العمل'],
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
@@ -529,6 +543,8 @@ if (!$auth): ?>
  foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount']) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];
  if (can('req')) foreach (sd_states() as $sqid => $sst) foreach ($sst['changes'] ?? [] as $chg) if ($chg['state'] === 'open') $todo[] = ['wr', 'طلب تعديل من العميل', $chg['name'], mb_substr($chg['text'], 0, 80), strip_tags(ard(substr($chg['at'], 0, 10))), '', '?q=' . $sqid . '#flow', 'مراجعة الطلب'];
  if (can('ctr')) foreach (sd_contracts() as $sc) if ($sc['state'] === 'uploaded') $todo[] = ['pr', 'عقد موقع بانتظار الاعتماد', $sc['req']['name'] ?? '', $sc['no'], '', '', '?p=ctr&c=' . $sc['id'], 'مراجعة العقد'];
+ if (can('inv')) foreach (inv_all() as $iv) { if (inv_is_late($iv)) $todo[] = ['dg', 'فاتورة شهرية متأخرة', $iv['client'], $iv['no'] . ' · المتبقي ' . number_format($iv['T']['total'] - inv_paid_sum($iv)) . ' ريال', 'متأخرة ' . inv_late_days($iv) . ' يوم', 'dg', '?p=inv&i=' . $iv['id'], 'متابعة السداد'];
+  elseif ($iv['state'] === 'draft' && $today >= inv_last_day($iv['month'])) $todo[] = ['wr', 'مسودة فاتورة جاهزة للإصدار', $iv['client'], $iv['cno'] . ' · شهر ' . $iv['month'], 'تستحق ' . strip_tags(ard($iv['due'])), '', '?p=inv&i=' . $iv['id'], 'مراجعة وإصدار']; }
  if (can('ts', 'approve')) { $tsP = []; foreach (ts_all() as $tr) if (empty($tr['approved']) && $tr['date'] < $today) $tsP[$tr['date']] = ($tsP[$tr['date']] ?? 0) + 1; ksort($tsP); if ($tsP) $todo[] = ['wr', 'تايم شيت بانتظار الاعتماد', array_sum($tsP) . ' سجل في ' . count($tsP) . ' يوم', 'أقدمها يوم ' . array_key_first($tsP), strip_tags(ard(array_key_first($tsP))), '', '?p=ts&d=' . array_key_first($tsP), 'مراجعة واعتماد']; }
  foreach ($reqs as $r) if (!empty($r['fu']) && $r['fu'] <= $today && !in_array($r['status'], CRM_CLOSED, true)) $todo[] = [$r['fu'] < $today ? 'dg' : 'wr', 'متابعة مستحقة', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['fnote'] ?? '') ?: (($r['equipment'] ?? '') . (!empty($r['owner']) ? ' · ' . crm_user_name($r['owner']) : '')), 'موعدها ' . strip_tags(ard($r['fu'])), $r['fu'] < $today ? 'dg' : '', '?q=' . $r['id'] . '#crm', 'فتح الطلب'];
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
@@ -551,7 +567,7 @@ if (!$auth): ?>
 <div class="kpis">
  <a class="kpi dg" href="?p=pay&f=late"><span>دفعات متأخرة</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
  <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
- <div class="kpi ok"><span>قيمة الطلبات المؤكدة</span><b><?= number_format($won) ?></b><small>ريال</small></div>
+ <div class="kpi ok"><span>قيمة الطلبات الموافق عليها</span><b><?= number_format($won) ?></b><small>ريال</small></div>
  <a class="kpi pr" href="?p=req"><span>طلبات آخر 30 يوماً</span><b><?= $cnt($reqs, $since(29)) ?></b><small>الإجمالي <span class="num"><?= count($reqs) ?></span> طلب</small></a>
 </div>
 <div class="g g21">
@@ -576,7 +592,7 @@ if (!$auth): ?>
  if (!isset($FT[$f])) $f = 'open';
  $list = array_filter($pay, fn($r) => $f === 'all' || ($f === 'open' ? $r['st'] !== 'paid' : $r['st'] === $f));
  $paySet = sigma_json('pay-settings.json', ['mail' => 1]); ?>
-<header class="top"><div class="tt"><h1>الدفعات والمتأخرات</h1><p>دفعات الطلبات المؤكدة والمكتملة حسب عرض السعر. حدّد موعد كل دفعة، وسجّلها عند السداد مع الإيصال.</p></div></header>
+<header class="top"><div class="tt"><h1>الدفعات والمتأخرات</h1><p>دفعات الطلبات التي وافق عليها العميل حسب عرض السعر. حدّد موعد كل دفعة، وسجّلها عند السداد مع الإيصال.</p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis">
@@ -596,7 +612,7 @@ if (!$auth): ?>
 <?php endif; ?>
 <section class="card"><h2>كل الدفعات</h2>
 <div class="bar"><nav class="tabs" aria-label="تصفية الدفعات"><?php foreach ($FT as $k => $l) echo '<a href="?p=pay&f=' . $k . '"' . ($k === $f ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($pay, fn($r) => $k === 'all' || ($k === 'open' ? $r['st'] !== 'paid' : $r['st'] === $k))) . '</span></a>'; ?></nav></div>
-<?php if (!$pay): ?><div class="empty">لا توجد دفعات بعد. تظهر الدفعات هنا عندما يكون الطلب «مؤكد» أو «مكتمل» وله عرض سعر محفوظ.</div>
+<?php if (!$pay): ?><div class="empty">لا توجد دفعات بعد. تظهر الدفعات هنا بعد موافقة العميل على العرض، ما دام الطلب غير ملغي.</div>
 <?php elseif (!$list): ?><div class="empty">لا توجد دفعات في هذا التصنيف.</div>
 <?php else: ?><div class="tbl"><table><thead><tr><th>العميل والطلب</th><th>الدفعة</th><th>المبلغ (ريال)</th><th>الاستحقاق</th><th>الحالة</th><th>السداد</th><th></th></tr></thead><tbody>
 <?php foreach ($list as $r): $eid = 'e-' . $r['id'] . '-' . (int)$r['i']; ?><tr>
@@ -604,11 +620,12 @@ if (!$auth): ?>
 <td><?= e($r['label']) ?><span class="l2 num"><?= e(qs_num($r['pct'])) ?>%</span></td><td><b><?= money($r['amount']) ?></b></td>
 <td><?= $r['due'] ? ard($r['due']) : '<span class="mu">لم يحدد</span>' ?></td>
 <td><span class="pill <?= PAY_LABEL[$r['st']][1] ?>"><?= $r['st'] === 'late' ? 'متأخرة ' . $r['late'] . ' يوم' : PAY_LABEL[$r['st']][0] ?></span></td>
-<td><?= $r['paid'] ? ard($r['paid']) . ($r['ref'] ? '<span class="l2">مرجع <span class="en">' . e($r['ref']) . '</span></span>' : '') . ($r['file'] ? '<span class="l2"><a href="?file=pay&id=' . e($r['id']) . '&i=' . (int)$r['i'] . '" target="_blank" rel="noopener">الإيصال</a></span>' : '') : '<span class="mu">—</span>' ?></td>
+<td><?= $r['paid'] ? ard($r['paid']) . ($r['ref'] ? '<span class="l2">مرجع <span class="en">' . e($r['ref']) . '</span></span>' : '') . ($r['file'] ? '<span class="l2"><a href="?file=pay&id=' . e($r['id']) . '&i=' . (int)$r['i'] . '" target="_blank" rel="noopener">الإيصال</a></span>' : '') . ($r['refund'] ? '<span class="l2"><span class="pill dg">رُد ' . money($r['refund']['amt']) . '</span> ' . ard($r['refund']['date']) . '</span>' : '') : '<span class="mu">—</span>' ?></td>
 <td class="act"><?php if ($r['st'] !== 'paid'): ?><form method="post"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>"><input type="hidden" name="due" value="<?= e($r['due']) ?>"><input type="hidden" name="ref" value="<?= e($r['ref']) ?>"><button class="sm" name="paid_now" value="1">تم الدفع اليوم</button></form> <?php endif; ?><button type="button" class="s sm" data-edit="<?= $eid ?>" aria-expanded="false">تعديل</button></td></tr>
 <tr class="ed" id="<?= $eid ?>" hidden><td colspan="7"><form method="post" enctype="multipart/form-data" class="form"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>">
  <label>موعد الاستحقاق<input type="date" name="due" value="<?= e($r['due']) ?>"></label><label>تاريخ السداد<input type="date" name="paid" value="<?= e($r['paid']) ?>"></label><label>رقم التحويل أو المرجع<input name="ref" value="<?= e($r['ref']) ?>" dir="auto"></label>
  <label>الإيصال (PDF أو صورة)<input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
+ <?php if ($r['paid']): ?><label>تاريخ رد مبلغ<input type="date" name="refund_date" value="<?= e($r['refund']['date'] ?? '') ?>"></label><label>مبلغ الرد<input name="refund_amt" inputmode="decimal" dir="ltr" value="<?= e($r['refund']['amt'] ?? '') ?>"></label><label>سبب الرد<input name="refund_note" maxlength="200" value="<?= e($r['refund']['note'] ?? '') ?>"></label><?php endif; ?>
  <div class="acts"><button class="sm">حفظ الدفعة</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button><?= $r['file'] ? '<small class="mu">الإيصال الحالي: ' . e($r['file']['o']) . '. رفع ملف جديد يستبدله.</small>' : '' ?></div>
 </form></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?></section>
@@ -682,7 +699,7 @@ if (!$auth): ?>
 <?php endif; ?>
 <?php elseif ($page === 'req' && isset($_GET['q'])):
   $qid = preg_replace('/[^a-f0-9]/', '', $_GET['q']); $R = null; foreach ($reqs as $x) if ($x['id'] === $qid) $R = $x;
-  $saved = $quotes[$qid] ?? null; $Q = $saved ?: ($R ? qs_prefill($R, sigma_rates()) : null); ?>
+  $saved = $quotes[$qid] ?? null; $Q = $saved ?: ($R ? qs_prefill($R, sigma_rates()) : null); if ($Q) $Q += ['items' => [], 'vat' => 0, 'discount' => 0, 'validity' => 7, 'pay' => '', 'terms' => '', 'inst' => [['كامل المبلغ', 100]]]; ?>
 <header class="top"><div class="tt"><a class="crumb" href="?p=req">→ الطلبات وعروض الأسعار</a><h1>عرض سعر <?= $R ? '<span class="num">' . e($R['no'] ?? $R['id']) . '</span>' : '' ?></h1><p><?= $R ? '<span class="pill">' . e($R['status']) . '</span>' : '' ?></p></div></header>
 <main class="body">
 <?php if (!$R): ?><p class="msg">الطلب غير موجود.</p><?php else: $T = qs_totals($Q); $url = sigma_quote_url($qid); $issuedV = sd_latest($qid); if ($issuedV) $T = $issuedV['T'];
@@ -701,7 +718,7 @@ if (!$auth): ?>
 <input type="hidden" name="act" value="quote_save"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="id" value="<?= e($qid) ?>">
 <div class="tbl" style="box-shadow:none"><table id="qt"><tr><th>البند</th><th>التفاصيل</th><th>العدد</th><th>المدة/الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>على</th><th>الإجمالي</th><th></th></tr>
 <?php foreach (array_merge($Q['items'], [['label' => '', 'detail' => '', 'qty' => 1, 'units' => 1, 'unit' => '', 'price' => 0, 'who' => 'sigma']]) as $i => $it): ?>
-<tr><td><input name="it[<?= $i ?>][label]" value="<?= e($it['label']) ?>" placeholder="بند إضافي"><input type="hidden" name="it[<?= $i ?>][k]" value="<?= e($it['k'] ?? '') ?>"></td><td><input name="it[<?= $i ?>][detail]" value="<?= e($it['detail']) ?>"></td>
+<tr><td><input name="it[<?= $i ?>][label]" value="<?= e($it['label']) ?>" placeholder="بند إضافي"><input type="hidden" name="it[<?= $i ?>][k]" value="<?= e($it['k'] ?? '') ?>"></td><td><input name="it[<?= $i ?>][detail]" value="<?= e($it['detail'] ?? '') ?>"></td>
 <td><input name="it[<?= $i ?>][qty]" type="number" step="any" min="0" value="<?= e(qs_num($it['qty'])) ?>" style="width:70px"></td><td><input name="it[<?= $i ?>][units]" type="number" step="any" min="0" value="<?= e(qs_num($it['units'])) ?>" style="width:80px"></td>
 <td><input name="it[<?= $i ?>][unit]" value="<?= e($it['unit']) ?>" style="width:80px"></td><td><input name="it[<?= $i ?>][price]" type="number" step="0.01" min="0" value="<?= e(qs_num($it['price'])) ?>" style="width:110px"></td>
 <td><select name="it[<?= $i ?>][who]"><option value="sigma"<?= $it['who'] === 'sigma' ? ' selected' : '' ?>>سجما</option><option value="renter"<?= $it['who'] === 'renter' ? ' selected' : '' ?>>المستأجر</option><option value="in"<?= $it['who'] === 'in' ? ' selected' : '' ?>>ضمن البند السابق</option></select></td>
@@ -716,7 +733,7 @@ if (!$auth): ?>
 </div>
 <datalist id="pays"><option>تحويل بنكي</option><option>نقداً</option><option>شيك</option><option>تحويل بنكي أو شيك</option></datalist>
 <h3 class="sub">الدفعات ومواعيدها</h3>
-<p class="mu" style="margin:0 0 10px;font-size:13.5px">موعد الاستحقاق يظهر في صفحة الدفعات، وتنبيه المتأخرات يشتغل لما الطلب يكون «مؤكد» أو «مكتمل». العميل يشوف في العرض اسم الدفعة ونسبتها ومبلغها بس.</p>
+<p class="mu" style="margin:0 0 10px;font-size:13.5px">موعد الاستحقاق يظهر في صفحة الدفعات، وتنبيه المتأخرات يشتغل بعد موافقة العميل على العرض. العميل يشوف في العرض اسم الدفعة ونسبتها ومبلغها بس.</p>
 <div id="inst">
 <?php foreach (array_merge($Q['inst'], [['', 0]]) as $i => $p): ?><div class="inst-r">
  <label>الدفعة<input name="inst[<?= $i ?>][label]" value="<?= e($p[0]) ?>" placeholder="مثال: دفعة مقدمة عند التأكيد"></label>
@@ -757,7 +774,7 @@ const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; $rf = $_GET['s'] ?? ''; $shownR = array_filter($reqs, fn($r) => $rf === '' || $r['status'] === $rf); ?>
 <div class="bar" style="margin:0"><nav class="tabs" aria-label="تصفية الطلبات"><a href="?p=req"<?= $rf === '' ? ' aria-current="page"' : '' ?>>الكل <span class="num"><?= count($reqs) ?></span></a><?php foreach (STATUSES as $s) echo '<a href="?p=req&s=' . rawurlencode($s) . '"' . ($rf === $s ? ' aria-current="page"' : '') . '>' . $s . ' <span class="num">' . ($byStatus[$s] ?? 0) . '</span></a>'; ?></nav></div>
 <div class="tbl"><table><thead><tr><th>الطلب</th><th>العميل</th><th>المعدة والموقع</th><th>المدة والتشغيل</th><th>الحالة</th><th>القيمة (ريال)</th><th></th></tr></thead><tbody>
-<?php $ST_C = ['جديد' => 'pr', 'تم الرد' => '', 'أُرسل عرض سعر' => 'wr', 'مؤكد' => 'ok', 'مكتمل' => 'ok', 'ملغي' => 'dg'];
+<?php $ST_C = ['جديد' => 'pr', 'قيد التسعير' => '', 'أُرسل العرض' => 'wr', 'وافق العميل' => 'ok', 'طلب تعديل' => 'wr', 'تم التسليم' => 'ok', 'تم التحصيل' => 'ok', 'ملغي' => 'dg'];
 foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = isset($quotes[$r['id']]); ?>
 <tr><td><b class="num"><?= e($r['no'] ?? '—') ?></b><span class="l2"><?= ard(substr($r['ts'], 0, 10)) ?> · <?= e(SOURCES[$r['source']] ?? $r['source']) ?></span></td>
 <td><b><?= e(($r['name'] ?? '') ?: '—') ?></b><span class="l2 en"><?= e($r['phone'] ?? '') ?></span></td>

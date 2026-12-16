@@ -4,10 +4,7 @@ if (!defined('SIGMA_DATA')) exit;
 $meName = sg_me()['name'] ?? $who;
 $sd_date = fn($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) ? (string)$v : '';
 $sd_req = function ($id) { foreach (sigma_read('requests.jsonl') as $x) if (($x['id'] ?? '') === $id) return $x; return null; };
-$sd_setstatus = function ($id, $s, $value = null) {
-  $sf = SIGMA_DATA . '/status.json'; $ss = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
-  $ss[$id] = ['s' => $s, 'value' => $value ?? ($ss[$id]['value'] ?? 0), 'at' => date('c')]; file_put_contents($sf, json_encode($ss, JSON_UNESCAPED_UNICODE), LOCK_EX);
-};
+$sd_setstatus = fn($id, $s, $value = null, $why = '') => sigma_status_set($id, $s, $value, $meName, $why);
 
 if ($act === 'q_issue') {
   $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $R = $sd_req($id); $q = sigma_json('quotes.json')[$id] ?? null;
@@ -32,6 +29,7 @@ if ($act === 'q_issue') {
     foreach ($st['changes'] as &$c) if ($c['state'] === 'open') { $c['state'] = 'done'; $c['reply'] = 'صدرت نسخة محدثة رقم ' . $ver['v'] . '.'; $c['by'] = $meName; $c['done_at'] = date('c'); } unset($c);
     sd_state_put($id, $st);
     if ($ctr && $ctr['state'] === 'issued') { $cs = sd_contracts(); $cs[$ctr['id']]['state'] = 'void'; $cs[$ctr['id']]['void'] = ['by' => $meName, 'at' => date('c'), 'reason' => 'صدرت نسخة جديدة من العرض']; sigma_json_put('contracts.json', $cs); }
+    if (in_array(sigma_status_of($id), ['جديد', 'قيد التسعير', 'طلب تعديل', 'أُرسل العرض'], true)) $sd_setstatus($id, 'أُرسل العرض', $T['total'], 'إصدار النسخة ' . $ver['v']);
     sg_audit('إصدار نسخة عرض سعر', $ver['req']['no'], 'نسخة ' . $ver['v'] . ' · ' . ($lang === 'en' ? 'إنجليزي' : 'عربي') . ' · ' . qs_money($T['total']) . ' · بصمة ' . substr($ver['hash'], 0, 12));
     $msg = 'تم إصدار النسخة ' . $ver['v'] . ' من العرض. رابط العميل وزر الواتساب جاهزان.';
   }
@@ -87,7 +85,7 @@ if ($act === 'c_issue') {
     $msg = 'تم إصدار العقد ' . $c['no'] . '. أرسل رابطه للعميل ليختمه ويوقعه ويرفعه.';
   }
 }
-if (in_array($act, ['c_review', 'c_void', 'c_hand'], true)) {
+if (in_array($act, ['c_review', 'c_void'], true)) {
   $cs = sd_contracts(); $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $c = $cs[$cid] ?? null; $reason = sigma_clean($_POST['reason'] ?? '', 300);
   if (!$c) $msg = 'العقد غير موجود.';
   elseif ($act === 'c_review') {
@@ -98,7 +96,7 @@ if (in_array($act, ['c_review', 'c_void', 'c_hand'], true)) {
       $k = array_key_last($c['uploads']); $c['uploads'][$k]['review'] = ['dec' => $dec === 'reject' ? 'rejected' : 'approved', 'by' => $meName, 'at' => date('c'), 'reason' => $reason];
       $c['state'] = $dec === 'reject' ? 'rejected' : 'active'; if ($c['state'] === 'active') $c['active_at'] = date('c');
       $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
-      if ($c['state'] === 'active') $sd_setstatus($c['qid'], 'مؤكد', $c['T']['total']);
+      if ($c['state'] === 'active' && !in_array(sigma_status_of($c['qid']), ['تم التسليم', 'تم التحصيل'], true)) $sd_setstatus($c['qid'], 'وافق العميل', $c['T']['total'], 'اعتماد العقد الموقع');
       sg_audit($c['state'] === 'active' ? 'اعتماد العقد الموقع' : 'رفض النسخة الموقعة', $c['no'], $reason ?: 'بصمة الملف ' . substr($c['uploads'][$k]['sha'], 0, 12));
       $msg = $c['state'] === 'active' ? 'تم اعتماد العقد ' . $c['no'] . '، وصار ساري. التسليم متاح الآن.' : 'رُفضت النسخة الموقعة، ويقدر العميل يرفع نسخة جديدة من رابط العقد.';
     }
@@ -106,16 +104,6 @@ if (in_array($act, ['c_review', 'c_void', 'c_hand'], true)) {
     if (mb_strlen($reason) < 3) $msg = 'اكتب سبب إلغاء العقد.';
     elseif ($c['state'] === 'void') $msg = 'العقد ملغي بالفعل.';
     else { $c['state'] = 'void'; $c['void'] = ['by' => $meName, 'at' => date('c'), 'reason' => $reason]; $cs[$cid] = $c; sigma_json_put('contracts.json', $cs); sg_audit('إلغاء عقد', $c['no'], $reason); $msg = 'أُلغي العقد ' . $c['no'] . '.'; }
-  } else {
-    $dir = ($_POST['dir'] ?? '') === 'in' ? 'in' : 'out'; $d = $sd_date($_POST['date'] ?? '');
-    if ($c['state'] !== 'active') $msg = 'لا تسليم قبل اعتماد النسخة الموقعة والمختومة من العميل.';
-    elseif (!$d) $msg = 'اكتب تاريخ المحضر.';
-    else {
-      $c['handover'][] = ['dir' => $dir, 'date' => $d, 'eq' => sigma_clean($_POST['eq'] ?? '', 40), 'hours' => sigma_clean($_POST['hours'] ?? '', 20), 'diesel' => sigma_clean($_POST['diesel'] ?? '', 30),
-        'cond' => sigma_clean($_POST['cond'] ?? '', 400), 'by' => $meName, 'at' => date('c')];
-      $cs[$cid] = $c; sigma_json_put('contracts.json', $cs); sg_audit($dir === 'out' ? 'محضر تسليم للعميل' : 'محضر استلام من العميل', $c['no'], "$d · عداد " . ($_POST['hours'] ?? '') . ' · ديزل ' . ($_POST['diesel'] ?? ''));
-      $msg = 'تم تسجيل محضر ' . ($dir === 'out' ? 'التسليم' : 'الاستلام') . '.';
-    }
   }
 }
 if ($act === 'st_save') {

@@ -10,29 +10,19 @@ $mon = preg_match('/^\d{4}-\d{2}$/', $_GET['m'] ?? '') ? $_GET['m'] : date('Y-m'
 $st = fn($r) => crm_req_status($r['id']);
 $open = fn($r) => !in_array($st($r), CRM_CLOSED, true);
 $staff = array_filter($users, fn($u) => ($u['role'] ?? '') === 'employee' || !empty($u['emp']));
-// commission lines of one employee for a month: each instalment paid in that month, on a quote of a request he owns
-$stmt = function ($uid) use ($allReq, $quotes, $mon, $rate, $st) {
-  $o = [];
-  foreach ($allReq as $r) {
-    if (($r['owner'] ?? '') !== $uid || $st($r) === 'ملغي' || empty($quotes[$r['id']])) continue;
-    $q = $quotes[$r['id']]; $base = crm_comm_base($q);
-    foreach ($q['inst'] ?? [] as $i) if (!empty($i['paid']) && substr($i['paid'], 0, 7) === $mon) {
-      $pct = (float)($i[1] ?? 0); $part = round($base * $pct / 100, 2);
-      $o[] = ['no' => $r['no'] ?? $r['id'], 'id' => $r['id'], 'name' => $r['name'] ?? '', 'label' => $i[0] ?? '', 'paid' => $i['paid'], 'pct' => $pct, 'base' => $base, 'part' => $part, 'comm' => $rate === null ? null : round($part * $rate / 100, 2)];
-    }
-  }
-  return $o;
-};
+// commission lines of one employee for a month (rules in crm_comm_lines: shares, invoices, refunds, owner given after the quote)
+$invAll = function_exists('inv_all') ? inv_all() : [];
+$stmt = fn($uid) => crm_comm_lines($uid, $mon, array_filter($allReq, fn($r) => $st($r) !== 'ملغي'), $quotes, $invAll, $rate);
 $stats = function ($uid) use ($allReq, $st, $open, $today, $quotes) {
   $mine = array_filter($allReq, fn($r) => ($r['owner'] ?? '') === $uid);
-  $won = count(array_filter($mine, fn($r) => in_array($st($r), ['مؤكد', 'مكتمل'], true)));
+  $won = count(array_filter($mine, fn($r) => in_array($st($r), SIGMA_ST_WON, true)));
   return ['n' => count($mine), 'open' => count(array_filter($mine, $open)), 'quoted' => count(array_filter($mine, fn($r) => isset($quotes[$r['id']]))), 'won' => $won,
     'conv' => count($mine) ? round($won / count($mine) * 100) : 0, 'due' => count(array_filter($mine, fn($r) => $open($r) && !empty($r['fu']) && $r['fu'] <= $today))];
 };
-$stTable = function ($lines) use ($rate) { if (!$lines) return '<p class="mu">لا توجد دفعات محصلة في هذا الشهر على طلباتك.</p>'; ob_start(); $tb = 0; $tc = 0; ?>
-<div class="tbl"><table><thead><tr><th>الطلب</th><th>الدفعة</th><th>تاريخ التحصيل</th><th>صافي الإيجار</th><th>نسبة الدفعة</th><th>الأساس المحصل</th><th>العمولة</th></tr></thead><tbody>
-<?php foreach ($lines as $l): $tb += $l['part']; $tc += $l['comm'] ?? 0; ?><tr><td><a class="num" href="?q=<?= e($l['id']) ?>"><?= e($l['no']) ?></a><span class="l2"><?= e($l['name']) ?></span></td><td><?= e($l['label']) ?></td><td><?= ard($l['paid']) ?></td><td class="num"><?= number_format($l['base'], 2) ?></td><td class="num"><?= qs_num($l['pct']) ?>%</td><td class="num"><?= number_format($l['part'], 2) ?></td><td class="num"><?= $l['comm'] === null ? '<span class="mu">تنتظر النسبة</span>' : number_format($l['comm'], 2) ?></td></tr>
-<?php endforeach; ?><tr><td colspan="5"><b>الإجمالي</b></td><td class="num"><b><?= number_format($tb, 2) ?></b></td><td class="num"><b><?= $rate === null ? '—' : number_format($tc, 2) ?></b></td></tr></tbody></table></div>
+$stTable = function ($lines) use ($rate) { if (!$lines) return '<p class="mu">لا توجد مبالغ محصلة أو مردودة في هذا الشهر.</p>'; ob_start(); $tb = 0; $tc = 0; ?>
+<div class="tbl"><table><thead><tr><th>الطلب</th><th>البند</th><th>التاريخ</th><th>الحصة</th><th>الأساس المحصل</th><th>العمولة</th></tr></thead><tbody>
+<?php foreach ($lines as $l): $tb += $l['part']; $tc += $l['comm'] ?? 0; ?><tr><td><a class="num" href="?q=<?= e($l['id']) ?>"><?= e($l['no']) ?></a><span class="l2"><?= e($l['name']) ?></span></td><td><?= $l['kind'] === 'refund' ? '<span class="pill dg">رد</span> ' : '' ?><?= e($l['label']) ?><?= $l['note'] ? '<span class="l2">' . e($l['note']) . '</span>' : '' ?></td><td><?= ard($l['paid']) ?></td><td class="num"><?= qs_num($l['share']) ?>%</td><td class="num"><?= number_format($l['part'], 2) ?></td><td class="num"><?= $l['comm'] === null ? '<span class="mu">تنتظر النسبة</span>' : number_format($l['comm'], 2) ?></td></tr>
+<?php endforeach; ?><tr><td colspan="4"><b>الصافي</b></td><td class="num"><b><?= number_format($tb, 2) ?></b></td><td class="num"><b><?= $rate === null ? '—' : number_format($tc, 2) ?></b></td></tr></tbody></table></div>
 <?php return ob_get_clean(); };
 $monNav = '<form method="get" style="display:flex;gap:8px;align-items:center"><input type="hidden" name="p" value="emp"><input type="month" name="m" value="' . e($mon) . '"><button class="s sm">عرض</button></form>';
 $empLast = $GLOBALS['empLast'] ?? null;
@@ -52,7 +42,7 @@ $empLast = $GLOBALS['empLast'] ?? null;
 <p class="mu" style="margin:0;font-size:13px">أي طلب يصل من هذا الرابط يُسجل باسمك، إلا إذا كان لنفس العميل طلب نشط أو كان مسجلاً باسم موظف آخر قبلك.</p></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script>document.querySelectorAll('[data-qr]').forEach(function(d){new QRCode(d,{text:d.dataset.qr,width:160,height:160});});</script>
 <?php endif; ?>
-<dl class="facts" style="margin-top:14px"><div><dt>طلباتي</dt><dd class="num"><?= $my['n'] ?></dd></div><div><dt>مفتوحة</dt><dd class="num"><?= $my['open'] ?></dd></div><div><dt>نسبة التحويل</dt><dd class="num"><?= $my['conv'] ?>%<small><?= $my['won'] ?> مؤكد أو مكتمل</small></dd></div><div><dt>متابعات مستحقة</dt><dd class="num"><?= $my['due'] ?></dd></div></dl></section>
+<dl class="facts" style="margin-top:14px"><div><dt>طلباتي</dt><dd class="num"><?= $my['n'] ?></dd></div><div><dt>مفتوحة</dt><dd class="num"><?= $my['open'] ?></dd></div><div><dt>نسبة التحويل</dt><dd class="num"><?= $my['conv'] ?>%<small><?= $my['won'] ?> وافق عليها العميل</small></dd></div><div><dt>متابعات مستحقة</dt><dd class="num"><?= $my['due'] ?></dd></div></dl></section>
 
 <?php if (can('req', 'add') && !$ro): ?><section class="card" id="ereq"><h2>تسجيل طلب عميل</h2>
 <form method="post"><?= $hid('emp_req') ?><div class="form">
@@ -83,7 +73,7 @@ $empLast = $GLOBALS['empLast'] ?? null;
 
 <?php if ($seeAll): ?>
 <section class="card"><h2>نسبة العمولة <span class="pill <?= $rate === null ? 'wr' : 'ok' ?>"><?= $rate === null ? 'تنتظر قرارك' : qs_num($rate) . '%' ?></span></h2>
-<p class="mu" style="margin:0 0 12px">الأساس: صافي إيجار المعدات والمشغّلين والملحقات بعد الخصم، بدون الضريبة والنقل والديزل والبنود التي على المستأجر. تُستحق مع كل دفعة يتم تحصيلها.</p>
+<p class="mu" style="margin:0 0 12px">الأساس: صافي إيجار المعدات والمشغّلين والملحقات بعد الخصم، بدون الضريبة والنقل والديزل والبنود التي على المستأجر. تُستحق مع كل مبلغ يُحصّل (دفعة أو سداد فاتورة شهرية)، وتُخصم في شهر الرد إذا رُد مبلغ. لا عمولة إذا سُجل الطلب باسم الموظف بعد إصدار العرض. تقسيم العمولة بين أكثر من موظف يضبطه الأدمن من صفحة الطلب قبل إصدار العرض.</p>
 <?php if ($isAdmin && !$ro): ?><form method="post" class="form"><?= $hid('emp_rate') ?><label>النسبة %<input name="rate" dir="ltr" inputmode="decimal" placeholder="غير محددة" value="<?= e($cs['rate'] ?? '') ?>"></label>
  <label class="w2">قواعد إضافية (نص للرجوع)<input name="rules" maxlength="600" value="<?= e($cs['rules'] ?? '') ?>" placeholder="مثال: لا عمولة على العملاء الحاليين للشركة"></label><div class="acts" style="align-self:end"><button class="s">حفظ</button></div></form><?php elseif (!empty($cs['rules'])): ?><p class="note"><?= e($cs['rules']) ?></p><?php endif; ?></section>
 <section class="card"><h2>الموظفون <span class="mu"><?= count($staff) ?></span></h2><?php if (!$staff) echo '<p class="mu">لا يوجد مستخدمون بدور موظف بعد. أضفهم من صفحة المستخدمين ثم أنشئ لهم الكود هنا.</p>'; else { ?>

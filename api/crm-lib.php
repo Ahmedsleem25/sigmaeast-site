@@ -6,7 +6,7 @@ if (!defined('SIGMA_DATA')) exit;
 const CRM_LEVELS = ['new' => 'طلب جديد غير موثق', 'verified' => 'شركة موثقة', 'approved' => 'عميل معتمد للتعامل'];
 const CRM_LEVEL_C = ['new' => 'wr', 'verified' => 'pr', 'approved' => 'ok'];
 const CRM_SRC = ['phone' => 'تلفون', 'whatsapp' => 'واتساب', 'visit' => 'زيارة موقع عمل', 'personal' => 'معرفة شخصية', 'website' => 'موقع الشركة'];
-const CRM_CLOSED = ['مكتمل', 'ملغي'];
+const CRM_CLOSED = ['تم التحصيل', 'ملغي'];
 
 function crm_digits($s, $max = 20) { return substr(preg_replace('/\D/', '', strtr((string)$s, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9'])), 0, $max); }
 // company name for comparison: no company-type words, one form of hamza / taa marbuta / yaa, no spaces or punctuation
@@ -19,7 +19,7 @@ function crm_norm_name($s) {
 }
 function crm_clients() { return sigma_json('clients.json'); }
 function crm_clients_put($c) { sigma_json_put('clients.json', $c); }
-function crm_req_status($id) { static $st = null; if ($st === null) $st = sigma_json('status.json'); return $st[$id]['s'] ?? 'جديد'; }
+function crm_req_status($id) { static $st = null; if ($st === null) $st = sigma_status_all(); return $st[$id]['s'] ?? 'جديد'; }
 
 // what identifies a company or a contact in a request or client record
 function crm_keys($x) {
@@ -187,4 +187,52 @@ function crm_wathq_card($j, $num) {
     'status' => $g('status.name', 'status'), 'type' => $g('businessType.name', 'entityType.name'), 'issue' => $g('issueDate', 'issueDateGregorian'), 'expiry' => $g('expiryDate', 'expiryDateGregorian', 'confirmationDate'),
     'activity' => $g('activities.description', 'activities.0.name', 'activity'), 'city' => $g('location.name', 'address.city', 'headquarterCityName'),
     'parties' => array_merge($list('parties'), $list('managers')), 'raw' => $j];
+}
+
+// ---------- commission rules (spec 7.4) ----------
+// when the quote was first issued or sent: the first issued version, or the first move to «أُرسل العرض»
+function crm_quote_at($id) {
+  $t = []; foreach (sd_versions($id) as $v) if (!empty($v['at'])) $t[] = $v['at'];
+  foreach (sigma_status_all()[$id]['hist'] ?? [] as $h) if (($h['to'] ?? '') === 'أُرسل العرض') $t[] = $h['at'];
+  return $t ? min(array_map(fn($x) => date('c', strtotime($x)), $t)) : '';
+}
+// since when the current owner holds the request: the admin change that gave it to him, or the request's own time
+function crm_owner_since($r) {
+  $at = $r['ts'] ?? ''; foreach ($r['owner_hist'] ?? [] as $h) if (($h['to'] ?? '') === ($r['owner'] ?? '')) $at = $h['at'];
+  return $at ? date('c', strtotime($at)) : '';
+}
+// who shares the commission of a request: the admin split (set before the quote), otherwise the owner alone
+function crm_comm_shares($r) {
+  if (!empty($r['split']) && is_array($r['split'])) return $r['split'];
+  return !empty($r['owner']) ? [$r['owner'] => 100] : [];
+}
+// commission lines of one employee in a month: money collected that month (instalments, or monthly invoice payments) on requests he shares,
+// with negative lines for refunds made that month. No commission when he was given the request after the quote went out.
+function crm_comm_lines($uid, $mon, $allReq, $quotes, $invAll, $rate) {
+  $o = [];
+  foreach ($allReq as $r) {
+    $sh = crm_comm_shares($r); if (!isset($sh[$uid]) || empty($quotes[$r['id']])) continue;
+    $share = (float)$sh[$uid]; $q = $quotes[$r['id']];
+    $since = empty($r['split']) ? crm_owner_since($r) : ($r['split_at'] ?? ''); $qat = crm_quote_at($r['id']);
+    $late = $qat !== '' && $since !== '' && $since > $qat;
+    $row = fn($label, $date, $part, $kind) => ['no' => $r['no'] ?? $r['id'], 'id' => $r['id'], 'name' => $r['name'] ?? '', 'label' => $label, 'paid' => $date, 'kind' => $kind, 'share' => $share,
+      'part' => $late ? 0 : round($part * $share / 100, 2), 'note' => $late ? 'لا عمولة: سُجل الطلب باسم الموظف بعد إصدار العرض' : ''];
+    $invs = array_filter($invAll, fn($v) => $v['qid'] === $r['id'] && $v['state'] !== 'void');
+    if ($invs) {
+      foreach ($invs as $v) {
+        $tot = (float)$v['T']['total']; if ($tot <= 0) continue; $cb = inv_comm_base($v);
+        foreach ($v['pays'] ?? [] as $p) if (substr($p['date'], 0, 7) === $mon) $o[] = $row('سداد فاتورة ' . $v['no'], $p['date'], $cb * $p['amount'] / $tot, 'pay');
+        foreach ($v['refunds'] ?? [] as $p) if (substr($p['date'], 0, 7) === $mon) $o[] = $row('رد من فاتورة ' . $v['no'], $p['date'], -$cb * $p['amount'] / $tot, 'refund');
+      }
+    } else {
+      $base = crm_comm_base($q); $tot = qs_totals($q)['total'];
+      foreach ($q['inst'] ?? [] as $i) {
+        if (!empty($i['paid']) && substr($i['paid'], 0, 7) === $mon) $o[] = $row($i[0] ?? '', $i['paid'], $base * (float)($i[1] ?? 0) / 100, 'pay');
+        if (!empty($i['refund']) && substr($i['refund']['date'], 0, 7) === $mon && $tot > 0) $o[] = $row('رد من ' . ($i[0] ?? ''), $i['refund']['date'], -$base * $i['refund']['amt'] / $tot, 'refund');
+      }
+    }
+  }
+  foreach ($o as &$l) $l['comm'] = $rate === null ? null : round($l['part'] * $rate / 100, 2); unset($l);
+  usort($o, fn($a, $b) => strcmp($a['paid'], $b['paid']));
+  return $o;
 }

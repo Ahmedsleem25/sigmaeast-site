@@ -2,7 +2,7 @@
 // Payments: instalment due dates, what was paid, who is late, and a daily e-mail to the company's admin addresses.
 if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
 require_once __DIR__ . '/quote-lib.php';
-const PAY_STATUSES = ['مؤكد', 'مكتمل']; // only confirmed work is billed
+const PAY_STATUSES = SIGMA_ST_WON; // only work the client approved is billed
 
 // one row per instalment of every confirmed request that has a saved quote
 function pay_rows($reqs, $quotes, $today = null) {
@@ -15,7 +15,7 @@ function pay_rows($reqs, $quotes, $today = null) {
       $st = $paid !== '' ? 'paid' : ($due === '' ? 'nodate' : ($due < $today ? 'late' : ($due <= $soon ? 'soon' : 'later')));
       $rows[] = ['id' => $r['id'], 'i' => $i, 'no' => $r['no'] ?? strtoupper($r['id']), 'name' => ($r['name'] ?? '') ?: '—', 'phone' => $r['phone'] ?? '',
         'eq' => $r['equipment'] ?? '', 'label' => $p[0], 'pct' => (float)$p[1], 'amount' => round($tot * $p[1] / 100, 2), 'due' => $due, 'paid' => $paid,
-        'ref' => $p['ref'] ?? '', 'file' => $p['file'] ?? '', 'st' => $st, 'late' => $st === 'late' ? (int)round((strtotime($today) - strtotime($due)) / 86400) : 0];
+        'ref' => $p['ref'] ?? '', 'file' => $p['file'] ?? '', 'refund' => $p['refund'] ?? null, 'st' => $st, 'late' => $st === 'late' ? (int)round((strtotime($today) - strtotime($due)) / 86400) : 0];
     }
   }
   usort($rows, fn($a, $b) => [$a['st'] === 'paid', $a['due'] === '' ? '9999' : $a['due']] <=> [$b['st'] === 'paid', $b['due'] === '' ? '9999' : $b['due']]);
@@ -42,16 +42,19 @@ function pay_daily_mail() {
   if (@file_get_contents($flag) === $today) return;
   file_put_contents($flag, $today, LOCK_EX);
   if (!sigma_json('pay-settings.json', ['mail' => 1])['mail']) return;
-  $reqs = sigma_read('requests.jsonl'); $st = sigma_json('status.json');
+  $reqs = sigma_read('requests.jsonl'); $st = sigma_status_all();
   foreach ($reqs as &$r) $r['status'] = $st[$r['id']]['s'] ?? 'جديد'; unset($r);
   $rows = pay_rows($reqs, sigma_json('quotes.json'), $today); $in3 = date('Y-m-d', strtotime('+3 days'));
   $late = array_filter($rows, fn($r) => $r['st'] === 'late'); $due = array_filter($rows, fn($r) => $r['st'] === 'soon' && $r['due'] <= $in3);
-  if (!$late && !$due) return;
+  // monthly invoices past their due date (internal company mail only; nothing goes to clients)
+  $lateInv = function_exists('inv_all') ? array_filter(inv_all(), fn($v) => inv_is_late($v, $today)) : [];
+  if (!$late && !$due && !$lateInv) return;
   $line = fn($r) => '- ' . $r['name'] . ' · طلب ' . $r['no'] . ' · ' . $r['label'] . ' · ' . qs_money($r['amount']) . ' ريال · الموعد ' . $r['due'] . ($r['late'] ? ' (متأخرة ' . $r['late'] . ' يوم)' : '');
   $body = "ملخص دفعات سجما ليوم $today\n\n";
   if ($late) $body .= 'دفعات متأخرة (' . count($late) . "):\n" . implode("\n", array_map($line, $late)) . "\n\n";
   if ($due) $body .= 'دفعات مستحقة خلال 3 أيام (' . count($due) . "):\n" . implode("\n", array_map($line, $due)) . "\n\n";
+  if ($lateInv) $body .= 'فواتير شهرية متأخرة (' . count($lateInv) . "):\n" . implode("\n", array_map(fn($v) => '- ' . $v['client'] . ' · ' . $v['no'] . ' · شهر ' . $v['month'] . ' · المتبقي ' . qs_money($v['T']['total'] - inv_paid_sum($v)) . ' ريال · متأخرة ' . inv_late_days($v, $today) . ' يوم', $lateInv)) . "\n\n";
   $body .= "التفاصيل وتسجيل الدفعات من لوحة سجما: " . SIGMA_SITE . "/admin/?p=pay\n";
   $h = "From: Sigma Dashboard <no-reply@sigmaeast.com>\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-  foreach (sigma_admins() as $to) @mail($to, '=?UTF-8?B?' . base64_encode('دفعات سجما: ' . count($late) . ' متأخرة، ' . count($due) . ' قريبة') . '?=', $body, $h);
+  foreach (sigma_admins() as $to) @mail($to, '=?UTF-8?B?' . base64_encode('دفعات سجما: ' . count($late) . ' متأخرة، ' . count($due) . ' قريبة' . ($lateInv ? '، ' . count($lateInv) . ' فاتورة متأخرة' : '')) . '?=', $body, $h);
 }

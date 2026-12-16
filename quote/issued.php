@@ -16,8 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     else {
       $st['accepted'] = ['v' => $ver['v'], 'at' => date('c'), 'name' => $name, 'role' => sigma_clean($_POST['role'] ?? '', 60), 'ip' => substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . sigma_secret()), 0, 16), 'hash' => $ver['hash']];
       sd_state_put($id, $st);
-      $sf = SIGMA_DATA . '/status.json'; $ss = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
-      $ss[$id] = ['s' => 'مؤكد', 'value' => $ver['T']['total'], 'at' => date('c'), 'by' => 'موافقة العميل']; file_put_contents($sf, json_encode($ss, JSON_UNESCAPED_UNICODE), LOCK_EX);
+      sigma_status_set($id, 'وافق العميل', $ver['T']['total'], 'موافقة العميل', 'نسخة ' . $ver['v'] . ' · ' . $name);
       sigma_append('audit.jsonl', ['at' => date('c'), 'uid' => 'client', 'who' => 'العميل: ' . $name, 'act' => 'موافقة العميل على عرض السعر', 'target' => $no, 'detail' => 'نسخة ' . $ver['v'] . ' · الإجمالي ' . qs_money($ver['T']['total']), 'ip' => $st['accepted']['ip']]);
       $note = $en ? 'Thank you. Your approval is recorded. Sigma will confirm the booking and send the contract.' : 'شكراً لك. سُجلت موافقتك، وسجما ستؤكد الحجز وترسل لك العقد.';
     }
@@ -28,7 +27,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     elseif (!sd_rate('qchg-' . $id, 5, 86400)) { $note = $en ? 'You have sent several requests today. We will get back to you.' : 'أرسلت عدة طلبات اليوم، وسنرد عليك.'; $bad = true; }
     else {
       $st['changes'][] = ['id' => bin2hex(random_bytes(4)), 'at' => date('c'), 'v' => $ver['v'], 'name' => $name, 'text' => $txt, 'state' => 'open'];
-      sd_state_put($id, $st);
+      sd_state_put($id, $st); sigma_status_set($id, 'طلب تعديل', null, 'العميل: ' . $name, 'طلب تعديل رسمي على النسخة ' . $ver['v']);
       sigma_append('audit.jsonl', ['at' => date('c'), 'uid' => 'client', 'who' => 'العميل: ' . $name, 'act' => 'طلب تعديل رسمي على عرض السعر', 'target' => $no, 'detail' => mb_substr($txt, 0, 200), 'ip' => '']);
       $note = $en ? 'Your official change request is recorded. We will review it and send an updated version.' : 'سُجل طلب التعديل الرسمي، وسنراجعه ونرسل لك نسخة محدثة.';
     }

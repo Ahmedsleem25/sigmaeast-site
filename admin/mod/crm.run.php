@@ -44,6 +44,25 @@ if ($act === 'rq_client_new' || $act === 'rq_client_link') {
   }
 }
 
+// commission split between employees (admin only, before the quote is issued); an empty form clears it
+if ($act === 'rq_split') {
+  $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $r = $findReq($id); $users = sg_users(); $sp = []; $reason = sigma_clean($_POST['reason'] ?? '', 200);
+  foreach ((array)($_POST['su'] ?? []) as $k => $u) { $pc = (float)str_replace(',', '.', (string)($_POST['sp'][$k] ?? 0)); if ($u !== '' && $pc > 0) $sp[$u] = ($sp[$u] ?? 0) + $pc; }
+  if (!$r) $msg = 'الطلب غير موجود.';
+  elseif (crm_quote_at($id) !== '') $msg = 'صدر العرض لهذا الطلب، فلا يُضبط تقسيم العمولة بعده.';
+  elseif (array_diff_key($sp, $users)) $msg = 'اختر الموظفين من القائمة.';
+  elseif ($sp && count($sp) < 2) $msg = 'التقسيم يكون بين موظفين اثنين أو أكثر. للموظف الواحد غيّر المسؤول عن الطلب.';
+  elseif ($sp && abs(array_sum($sp) - 100) > 0.01) $msg = 'مجموع النسب يجب أن يكون 100٪ (الحالي ' . qs_num(array_sum($sp)) . '٪).';
+  elseif (mb_strlen($reason) < 3) $msg = 'اكتب سبب التقسيم.';
+  else {
+    $meta = crm_req_meta();
+    if ($sp) { $meta[$id]['split'] = $sp; $meta[$id]['split_at'] = date('c'); } else unset($meta[$id]['split'], $meta[$id]['split_at']);
+    $meta[$id]['split_hist'][] = ['split' => $sp, 'why' => $reason, 'by' => $meName, 'at' => date('c')]; crm_req_meta_put($meta);
+    $txt = $sp ? implode('، ', array_map(fn($u, $p) => crm_user_name($u) . ' ' . qs_num($p) . '٪', array_keys($sp), $sp)) : 'أُلغي التقسيم';
+    sg_audit('تقسيم عمولة الطلب', $r['no'] ?? $id, $txt . ' · ' . $reason); $msg = $sp ? 'حُفظ تقسيم العمولة: ' . $txt . '.' : 'تم إلغاء تقسيم العمولة.';
+  }
+}
+
 if ($act === 'rq_owner') {
   $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $r = $findReq($id); $users = sg_users();
   $to = $_POST['owner'] ?? ''; $reason = sigma_clean($_POST['reason'] ?? '', 200);
