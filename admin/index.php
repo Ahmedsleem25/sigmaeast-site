@@ -17,14 +17,17 @@ $okCsrf = isset($_POST['csrf']) && hash_equals($csrf, $_POST['csrf']);
 
 // security: secret link, lockout, two-step verification, alerts
 require __DIR__ . '/security.php';
+require_once __DIR__ . '/../api/users-lib.php';
 sg_gate_check();
 header('Cache-Control: no-store');
 $lockMin = sg_locked();
 // a password works only after it was changed from the dashboard (emergency route); the built-in default never signs in
 $pwOn = file_exists(SIGMA_PW_FILE);
-$after1 = function ($who) {
-  session_regenerate_id(true); $_SESSION['who'] = $who;
-  if (sg_totp_enabled()) { $_SESSION['pre'] = time(); header('Location: ./'); exit; }
+$after1 = function ($who, $uid = '') {
+  session_regenerate_id(true); $_SESSION['who'] = $who; $_SESSION['uid'] = $uid; unset($_SESSION['as']);
+  $u = $uid === 'emergency' ? ['role' => 'admin'] : (sg_users()[$uid] ?? []);
+  // the authenticator app belongs to the main admin; other roles sign in without it
+  if (sg_totp_enabled() && ($u['role'] ?? '') === 'admin') { $_SESSION['pre'] = time(); header('Location: ./'); exit; }
   sg_clear(); $_SESSION['ok'] = 1; sg_login_alert($who); header('Location: ./'); exit;
 };
 if ($act === 'send_code') {
@@ -33,9 +36,11 @@ if ($act === 'send_code') {
   elseif (time() - ($_SESSION['code_sent'] ?? 0) < 60) { $msg = 'انتظر دقيقة قبل طلب رمز جديد.'; $_SESSION['code_step'] = 1; }
   else {
     $_SESSION['code_step'] = 1; $_SESSION['code_sent'] = time(); unset($_SESSION['code']);
-    if (sigma_is_company_mail($email) && in_array($email, sigma_admins(), true)) {
+    $cu = sg_user_find($email);
+    if (sigma_is_company_mail($email) && $cu && $cu['status'] === 'active' && strtolower($cu['email']) === $email) {
       $code = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
-      $_SESSION['code'] = ['h' => password_hash($code, PASSWORD_DEFAULT), 'email' => $email, 'exp' => time() + 600, 'n' => 0];
+      $_SESSION['code'] = ['h' => password_hash($code, PASSWORD_DEFAULT), 'email' => $email, 'uid' => $cu['id'], 'exp' => time() + 600, 'n' => 0];
+      sg_send_log('رمز دخول', $cu['id'], 'email', $email, 'طُلب الإرسال', $email);
       sg_mail_to($email, 'رمز الدخول إلى لوحة سجما: ' . $code, "رمز الدخول إلى لوحة طلبات سجما:\n\n$code\n\nالرمز صالح 10 دقائق ولمرة واحدة.\nالوقت: " . date('Y-m-d H:i') . " (الرياض)\nالعنوان: " . sg_ip() . "\n\nإن لم تطلب هذا الرمز فتجاهل الرسالة.");
     } else { usleep(400000); }
     $msg = 'إذا كان البريد من بريد الشركة المسموح له بالدخول، فستصله رسالة فيها رمز من 6 أرقام خلال دقيقة.';
@@ -45,7 +50,7 @@ if ($act === 'code' && !empty($_SESSION['code_step'])) {
   $c = $_SESSION['code'] ?? null;
   if ($lockMin) { $msg = "تم إيقاف المحاولات مؤقتاً. حاول بعد $lockMin دقيقة."; }
   elseif (!$c || $c['exp'] < time()) { unset($_SESSION['code'], $_SESSION['code_step']); $msg = 'انتهت صلاحية الرمز. اطلب رمزاً جديداً.'; }
-  elseif (password_verify(preg_replace('/\D/', '', (string)($_POST['code'] ?? '')), $c['h'])) { unset($_SESSION['code'], $_SESSION['code_step']); $after1($c['email']); }
+  elseif (password_verify(preg_replace('/\D/', '', (string)($_POST['code'] ?? '')), $c['h'])) { unset($_SESSION['code'], $_SESSION['code_step']); $after1($c['email'], $c['uid'] ?? ''); }
   else {
     $_SESSION['code']['n']++; sg_fail(); $lockMin = sg_locked();
     if ($_SESSION['code']['n'] >= 3) { unset($_SESSION['code'], $_SESSION['code_step']); $msg = 'الرمز غير صحيح 3 مرات. اطلب رمزاً جديداً.'; }
@@ -55,8 +60,15 @@ if ($act === 'code' && !empty($_SESSION['code_step'])) {
 if ($act === 'restart') { unset($_SESSION['code'], $_SESSION['code_step']); header('Location: ./'); exit; }
 if ($act === 'login' && $pwOn) {
   if ($lockMin) { $msg = "تم إيقاف المحاولات مؤقتاً. حاول بعد $lockMin دقيقة."; }
-  elseif (password_verify($_POST['pw'] ?? '', sigma_hash())) { $after1('كلمة المرور (طوارئ)'); }
+  elseif (password_verify($_POST['pw'] ?? '', sigma_hash())) { $after1('كلمة المرور (طوارئ)', 'emergency'); }
   else { sg_fail(); $lockMin = sg_locked(); $msg = $lockMin ? "تم إيقاف المحاولات $lockMin دقيقة بعد 5 محاولات خاطئة." : 'كلمة المرور غير صحيحة.'; }
+}
+// sign-in with mobile number or e-mail and the password the user set from the invitation
+if ($act === 'plogin') {
+  $pu = sg_user_find($_POST['ident'] ?? '');
+  if ($lockMin) { $msg = "تم إيقاف المحاولات مؤقتاً. حاول بعد $lockMin دقيقة."; }
+  elseif ($pu && $pu['status'] === 'active' && !empty($pu['pw']) && password_verify((string)($_POST['pw'] ?? ''), $pu['pw'])) { $after1($pu['name'] ?: ($pu['email'] ?: $pu['phone']), $pu['id']); }
+  else { sg_fail(); $lockMin = sg_locked(); usleep(300000); $msg = $pu && $pu['status'] === 'suspended' ? 'هذا الحساب موقوف. تواصل مع الأدمن الرئيسي.' : ($lockMin ? "تم إيقاف المحاولات $lockMin دقيقة بعد 5 محاولات خاطئة." : 'بيانات الدخول غير صحيحة.'); }
 }
 if ($act === 'otp' && !empty($_SESSION['pre'])) {
   if ($lockMin) { $msg = "تم إيقاف المحاولات مؤقتاً. حاول بعد $lockMin دقيقة."; }
@@ -66,6 +78,8 @@ if ($act === 'otp' && !empty($_SESSION['pre'])) {
 }
 if ($act === 'logout') { $_SESSION = []; session_destroy(); header('Location: ./'); exit; }
 $auth = !empty($_SESSION['ok']);
+// reload the signed-in user on every request: a suspended or removed user is signed out at once
+if ($auth && !sg_me_load()) { $_SESSION = []; session_destroy(); session_start(); $auth = false; $msg = 'تم إيقاف هذا الحساب أو حذفه. تواصل مع الأدمن الرئيسي.'; }
 $pre = !$auth && !empty($_SESSION['pre']);
 $codeStep = !$auth && !$pre && !empty($_SESSION['code_step']);
 $who = $_SESSION['who'] ?? '';
@@ -74,7 +88,15 @@ const STATUSES = ['جديد', 'تم الرد', 'أُرسل عرض سعر', 'مؤ
 const SOURCES = ['website' => 'الموقع', 'whatsapp' => 'واتساب', 'email' => 'البريد', 'phone' => 'هاتف', 'other' => 'أخرى'];
 const CO_KINDS = ['reg' => 'جهة سجما معتمدة لديها', 'sub' => 'شركة معتمدة لدى سجما'];
 
+// server-side permission check and audit for every action
+$SG_EXTRA_ACTS = [];
+foreach (glob(__DIR__ . '/mod/*.acts.php') as $mf) require $mf; // modules register their actions in $SG_EXTRA_ACTS
+if ($auth && $okCsrf && $act !== '' && $act !== 'logout') {
+  if (!sg_can_act($act, $SG_EXTRA_ACTS)) { $msg = sg_previewing() ? 'أنت في وضع المعاينة، والحفظ متوقف فيه. اخرج من المعاينة أولاً.' : 'ليست لديك صلاحية لهذا الإجراء.'; sg_audit('رفض صلاحية', $act); $act = ''; }
+  else sg_audit_post($act, $_POST);
+}
 if ($auth && $okCsrf) {
+  foreach (glob(__DIR__ . '/mod/*.run.php') as $mf) require $mf; // module action handlers
   if ($act === 'add') {
     $src = array_key_exists($_POST['source'] ?? '', SOURCES) ? $_POST['source'] : 'other';
     sigma_append('requests.jsonl', ['ts' => date('c', strtotime($_POST['date'] ?? 'now') ?: time()), 'v' => '', 'lang' => '', 'id' => bin2hex(random_bytes(5)), 'source' => $src,
@@ -97,16 +119,6 @@ if ($auth && $okCsrf) {
   if ($act === 'totp_off') {
     if (sg_totp_enabled() && sg_totp_ok(sg_totp_secret(), $_POST['code'] ?? '')) { @unlink(SG_TOTP); $msg = 'أُلغي التحقق بخطوتين.'; sg_mail('إلغاء التحقق بخطوتين في لوحة سجما', 'تم إلغاء التحقق بخطوتين بتاريخ ' . date('Y-m-d H:i')); }
     else $msg = 'الرمز غير صحيح.';
-  }
-  if ($act === 'mail_add') {
-    $e = strtolower(trim((string)($_POST['email'] ?? '')));
-    if (!sigma_is_company_mail($e)) $msg = 'أضف بريداً على نطاق الشركة فقط (@' . SIGMA_MAIL_DOMAIN . ').';
-    else { $l = sigma_admins(); if (!in_array($e, $l, true)) $l[] = $e; sigma_json_put('admins.json', array_values($l)); $msg = 'أُضيف البريد ' . $e . '.'; sg_mail('إضافة بريد إلى دخول لوحة سجما', "أُضيف $e إلى قائمة الدخول بواسطة $who بتاريخ " . date('Y-m-d H:i')); }
-  }
-  if ($act === 'mail_del') {
-    $e = strtolower(trim((string)($_POST['email'] ?? ''))); $l = array_values(array_diff(sigma_admins(), [$e]));
-    if (!$l) $msg = 'لا يمكن حذف آخر بريد في القائمة.';
-    else { sigma_json_put('admins.json', $l); $msg = 'حُذف البريد ' . $e . '.'; sg_mail('حذف بريد من دخول لوحة سجما', "حُذف $e من قائمة الدخول بواسطة $who بتاريخ " . date('Y-m-d H:i')); }
   }
   if ($act === 'rates') {
     $r = sigma_rates(); $num = fn($v) => max(0, round((float)$v, 2));
@@ -201,8 +213,9 @@ if ($auth && $okCsrf) {
 if ($auth) {
   // open an uploaded file (signed-in only)
   if (isset($_GET['file'])) {
-    if ($_GET['file'] === 'co') { $c = sigma_json('companies.json')[preg_replace('/[^a-f0-9]/', '', $_GET['c'] ?? '')] ?? null; foreach ($c['files'] ?? [] as $f) if ($f['n'] === ($_GET['n'] ?? '')) files_send($f['n'], $f['o']); }
-    if ($_GET['file'] === 'pay') { $p = sigma_json('quotes.json')[preg_replace('/[^a-f0-9]/', '', $_GET['id'] ?? '')]['inst'][(int)($_GET['i'] ?? -1)] ?? null; if (!empty($p['file'])) files_send($p['file']['n'], $p['file']['o']); }
+    if ($_GET['file'] === 'co' && can('co')) { $c = sigma_json('companies.json')[preg_replace('/[^a-f0-9]/', '', $_GET['c'] ?? '')] ?? null; foreach ($c['files'] ?? [] as $f) if ($f['n'] === ($_GET['n'] ?? '')) files_send($f['n'], $f['o']); }
+    if ($_GET['file'] === 'pay' && can('pay')) { $p = sigma_json('quotes.json')[preg_replace('/[^a-f0-9]/', '', $_GET['id'] ?? '')]['inst'][(int)($_GET['i'] ?? -1)] ?? null; if (!empty($p['file'])) files_send($p['file']['n'], $p['file']['o']); }
+    foreach (glob(__DIR__ . '/mod/*.files.php') as $mf) require $mf; // module downloads (each checks its own permission)
     http_response_code(404); exit('الملف غير موجود.');
   }
   pay_daily_mail();
@@ -210,9 +223,11 @@ if ($auth) {
   $sf = SIGMA_DATA . '/status.json'; $st = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
   foreach ($reqs as &$r) { $r['status'] = $st[$r['id']]['s'] ?? 'جديد'; $r['value'] = $st[$r['id']]['value'] ?? 0; } unset($r);
   usort($reqs, fn($a, $b) => strcmp($b['ts'], $a['ts']));
+  // an employee sees only the requests registered in their name
+  if ((sg_me()['role'] ?? '') === 'employee') $reqs = array_values(array_filter($reqs, fn($r) => ($r['owner'] ?? '') === sg_me()['id']));
   $quotes = sigma_json('quotes.json');
   // CSV export
-  if ($act === 'csv') {
+  if ($act === 'csv' && (($_GET['k'] ?? 'requests') === 'visits' ? can('rep') : can('req'))) {
     $kind = $_GET['k'] ?? 'requests';
     header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="sigma-' . $kind . '-' . date('Y-m-d') . '.csv"');
     $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
@@ -268,14 +283,37 @@ if ($auth) {
 }
 // page chrome
 $page = isset($_GET['q']) ? 'req' : (isset($_GET['rates']) ? 'rates' : preg_replace('/[^a-z]/', '', $_GET['p'] ?? 'home'));
-$NAV = ['home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z'],
-  'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6'],
-  'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3'],
-  'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2'],
-  'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z'],
-  'rates' => ['الأسعار الافتراضية', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'],
-  'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2']];
-if (!isset($NAV[$page])) $page = 'home';
+$NAV = [ // key => [label, icon, required permission, group]
+  'home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'home', 'العمل'],
+  'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'req', 'العمل'],
+  'ctr' => ['العقود', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', 'ctr', 'العمل'],
+  'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3', 'pay', 'العمل'],
+  'co' => ['الشركات والعملاء', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العمل'],
+  'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
+  'docs' => ['الأوراق الرسمية', 'M6 3h9l4 4v14H6zM9 14l2 2 4-4', 'docs', 'التشغيل'],
+  'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
+  'ts' => ['التايم شيت', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'ts', 'التشغيل'],
+  'drv' => ['السائقون والمشغلون', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6', 'eq|ts', 'التشغيل'],
+  'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'الفريق'],
+  'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'rep', 'التقارير'],
+  'rates' => ['الأسعار والشروط', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01', 'set', 'الإعدادات'],
+  'stamp' => ['الختم والتوقيع وبيانات التحقق', 'M8 3h8v6l3 3v3H5v-3l3-3zM5 19h14', 'admin', 'الإعدادات'],
+  'usr' => ['المستخدمون والصلاحيات', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6M19 8v4M17 10h4', 'usr', 'الإعدادات'],
+  'log' => ['سجل النشاط', 'M4 6h16M4 12h16M4 18h10', 'usr', 'الإعدادات'],
+  'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2', 'admin', 'الإعدادات']];
+// hide pages that are not built yet, and pages the user may not see (the server refuses them too)
+foreach ($NAV as $k => $n) if (!in_array($k, ['home', 'req', 'pay', 'co', 'vis', 'rates', 'acc'], true) && !is_file(__DIR__ . "/mod/$k.page.php")) unset($NAV[$k]);
+function sg_page_ok($perm) {
+  if ($perm === 'admin') return sg_is_admin();
+  if ($perm === 'home') return can('req') || can('pay');
+  foreach (explode('|', $perm) as $p) if (can($p)) return true;
+  return false;
+}
+if ($auth) {
+  foreach ($NAV as $k => $n) if (!sg_page_ok($n[2])) unset($NAV[$k]);
+  if (!isset($NAV[$page]) && $NAV) { if ($page !== 'home') { sg_audit('رفض صلاحية', 'صفحة ' . $page); } $page = array_key_first($NAV); }
+}
+if (!isset($NAV[$page])) $page = $NAV ? array_key_first($NAV) : 'home';
 function ico($d, $s = 20) { return '<svg width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $d . '"/></svg>'; }
 function money($v) { return '<span class="num">' . number_format((float)$v) . '</span>'; }
 function ard($d, $t = false) { if (!$d) return '—'; $ts = strtotime($d); if (!$ts) return e($d); $M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '<span class="dt">' . date('j', $ts) . ' ' . $M[date('n', $ts) - 1] . ' ' . date('Y', $ts) . ($t ? ' · <span class="num">' . date('H:i', $ts) . '</span>' : '') . '</span>'; }
@@ -289,11 +327,11 @@ const PAY_LABEL = ['late' => ['متأخرة', 'dg'], 'soon' => ['خلال 7 أي
 const DEV_AR = ['mobile' => 'جوال', 'desktop' => 'كمبيوتر', 'tablet' => 'تابلت', '—' => 'غير معروف'];
 ?><!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
-<title><?= $auth ? e($NAV[$page][0]) . ' | ' : '' ?>لوحة سجما</title>
+<title><?= $auth ? e($NAV[$page][0] ?? '') . ' | ' : '' ?>لوحة سجما</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600&family=Noto+Naskh+Arabic:wght@600;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f6f9;--side:#0f1b2d;--side-act:#1c2c44;--side-ln:#2a3a52;--side-tx:#c5cfdd;--side-mu:#7f8ea6;--sf:#fff;--sf2:#f8fafc;--ln:#e3e7ee;--ln-s:#edf1f6;--ln2:#cbd3de;--ink:#0f1b2d;--ink2:#334155;--mu:#64748b;--brand:#ee7b30;--pr:#c2541a;--prh:#a8471a;--prs:#fff4ec;--chip:#e9edf3;--dg:#b42318;--dgs:#fdecea;--ok:#1f7a4a;--oks:#e6f4ec;--wrs:#fbf1de;--wr:#8a5a00;--r:14px;--sh:0 1px 2px #0f1b2d0a}
+:root{--bg:#f4f5f7;--side:#141517;--side-act:#26282c;--side-ln:#34373c;--side-tx:#d4d6da;--side-mu:#8d9096;--sf:#fff;--sf2:#f8fafc;--ln:#e3e7ee;--ln-s:#edf1f6;--ln2:#cbd3de;--ink:#141517;--ink2:#334155;--mu:#64748b;--brand:#ee7b30;--pr:#c2541a;--prh:#a8471a;--prs:#fff4ec;--chip:#e9edf3;--dg:#b42318;--dgs:#fdecea;--ok:#1f7a4a;--oks:#e6f4ec;--wrs:#fbf1de;--wr:#8a5a00;--r:14px;--sh:0 1px 2px #0f1b2d0a}
 *{box-sizing:border-box}html,body{margin:0}body{font:14.5px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 .num,.en{font-family:"IBM Plex Sans","IBM Plex Sans Arabic",sans-serif;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 h1{font:700 28px/1.35 "Noto Naskh Arabic","IBM Plex Sans Arabic",serif;margin:0;color:var(--ink)}
@@ -408,6 +446,14 @@ details>summary{cursor:pointer;color:var(--pr);font-weight:500}
  .nav{display:flex;overflow-x:auto;gap:4px}.nav a{white-space:nowrap}.side-f{margin-top:8px;padding-top:8px}
  .top{padding:22px 16px 0}.body{padding:16px 16px 40px}.g2,.g3{grid-template-columns:minmax(0,1fr)}.auth{grid-template-columns:minmax(0,1fr)}.auth-side{padding:28px}.inst-r{grid-template-columns:1fr 1fr}
  .form,.facts{grid-template-columns:minmax(0,1fr)}.form .w2{grid-column:auto}.todo .k{flex-basis:100%}}
+.preview{display:flex;gap:12px;align-items:center;justify-content:space-between;background:#141517;color:#fff;padding:10px 22px;font-size:14px}.preview b{color:var(--brand)}.preview form{margin:0}
+.chk{display:grid;gap:0;border:1px solid var(--ln);border-radius:12px;overflow:hidden}.chk table{margin:0}.chk th,.chk td{text-align:center;padding:8px 6px}.chk td:first-child,.chk th:first-child{text-align:right}
+.chk input{width:20px;height:20px;accent-color:var(--pr)}.seg{display:flex;gap:0;border:1px solid var(--ln2);border-radius:10px;overflow:hidden;width:max-content}.seg label{display:flex;align-items:center;gap:6px;padding:9px 14px;cursor:pointer;margin:0;font-weight:600}.seg input{accent-color:var(--pr)}.seg label:has(input:checked){background:var(--prs);color:var(--pr)}
+.field-on{outline:2px solid var(--brand);outline-offset:1px;border-radius:10px}.kv{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0}.kv dt{color:var(--mu)}.kv dd{margin:0;font-weight:600}
+.code{font:600 13px "IBM Plex Sans",monospace;background:var(--chip);padding:2px 8px;border-radius:6px;direction:ltr;unicode-bidi:isolate;white-space:nowrap}
+.cal{overflow:auto;border:1px solid var(--ln);border-radius:12px;background:#fff}.cal table{border-collapse:collapse;min-width:100%}.cal th,.cal td{border:1px solid var(--ln-s);padding:0;height:34px;min-width:30px;text-align:center;font-size:12px}.cal td.n{min-width:220px;text-align:right;padding:4px 10px;position:sticky;right:0;background:#fff;z-index:1}
+.cal .bk{background:#fde3cf;color:#7a3410;font-weight:700}.cal .mt{background:#e5e7eb;color:#374151}.cal .wk{background:#fafafa}.cal .td{outline:2px solid var(--brand);outline-offset:-2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mu)}.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-left:5px;border:1px solid var(--ln2)}
 </style></head><body>
 <?php
 $wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><span class="wkd-mark"><b>WKD</b><i>WORKS</i></span></a></span>';
@@ -437,8 +483,10 @@ if (!$auth): ?>
   <a href="?act=restart" class="mu">استخدم بريداً آخر أو اطلب رمزاً جديداً</a>
 <?php else: ?>
   <h2>تسجيل الدخول</h2><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
-  <p class="mu">ادخل ببريد الشركة <span class="en">@<?= e(SIGMA_MAIL_DOMAIN) ?></span>، ويصلك رمز دخول على نفس البريد.</p>
-  <form method="post" style="display:grid;gap:12px"><input type="hidden" name="act" value="send_code"><label>البريد الرسمي<input type="email" name="email" placeholder="name@<?= e(SIGMA_MAIL_DOMAIN) ?>" dir="ltr" autocomplete="username" autofocus required></label><button>أرسل رمز الدخول</button></form>
+  <form method="post" style="display:grid;gap:12px"><input type="hidden" name="act" value="plogin"><label>رقم الجوال أو إيميل سجما<input name="ident" placeholder="05XXXXXXXX أو name@<?= e(SIGMA_MAIL_DOMAIN) ?>" dir="ltr" autocomplete="username" autofocus required></label><label>كلمة المرور<input type="password" name="pw" autocomplete="current-password" required></label><button>دخول</button></form>
+  <p class="mu" style="font-size:13px;margin:4px 0 0">كلمة المرور تعيّنها أنت من رابط الدعوة الذي وصلك. نسيتها؟ اطلب من الأدمن الرئيسي رابطاً جديداً.</p>
+  <details style="margin-top:14px"<?= ($_POST['act'] ?? '') === 'send_code' ? ' open' : '' ?>><summary>الدخول برمز على إيميل سجما</summary>
+  <form method="post" style="display:grid;gap:12px;margin-top:10px"><input type="hidden" name="act" value="send_code"><label>البريد الرسمي<input type="email" name="email" placeholder="name@<?= e(SIGMA_MAIL_DOMAIN) ?>" dir="ltr" autocomplete="username" required></label><button class="s">أرسل رمز الدخول</button></form></details>
   <?php if ($pwOn): ?><details><summary>دخول طوارئ بكلمة المرور</summary><form method="post" style="display:grid;gap:10px;margin-top:10px"><input type="hidden" name="act" value="login"><input type="password" name="pw" placeholder="كلمة المرور" autocomplete="current-password" required><button class="s">دخول</button></form></details><?php endif; ?>
 <?php endif; ?>
  </div></section>
@@ -447,17 +495,19 @@ if (!$auth): ?>
 <div class="app">
 <aside class="side">
  <div class="brand"><img src="../logo.webp" alt="سجما"><div><b>سجما المعمارية</b><small>لوحة الإدارة</small></div></div>
- <nav class="nav" aria-label="القائمة الرئيسية"><?php $GRP = ['home' => 'العمل', 'vis' => 'التقارير', 'rates' => 'الإعدادات'];
- foreach ($NAV as $k => [$l, $d]) { if (isset($GRP[$k])) echo '<div class="nav-h">' . $GRP[$k] . '</div>';
+ <nav class="nav" aria-label="القائمة الرئيسية"><?php $lastG = '';
+ foreach ($NAV as $k => [$l, $d, $_p, $g]) { if ($g !== $lastG) { echo '<div class="nav-h">' . $g . '</div>'; $lastG = $g; }
   echo '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; } ?></nav>
  <div class="side-f">
-  <div class="who"><span class="av"><?= e(mb_substr($who, 0, 1)) ?></span><span>داخل باسم<b class="en"><?= e($who) ?></b></span></div>
-  <form method="post"><input type="hidden" name="act" value="logout"><button>تسجيل الخروج</button></form>
+  <div class="who"><span class="av"><?= e(mb_substr(sg_me()['name'] ?? $who, 0, 1)) ?></span><span><?= e(SG_ROLES[sg_me()['role'] ?? ''] ?? 'داخل باسم') ?><b><?= e(sg_me()['name'] ?? $who) ?></b></span></div>
+  <form method="post"><?= $hid('logout') ?><button>تسجيل الخروج</button></form>
   <?= $wkd ?>
  </div>
 </aside>
 <div class="main">
-<?php if ($page === 'home'): $g30 = $geoCount($since(29));
+<?php if (sg_previewing()): ?><div class="preview"><span>معاينة: أنت ترى اللوحة كما يراها <b><?= e($_SESSION['as']['label']) ?></b>. الحفظ متوقف في المعاينة.</span><form method="post"><?= $hid('as_off') ?><button class="sm">إنهاء المعاينة</button></form></div><?php endif; ?>
+<?php if (!$NAV): ?><main class="body"><?php if ($msg) echo '<p class="msg e">' . e($msg) . '</p>'; ?><div class="card empty">لم تُمنح لحسابك صلاحيات بعد. تواصل مع الأدمن الرئيسي.</div></main>
+<?php elseif ($page === 'home'): $g30 = $geoCount($since(29));
  $AR_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
  $todo = [];
  foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount']) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
@@ -727,14 +777,13 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 <label style="margin-top:10px">الشروط والملاحظات الافتراضية (مثل بيانات الحساب البنكي)<textarea name="terms" rows="5"><?= e($RT['terms']) ?></textarea></label>
 <p class="acts" style="margin:18px 0 0"><button>حفظ الأسعار والشروط</button></p></form></main>
 
+<?php elseif (is_file(__DIR__ . "/mod/$page.page.php")): require __DIR__ . "/mod/$page.page.php"; ?>
 <?php elseif ($page === 'acc'): ?>
 <header class="top"><div class="tt"><h1>الدخول والأمان</h1><p>مين يقدر يدخل اللوحة، والرابط السري، والتحقق بخطوتين.</p></div></header>
 <main class="body"><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
-<section class="card" id="mails"><h2>الدخول ببريد الشركة</h2>
-<p class="mu" style="margin:0 0 10px">هذه العناوين فقط تقدر تدخل اللوحة. عند الدخول يصل رمز من 6 أرقام إلى البريد نفسه، صالح 10 دقائق. يُقبل بريد <span class="en">@<?= e(SIGMA_MAIL_DOMAIN) ?></span> فقط.</p>
-<?php foreach (sigma_admins() as $m): ?><div class="row"><span class="en"><?= e($m) ?></span><form method="post" style="margin:0"><?= $hid('mail_del') ?><input type="hidden" name="email" value="<?= e($m) ?>"><button class="s sm">حذف</button></form></div><?php endforeach; ?>
-<form method="post" style="display:flex;gap:8px;max-width:480px;margin-top:12px"><?= $hid('mail_add') ?><input type="email" name="email" placeholder="name@<?= e(SIGMA_MAIL_DOMAIN) ?>" dir="ltr" required><button>إضافة</button></form>
-</section>
+<section class="card" id="mails"><h2>من يدخل اللوحة</h2>
+<p class="mu" style="margin:0 0 10px">إضافة المستخدمين بإيميل سجما أو برقم الجوال، وأدوارهم وصلاحياتهم وإيقافهم، صارت في صفحة «المستخدمون والصلاحيات». الدخول بإيميل الشركة برمز من 6 أرقام ما زال يعمل لكل مستخدم نشط له إيميل.</p>
+<a class="btn s" href="?p=usr">فتح المستخدمين والصلاحيات</a></section>
 <section class="card" id="sec"><h2>الأمان</h2>
 <?php if ($newGate): $gl = (sg_https() ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . '/admin/?k=' . $newGate; ?>
 <div class="msg" style="margin-bottom:14px"><b>رابط الدخول السري (احفظه في المفضلة الآن، لن يظهر مرة أخرى):</b><br><input readonly value="<?= e($gl) ?>" dir="ltr" onclick="this.select()" style="margin-top:6px"></div>
