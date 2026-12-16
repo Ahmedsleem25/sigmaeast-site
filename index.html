@@ -683,7 +683,7 @@ const dyn=()=>{
  render();if(PT.length)ptDraw();
  $('ctg').innerHTML=cats.map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${cat==c[0]}"><img src="eq/${c[3]}.webp" alt="" loading="lazy"><b>${c[1][A()]}</b><span>${c[2][A()]}</span></button>`).join('');
  $('wl').innerHTML=W.map((w,i)=>w.nx?'':`<article${fullW(w)?' class="full"':''}><div><h3>${tr(w.ar,w.en)}</h3><div class="md"><span class="en">${w.br} · ${w.mat?'':esc(w.md)+' · '}${w.yr}</span></div></div>${busyTag(fullW(w))}${w.u?`<p>${w.u[A()]}</p>`:''}<ul class="sp">${w.mat?`<li><span>${tr('المواد','Materials')}</span><b class="en">${w.mat}</b></li>`:''}<li><span>${tr('السعة','Capacity')}</span><b>${w.cap[A()]}</b></li><li><span>${tr('سنة الموديل','Model year')}</span><b class="en">${w.yr}</b></li></ul>${w.opt?`<button type="button" class="btn" data-wadd="${i}">${fullW(w)?tr('احجز أقرب موعد','Book next available'):tr('إضافة','Add')}</button>`:`<a class="btn o" href="${waW(w)}" target="_blank" rel="noopener">${tr('اسأل على واتساب','Ask on WhatsApp')}</a>`}</article>`).join('');
- $('heroCats').innerHTML=F.map((f,i)=>`<a href="#fleet" data-i="${i}">${nm(f)}</a>`).join('');
+ {let pv=0;$('heroCats').innerHTML=F.map((f,i)=>f.en=='Asphalt Paver'?(pv++?'':`<a href="#fleet" data-i="${i}">${tr('طقم أسفلت','Asphalt crew')}</a>`):`<a href="#fleet" data-i="${i}">${nm(f)}</a>`).join('')}/* the two pavers are one choice: the asphalt crew (Ahmed, Dec 16 2026) */
  $('whyG').innerHTML=why.map(w=>`<div>${ic(w[2])}<h3>${w[0][A()]}</h3><p>${w[1][A()]}</p></div>`).join('');
  $('faqL').innerHTML=faq().map(q=>`<details><summary>${q[0][A()]}</summary><p>${q[1][A()]}</p></details>`).join('');
  $('fEq').innerHTML=cats.map(c=>`<li><a href="#fleet" data-c="${c[0]}">${c[1][A()]}</a></li>`).join('');
