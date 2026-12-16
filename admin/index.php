@@ -18,6 +18,7 @@ $okCsrf = isset($_POST['csrf']) && hash_equals($csrf, $_POST['csrf']);
 // security: secret link, lockout, two-step verification, alerts
 require __DIR__ . '/security.php';
 require_once __DIR__ . '/../api/users-lib.php';
+require_once __DIR__ . '/../api/fleet-lib.php';
 sg_gate_check();
 header('Cache-Control: no-store');
 $lockMin = sg_locked();
@@ -510,6 +511,10 @@ if (!$auth): ?>
 <?php elseif ($page === 'home'): $g30 = $geoCount($since(29));
  $AR_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
  $todo = [];
+ $fleetOn = can('eq') || can('docs');
+ if ($fleetOn) { $flEq = fl_eq(); $flSt = array_count_values(array_column($flEq, 'status')); $flAl = fl_alerts(); $flEqAll = $flEq; $flDr = fl_drivers();
+  foreach ($flAl as $a) { $own = $a['owner'] === 'drv' ? ($flDr[$a['oid']] ?? null) : ($flEqAll[$a['oid']] ?? null); if (!$own) continue; $kl = ($a['owner'] === 'drv' ? FL_DOCS_DRV : FL_DOCS_EQ)[$a['kind']] ?? '';
+   $todo[] = [$a['st'] === 'expired' ? 'dg' : 'wr', $a['st'] === 'expired' ? 'وثيقة معدة منتهية' : 'وثيقة تنتهي قريباً', $own['code'] . ' · ' . $own['name'], $kl, ($a['st'] === 'expired' ? 'انتهت ' : 'تنتهي ') . strip_tags(ard($a['exp'])), $a['st'] === 'expired' ? 'dg' : '', '?p=docs&o=' . $a['owner'] . ':' . $a['oid'], 'تحديث الورقة']; } }
  foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount']) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
  foreach ($expiring as $x) if ($x['exp'] < $today) $todo[] = ['dg', 'مستند منتهي', $x['co'], $x['title'], 'انتهى ' . strip_tags(ard($x['exp'])), 'dg', '?p=co&c=' . $x['c'], 'تجديد المستند'];
  foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount']) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];
@@ -524,6 +529,12 @@ if (!$auth): ?>
 <ul class="todo"><?php if (!$todo) echo '<li class="empty">لا توجد دفعات متأخرة أو طلبات جديدة أو مستندات تنتهي قريباً.</li>';
  foreach (array_slice($todo, 0, 7) as [$k, $kl, $n, $d, $w, $wc, $u, $b]) echo '<li><span class="k ' . $k . '">' . $kl . '</span><div class="x"><b>' . e($n) . '</b><span>' . e($d) . '</span></div>' . ($w !== '' ? '<span class="w ' . $wc . '">' . e($w) . '</span>' : '') . '<a class="btn s sm" href="' . e($u) . '">' . $b . '</a></li>';
  if (count($todo) > 7) echo '<li class="empty" style="padding:12px 20px">و' . (count($todo) - 7) . ' أمور أخرى في صفحات الدفعات والطلبات والشركات.</li>'; ?></ul></section>
+<?php if ($fleetOn): $awaitPrice = count(array_filter($reqs, fn($r) => $r['status'] === 'جديد' && !isset($quotes[$r['id']]))); ?><div class="kpis" style="margin-bottom:14px">
+ <a class="kpi pr" href="?p=req"><span>طلبات بانتظار التسعير</span><b><?= $awaitPrice ?></b><small>طلب جديد بدون عرض</small></a>
+ <a class="kpi ok" href="?p=eq&s=available"><span>معدات متاحة</span><b><?= $flSt['available'] ?? 0 ?></b><small>من <span class="num"><?= count($flEq) ?></span> معدة</small></a>
+ <a class="kpi" href="?p=eq&s=rented"><span>مؤجرة الآن</span><b><?= $flSt['rented'] ?? 0 ?></b><small>صيانة <span class="num"><?= $flSt['maintenance'] ?? 0 ?></span></small></a>
+ <a class="kpi wr" href="?p=docs"><span>وثائق تحتاج تجديد</span><b><?= count($flAl) ?></b><small>منتهية <span class="num"><?= count(array_filter($flAl, fn($a) => $a['st'] === 'expired')) ?></span></small></a>
+</div><?php endif; ?>
 <div class="kpis">
  <a class="kpi dg" href="?p=pay&f=late"><span>دفعات متأخرة</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
  <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
