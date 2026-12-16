@@ -55,7 +55,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <?php if (!$list) echo '<p class="empty">' . ($eq ? 'لا توجد معدات بهذه التصفية.' : 'لم تُضف معدات بعد. ابدأ من نموذج الإضافة بالأسفل.') . '</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>الكود</th><th>المعدة</th><th>رقم الهيكل</th><th>الطقم</th><th>الحالة</th><th>اليوم</th><th>الوثائق</th><th></th></tr></thead><tbody>
 <?php foreach ($list as $x): $b = fl_day_booking($x['id'], $today, $bk, $eq); $bad = $docBad($x['id']); ?>
-<tr><td class="en"><?= e($x['code']) ?></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e(FL_KINDS[$x['kind']] . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
+<tr><td class="en"><?= e($x['code']) ?></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
 <td class="en"><?= e($x['chassis']) ?></td><td><?= $x['crew'] && isset($crews[$x['crew']]) ? e($crews[$x['crew']]['name']) : '<span class="mu">—</span>' ?></td>
 <td><span class="pill <?= $ST_P[$x['status']] ?>"><?= FL_STATUS[$x['status']] ?></span></td>
 <td><?= $b ? '<span class="pill ' . ($b['kind'] === 'maint' ? 'wr' : 'pr') . '">' . ($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . '</span> <span class="mu">' . e($b['client']) . '</span>' : '<span class="mu">فاضية</span>' ?></td>

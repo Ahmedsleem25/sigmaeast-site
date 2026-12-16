@@ -22,8 +22,11 @@ define('SIGMA_SITE', 'https://www.sigmaeast.com');
 const SIGMA_EQ = [
   'SG27-C5' => 'جريدر SHANTUI SG27-C5', 'SE220' => 'حفار SHANTUI SE220', 'SR12-B6' => 'رصاصة ترابية SHANTUI SR12-B6',
   'STR100C-8C' => 'رصاصة استيل SANY STR100C-8C', 'SPR160C-8' => 'رصاصة كفرات أسفلت SANY SPR160C-8', 'SSP90C-8C' => 'فرادة أسفلت SANY SSP90C-8C',
-  'SPS60-C6' => 'فرادة أسفلت SHANTUI SPS60-C6', 'SCM2000C-10R' => 'ماكينة كشط أسفلت SANY SCM2000C-10R',
+  'SPS60-C6' => 'فرادة أسفلت SHANTUI SPS60-C6',
 ];
+// machines no longer offered (Dec 2026: the asphalt milling machine was removed). Kept only so older requests and quotes still read well.
+const SIGMA_EQ_OLD = ['SCM2000C-10R' => 'ماكينة كشط أسفلت SANY SCM2000C-10R'];
+function sigma_eq_name($m) { return SIGMA_EQ[$m] ?? SIGMA_EQ_OLD[$m] ?? ''; }
 const SIGMA_COST = ['transport' => 'التحميل والنقل ذهاباً وإياباً', 'housing' => 'سكن المشغّل', 'food' => 'إعاشة المشغّل', 'diesel' => 'ديزل المعدة'];
 const SIGMA_UNITS = ['day' => 'يوم', 'week' => 'أسبوع', 'month' => 'شهر', 'project' => 'حسب مدة المشروع'];
 const SIGMA_UNIT_DAYS = ['day' => 1, 'week' => 7, 'month' => 30, 'project' => 30];
@@ -33,6 +36,8 @@ const SIGMA_ATT_MODELS = ['SE220'];
 // asphalt crew requested from the website: paver + double steel roller + pneumatic tyre roller
 const SIGMA_CREW = ['SSP90C-8C', 'STR100C-8C', 'SPR160C-8'];
 const SIGMA_CREW_LABEL = 'طقم أسفلت كامل';
+// pavers and asphalt rollers are rented to clients only as part of an asphalt crew, never on their own (Ahmed, Dec 16 2026)
+const SIGMA_KIT_ONLY = ['SSP90C-8C', 'SPS60-C6', 'STR100C-8C', 'SPR160C-8'];
 
 // random server secret, created once, never in the repository
 function sigma_secret() {

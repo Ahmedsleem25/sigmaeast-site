@@ -397,6 +397,24 @@ a.kpi:hover{border-color:var(--ln2)}
 .kpi b{font:600 28px/1.25 "IBM Plex Sans";direction:ltr;text-align:right;margin-top:4px;color:var(--ink)}.kpi b.t{font:600 19px/1.5 "IBM Plex Sans Arabic";direction:rtl}
 .kpi small{color:var(--mu)}
 .kpi.dg span::before{background:var(--dg)}.kpi.dg b{color:var(--dg)}.kpi.wr span::before{background:#d99a1f}.kpi.wr b{color:var(--wr)}.kpi.ok span::before{background:var(--ok)}.kpi.ok b{color:var(--ok)}.kpi.pr span::before{background:var(--brand)}
+.bento{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));grid-auto-flow:dense;gap:14px;margin-bottom:20px}
+.tile{grid-column:span 3;display:flex;flex-direction:column;gap:4px;background:var(--sf);border:1px solid var(--ln);border-radius:var(--r);padding:16px 18px;box-shadow:var(--sh);text-decoration:none;color:inherit;min-width:0}
+a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe0cd;border-color:var(--pr)}
+.tile .tl{color:var(--ink2);font-size:13.5px;font-weight:500;display:flex;align-items:center;gap:8px}.tile .tl::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--ln2);flex:none}
+.tile>b{font:600 30px/1.25 "IBM Plex Sans";color:var(--ink);margin-top:2px}.tile>b i{font:500 14px "IBM Plex Sans Arabic";font-style:normal;color:var(--mu)}.tile small{color:var(--mu);margin-top:auto}
+.tile.dg .tl::before{background:var(--dg)}.tile.dg>b{color:var(--dg)}.tile.wr .tl::before{background:#d99a1f}.tile.wr>b{color:var(--wr)}.tile.ok .tl::before{background:var(--ok)}.tile.ok>b{color:var(--ok)}
+.t-hero{grid-row:span 2;background:var(--side);border-color:var(--side);color:#fff}.t-hero .tl{color:var(--side-tx)}.t-hero .tl::before{background:var(--brand)}.t-hero>b{font-size:56px;color:#fff;margin:auto 0 0}.t-hero small{color:var(--side-tx);margin-top:6px}a.t-hero:hover{border-color:var(--brand)}
+.t-w{grid-column:span 5}.t-w2{grid-column:span 4}.t-chart{grid-column:span 8}.t-side{grid-column:span 4}.t-al{grid-column:span 5}.t-last{grid-column:span 7}
+.tile>h2{font:600 15px "IBM Plex Sans Arabic";margin:0 0 8px;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.tile>h2 .mu,.tile>h2>a{font:400 13px "IBM Plex Sans Arabic";margin-inline-start:auto;color:var(--mu);text-decoration:none}.tile>h2>a:hover{color:var(--pr)}
+.ch{width:100%;height:auto;direction:ltr}.ch .b{fill:#f3b78f}.ch .b-now{fill:var(--brand)}.ch g:hover .b{fill:var(--pr)}.ch .ax{stroke:var(--ln2)}.ch text{font:500 11px "IBM Plex Sans";fill:var(--mu);text-anchor:middle}.ch text.v{fill:var(--ink);font-weight:600}
+.hb{list-style:none;margin:0;padding:0;display:grid;gap:10px}.hb li{display:grid;grid-template-columns:1fr auto;gap:4px 10px;font-size:13.5px}.hb li i{grid-column:1/-1;height:8px;border-radius:4px;background:var(--brand);min-width:4px}
+.tile .more{margin-top:auto;padding-top:10px;font-size:13px;color:var(--pr);text-decoration:none}.tile .more:hover{text-decoration:underline}
+.al+.al{border-top:1px solid var(--ln-s);margin-top:10px;padding-top:10px}.al h3{font:600 13.5px "IBM Plex Sans Arabic";margin:0 0 6px;color:var(--ink2)}.al h3 .num{background:var(--chip);border-radius:999px;padding:0 8px;font-size:12px;margin-inline-start:4px}.al p{margin:0;font-size:13px}
+.al ul,.lr{list-style:none;margin:0;padding:0}.al li a,.lr li a{display:flex;align-items:center;gap:10px;padding:7px 4px;border-radius:8px;color:inherit;text-decoration:none;min-height:40px}.al li a:hover,.lr li a:hover{background:var(--sf2)}
+.al .dot{width:8px;height:8px;border-radius:50%;flex:none;background:#d99a1f}.al .dot.dg{background:var(--dg)}.al .x{flex:1;min-width:0;font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.al .w{font-size:12.5px;color:var(--wr);white-space:nowrap}.al .w.dg{color:var(--dg)}
+.lr li+li{border-top:1px solid var(--ln-s)}.lr .x{flex:1;min-width:0;display:flex;flex-direction:column}.lr .x b{font-size:14px}.lr .x span{font-size:12.5px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lr .w{font-size:12.5px;color:var(--mu);white-space:nowrap;min-width:92px;text-align:left}
+@media(max-width:1100px){.bento{grid-template-columns:repeat(6,minmax(0,1fr))}.tile,.t-w,.t-w2{grid-column:span 3}.t-hero{grid-column:span 6;grid-row:auto}.t-hero>b{font-size:44px}.t-chart,.t-side,.t-al,.t-last{grid-column:span 6}}
+@media(max-width:600px){.bento{grid-template-columns:1fr}.tile,.t-w,.t-w2,.t-hero,.t-chart,.t-side,.t-al,.t-last{grid-column:auto}.lr .w{display:none}}
 .g{display:grid;gap:20px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln-s);font-size:14px}.row:first-of-type{padding-top:0}.row:last-child{border-bottom:0;padding-bottom:0}
 .row b.num{font-weight:600}
@@ -550,42 +568,7 @@ if (!$auth): ?>
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
- $hour = (int)date('G'); ?>
-<header class="top"><div class="tt"><h1><?= $hour < 12 ? 'صباح الخير' : 'مساء الخير' ?></h1><p><?= $AR_D[(int)date('w')] ?> <?= ard($today) ?> · <?= $todo ? 'عندك ' . count($todo) . ' أمور تحتاج متابعة' : 'لا توجد أمور متأخرة اليوم' ?></p></div><a class="btn s" href="?p=req#add">+ طلب جديد</a></header>
-<main class="body">
-<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
-<section class="card"><h2>مطلوب منك <span class="mu">الأهم أولاً</span></h2>
-<ul class="todo"><?php if (!$todo) echo '<li class="empty">لا توجد دفعات متأخرة أو طلبات جديدة أو مستندات تنتهي قريباً.</li>';
- foreach (array_slice($todo, 0, 7) as [$k, $kl, $n, $d, $w, $wc, $u, $b]) echo '<li><span class="k ' . $k . '">' . $kl . '</span><div class="x"><b>' . e($n) . '</b><span>' . e($d) . '</span></div>' . ($w !== '' ? '<span class="w ' . $wc . '">' . e($w) . '</span>' : '') . '<a class="btn s sm" href="' . e($u) . '">' . $b . '</a></li>';
- if (count($todo) > 7) echo '<li class="empty" style="padding:12px 20px">و' . (count($todo) - 7) . ' أمور أخرى في صفحات الدفعات والطلبات والشركات.</li>'; ?></ul></section>
-<?php if ($fleetOn): $awaitPrice = count(array_filter($reqs, fn($r) => $r['status'] === 'جديد' && !isset($quotes[$r['id']]))); ?><div class="kpis" style="margin-bottom:14px">
- <a class="kpi pr" href="?p=req"><span>طلبات بانتظار التسعير</span><b><?= $awaitPrice ?></b><small>طلب جديد بدون عرض</small></a>
- <a class="kpi ok" href="?p=eq&s=available"><span>معدات متاحة</span><b><?= $flSt['available'] ?? 0 ?></b><small>من <span class="num"><?= count($flEq) ?></span> معدة</small></a>
- <a class="kpi" href="?p=eq&s=rented"><span>مؤجرة الآن</span><b><?= $flSt['rented'] ?? 0 ?></b><small>صيانة <span class="num"><?= $flSt['maintenance'] ?? 0 ?></span></small></a>
- <a class="kpi wr" href="?p=docs"><span>وثائق تحتاج تجديد</span><b><?= count($flAl) ?></b><small>منتهية <span class="num"><?= count(array_filter($flAl, fn($a) => $a['st'] === 'expired')) ?></span></small></a>
-</div><?php endif; ?>
-<div class="kpis">
- <a class="kpi dg" href="?p=pay&f=late"><span>دفعات متأخرة</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
- <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
- <div class="kpi ok"><span>قيمة الطلبات الموافق عليها</span><b><?= number_format($won) ?></b><small>ريال</small></div>
- <a class="kpi pr" href="?p=req"><span>طلبات آخر 30 يوماً</span><b><?= $cnt($reqs, $since(29)) ?></b><small>الإجمالي <span class="num"><?= count($reqs) ?></span> طلب</small></a>
-</div>
-<div class="g g21">
- <section class="card"><h2>الزيارات اليومية <span class="mu">اليوم <span class="num"><?= $cnt($visits, $today) ?></span> · 30 يوماً <span class="num"><?= $cnt($visits, $since(29)) ?></span> · زوار مختلفون <span class="num"><?= $uniq($visits, $since(29)) ?></span></span></h2>
-  <div class="bars"><?php foreach ($days as $d => $v) echo '<div style="height:' . round($v / $max * 100) . '%" data-t="' . e(strip_tags(ard($d))) . ': ' . $v . '"></div>'; ?></div>
-  <div class="bars-x"><span><?= strip_tags(ard(array_key_first($days))) ?></span><span>اليوم</span></div></section>
- <section class="card"><h2>من أين يدخل الزوار <a href="?p=vis">التفاصيل</a></h2>
-  <?php $top = []; foreach ($g30['rg'] as $k => $v) $top[geo_region_ar($k)] = $v; foreach ($g30['cc'] as $k => $v) if ($k !== 'SA') $top[geo_country_ar($k)] = $v; arsort($top);
-  echo barlist($top, fn($k) => $k, $g30['known'], 6, 'تبدأ المناطق في الظهور من أول زيارة بعد نشر التحديث.'); ?></section>
-</div>
-<div class="g g3">
- <section class="card"><h2>حالة الطلبات <a href="?p=req">كل الطلبات</a></h2><?php foreach (STATUSES as $s) echo '<div class="row"><span>' . $s . '</span><b class="num">' . ($byStatus[$s] ?? 0) . '</b></div>'; ?></section>
- <section class="card"><h2>أكثر المعدات طلباً</h2><?= barlist($byEq, fn($k) => $k, count($reqs), 6, 'لا توجد طلبات بعد.') ?></section>
- <section class="card"><h2>القنوات <span class="mu">آخر 30 يوماً</span></h2>
-  <?php foreach (['whatsapp' => 'نقرات واتساب', 'call' => 'نقرات الاتصال', 'email' => 'نقرات البريد', 'profile' => 'تحميل البروفايل'] as $k => $l) echo '<div class="row"><span>' . $l . '</span><b class="num">' . ($clk[$k] ?? 0) . '</b></div>'; ?>
-  <div class="row"><span>طلبات من الموقع</span><b class="num"><?= $bySrc['website'] ?? 0 ?></b></div><div class="row"><span>طلبات من واتساب</span><b class="num"><?= $bySrc['whatsapp'] ?? 0 ?></b></div></section>
-</div>
-</main>
+ $hour = (int)date('G'); include __DIR__ . '/mod/home.part.php'; ?>
 
 <?php elseif ($page === 'pay'): $f = preg_replace('/[^a-z]/', '', $_GET['f'] ?? 'open');
  $FT = ['open' => 'غير مدفوعة', 'late' => 'متأخرة', 'soon' => 'خلال 7 أيام', 'nodate' => 'بدون موعد', 'paid' => 'مدفوعة', 'all' => 'الكل'];

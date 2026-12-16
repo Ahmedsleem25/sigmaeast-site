@@ -19,7 +19,7 @@ $al = fl_alerts(); $nExp = count(array_filter($al, fn($a) => $a['st'] === 'expir
 foreach ($owners as [$typ, $o, $kinds]):
   $rows = []; foreach ($kinds as $k => $l) { $d = fl_doc_of($docs, $typ, $o['id'], $k); $s = fl_doc_state($d); if (!$fst || $fst === $s) $rows[$k] = [$l, $d, $s]; }
   if (!$rows) continue; ?>
-<section class="card" data-owner="<?= $typ . ':' . e($o['id']) ?>"><h2><?= e($o['code'] . ' · ' . $o['name']) ?> <span class="mu" style="font-size:13px;font-weight:400"><?= $typ === 'eq' ? e(FL_KINDS[$o['kind']] . ' · هيكل ' . $o['chassis']) : 'سائق' ?></span></h2>
+<section class="card" data-owner="<?= $typ . ':' . e($o['id']) ?>"><h2><?= e($o['code'] . ' · ' . $o['name']) ?> <span class="mu" style="font-size:13px;font-weight:400"><?= $typ === 'eq' ? e((FL_KINDS[$o['kind']] ?? 'أخرى') . ' · هيكل ' . $o['chassis']) : 'سائق' ?></span></h2>
 <div class="tbl"><table><thead><tr><th>الورقة</th><th>الرقم</th><th>تنتهي / الموعد</th><th>الحالة</th><th>الملف</th><?php if ($cEd) echo '<th>تحديث</th>'; ?></tr></thead><tbody>
 <?php foreach ($rows as $k => [$l, $d, $s]): [$sl, $sc] = FL_DOC_ST[$s]; ?>
 <tr><td><b><?= e($l) ?></b></td><td class="en"><?= e($d['no'] ?? '') ?></td><td class="en"><?= e($d['exp'] ?? '') ?></td><td><span class="pill <?= $sc ?: 'plain' ?>"><?= $sl ?></span></td>

@@ -45,7 +45,7 @@ function qs_unit($r) {
 // model of a request: the stored model, or found from the equipment name
 function qs_model($r) {
   $m = $r['model'] ?? '';
-  if (isset(SIGMA_EQ[$m])) return $m;
+  if (isset(SIGMA_EQ[$m]) || isset(SIGMA_EQ_OLD[$m])) return $m;
   $e = (string)($r['equipment'] ?? '');
   foreach (SIGMA_EQ as $k => $nm) if ($e !== '' && ($e === $nm || stripos($e, $k) !== false)) return $k;
   return '';
@@ -57,10 +57,11 @@ function qs_rows($r) {
 }
 // one line per requested row, for the admin screens
 function qs_row_text($row) {
-  $u = $row['du'] ?? 'month'; $t = !empty($row['crew']) ? SIGMA_CREW_LABEL . ' (' . implode(' + ', array_map(fn($m) => SIGMA_EQ[$m], SIGMA_CREW)) . ')' : (SIGMA_EQ[$row['model'] ?? ''] ?? ($row['eq'] ?? '') ?: 'معدة');
+  $u = $row['du'] ?? 'month'; $t = !empty($row['crew']) ? SIGMA_CREW_LABEL . ' (' . implode(' + ', array_map(fn($m) => SIGMA_EQ[$m], SIGMA_CREW)) . ')' : (sigma_eq_name($row['model'] ?? '') ?: ($row['eq'] ?? '') ?: 'معدة');
   if (($row['qty'] ?? 1) > 1) $t .= ' × ' . (int)$row['qty'];
   $t .= ' · ' . ($u === 'project' ? 'حسب مدة المشروع' . (($row['dn'] ?? 0) ? ' (تقدير ' . qs_num($row['dn']) . ' شهر)' : '') : qs_num($row['dn'] ?? 1) . ' ' . (SIGMA_UNITS[$u] ?? ''));
   $a = $row['att'] ?? ''; if ($a === 'both') $t .= ' · مع ' . implode(' و', SIGMA_ATT); elseif (isset(SIGMA_ATT[$a])) $t .= ' · مع ' . SIGMA_ATT[$a];
+  if (!empty($row['asked'])) $t .= ' · اختار العميل ' . $row['asked'] . ' منفردة، فحُولت إلى طقم';
   return $t;
 }
 // first draft of a quote from the request and the default prices.
@@ -74,7 +75,7 @@ function qs_prefill($r, $rates) {
     $det = []; if (!$ri && $place !== '') $det[] = 'موقع التأجير: ' . $place; if ($u === 'project') $det[] = 'المدة حسب مدة المشروع، والتقدير الأولي ' . qs_num($n) . ' شهر';
     $models = !empty($row['crew']) ? SIGMA_CREW : [$row['model'] ?? ''];
     foreach ($models as $mi => $m) {
-      $er = $rates['eq'][$m] ?? []; $nm = SIGMA_EQ[$m] ?? ($row['eq'] ?? '') ?: 'معدة';
+      $er = $rates['eq'][$m] ?? []; $nm = sigma_eq_name($m) ?: ($row['eq'] ?? '') ?: 'معدة';
       $d = $det; if (!empty($row['crew'])) $d[] = 'ضمن ' . SIGMA_CREW_LABEL;
       $it[] = ['label' => 'إيجار ' . $nm, 'detail' => $mi ? (!empty($row['crew']) ? 'ضمن ' . SIGMA_CREW_LABEL : '') : implode('، ', $d), 'qty' => $q, 'units' => $n, 'unit' => $ul, 'price' => (float)($er[$pu] ?? 0), 'who' => 'sigma', 'k' => 'rent'];
       $machines += $q;

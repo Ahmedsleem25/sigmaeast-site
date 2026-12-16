@@ -76,10 +76,13 @@ function crm_build_request($in, $source, $vid = '') {
   foreach ($rowsIn as $x) {
     if (!is_array($x)) continue;
     $crew = !empty($x['crew']); $model = $crew ? '' : sigma_clean($x['eqId'] ?? '', 20); if (!isset(SIGMA_EQ[$model])) $model = '';
+    // a paver or asphalt roller on its own is not offered: it becomes an asphalt crew, and the original choice is kept for the admin
+    $asked = '';
+    if (in_array($model, SIGMA_KIT_ONLY, true)) { $asked = SIGMA_EQ[$model]; $crew = true; $model = ''; }
     $du = array_key_exists($x['du'] ?? '', SIGMA_UNITS) ? $x['du'] : 'month';
     $att = in_array($model, SIGMA_ATT_MODELS, true) && in_array($x['att'] ?? '', ['breaker', 'bucket', 'both'], true) ? $x['att'] : '';
     $items[] = ['model' => $model, 'eq' => $crew ? SIGMA_CREW_LABEL : (SIGMA_EQ[$model] ?? sigma_clean($x['eq'] ?? '', 120)), 'crew' => $crew ? 1 : 0,
-      'qty' => max(1, min(50, (int)($x['qty'] ?? 1))), 'dn' => max(1, min(999, (int)($x['dn'] ?? 1))), 'du' => $du, 'att' => $att];
+      'qty' => max(1, min(50, (int)($x['qty'] ?? 1))), 'dn' => max(1, min(999, (int)($x['dn'] ?? 1))), 'du' => $du, 'att' => $att] + ($asked !== '' ? ['asked' => $asked] : []);
   }
   if (!$items) return null;
   $f0 = $items[0];

@@ -3,12 +3,12 @@
 if (!defined('SIGMA_DATA')) exit;
 
 const FL_KINDS = ['paver' => 'فرادة أسفلت', 'steel' => 'رصاصة استيل', 'tire' => 'رصاصة كفرات أسفلت', 'grader' => 'جريدر', 'excavator' => 'حفار / بوكلين',
-  'soil' => 'رصاصة ترابية', 'milling' => 'ماكينة كشط أسفلت', 'other' => 'أخرى'];
+  'soil' => 'رصاصة ترابية', 'other' => 'أخرى'];
 const FL_CREW_KINDS = ['paver', 'steel', 'tire']; // an asphalt crew = paver + steel roller + tire roller
 const FL_STATUS = ['available' => 'متاحة', 'rented' => 'مؤجرة', 'maintenance' => 'صيانة'];
 // fleet models already on the website: quick-fill for the add form (chassis numbers are always typed by the admin)
 const FL_MODELS = ['SG27-C5' => ['grader', 'SHANTUI'], 'SE220' => ['excavator', 'SHANTUI'], 'SR12-B6' => ['soil', 'SHANTUI'], 'STR100C-8C' => ['steel', 'SANY'],
-  'SPR160C-8' => ['tire', 'SANY'], 'SSP90C-8C' => ['paver', 'SANY'], 'SPS60-C6' => ['paver', 'SHANTUI'], 'SCM2000C-10R' => ['milling', 'SANY']];
+  'SPR160C-8' => ['tire', 'SANY'], 'SSP90C-8C' => ['paver', 'SANY'], 'SPS60-C6' => ['paver', 'SHANTUI']];
 // official documents and service dates, per equipment and per driver (each item on its own)
 const FL_DOCS_EQ = ['customs' => 'البطاقة الجمركية', 'tuv' => 'شهادة / رخصة TÜV', 'ins' => 'التأمين', 'svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)', 'insp' => 'الفحص الدوري (الموعد القادم)'];
 const FL_DOCS_DRV = ['lic' => 'رخصة السائق / المشغّل', 'permits' => 'تصاريح السائق', 'tuv' => 'شهادة TÜV للمشغّل'];

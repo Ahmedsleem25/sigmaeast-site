@@ -50,7 +50,7 @@ $empLast = $GLOBALS['empLast'] ?? null;
  <label>اسم الشركة أو العميل<input name="name" required maxlength="120"></label>
  <label>جوال العميل<input name="phone" required dir="ltr" inputmode="tel" placeholder="05XXXXXXXX"></label>
  <label>الرقم الموحد (إن وُجد)<input name="unified" dir="ltr" inputmode="numeric" maxlength="10"></label>
- <label>المعدة<select name="eqId"><?php foreach (SIGMA_EQ as $k => $l) echo '<option value="' . e($k) . '">' . e($l) . '</option>'; ?><option value="crew"><?= e(SIGMA_CREW_LABEL) ?></option><option value="">أخرى</option></select></label>
+ <label>المعدة<select name="eqId"><?php foreach (SIGMA_EQ as $k => $l) if (!in_array($k, SIGMA_KIT_ONLY, true)) echo '<option value="' . e($k) . '">' . e($l) . '</option>'; ?><option value="crew"><?= e(SIGMA_CREW_LABEL) ?></option><option value="">أخرى</option></select></label>
  <label>العدد<input name="qty" type="number" min="1" max="50" value="1"></label>
  <label>المدة<input name="dn" type="number" min="1" max="999" value="1"></label>
  <label>الوحدة<select name="du"><?php foreach (SIGMA_UNITS as $k => $l) echo '<option value="' . $k . '"' . ($k === 'month' ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
