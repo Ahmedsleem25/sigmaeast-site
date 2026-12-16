@@ -2,19 +2,20 @@
 // Fleet: individual equipment (no photos), numbered asphalt crews, drivers/operators, official documents per item, and bookings with conflict checks.
 if (!defined('SIGMA_DATA')) exit;
 
-const FL_KINDS = ['paver' => 'فرادة أسفلت', 'steel' => 'رصاصة استيل', 'tire' => 'رصاصة كفرات أسفلت', 'grader' => 'جريدر', 'excavator' => 'حفار / بوكلين',
-  'soil' => 'رصاصة ترابية', 'water' => 'سيارة (تنكر مياه أو وايت)', 'other' => 'أخرى'];
+// spray: the Isuzu «وايت رش MC» (sprays MC1/RC2/MC70 for asphalt work), listed next to the asphalt crew but not part of a crew (Ahmed, Dec 16 2026)
+const FL_KINDS = ['paver' => 'فرادة أسفلت', 'steel' => 'رصاصة استيل', 'tire' => 'رصاصة كفرات أسفلت', 'spray' => 'وايت رش MC (رش مواد الأسفلت)', 'grader' => 'جريدر', 'excavator' => 'حفار / بوكلين',
+  'soil' => 'رصاصة ترابية', 'water' => 'تنكر مياه', 'other' => 'أخرى'];
 const FL_CREW_KINDS = ['paver', 'steel', 'tire']; // an asphalt crew = paver + steel roller + tire roller
 const FL_STATUS = ['available' => 'متاحة', 'rented' => 'مؤجرة', 'maintenance' => 'صيانة'];
 // fleet models already on the website: quick-fill for the add form (chassis numbers are always typed by the admin)
 const FL_MODELS = ['SG27-C5' => ['grader', 'SHANTUI'], 'SE220' => ['excavator', 'SHANTUI'], 'SR12-B6' => ['soil', 'SHANTUI'], 'STR100C-8C' => ['steel', 'SANY'],
   'SPR160C-8' => ['tire', 'SANY'], 'SSP90C-8C' => ['paver', 'SANY'], 'SPS60-C6' => ['paver', 'SHANTUI'],
-  '18 TON' => ['water', 'MAN'], 'MC1/RC2/MC70' => ['water', 'ISUZU']];
+  '18 TON' => ['water', 'MAN'], 'MC1/RC2/MC70' => ['spray', 'ISUZU']];
 // official documents and service dates, per equipment and per driver (each item on its own)
 const FL_DOCS_EQ = ['customs' => 'البطاقة الجمركية', 'tuv' => 'شهادة / رخصة TÜV', 'ins' => 'التأمين', 'svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)', 'insp' => 'الفحص الدوري (الموعد القادم)'];
 const FL_DOCS_DRV = ['lic' => 'رخصة السائق / المشغّل', 'permits' => 'تصاريح السائق', 'tuv' => 'شهادة TÜV للمشغّل'];
 // vehicles (the MAN water tanker and the Isuzu «وايت رش MC», which sprays MC1/RC2/MC70 for asphalt work) have their own papers, different from the heavy equipment (Ahmed, Dec 16 2026)
-const FL_VEH_KINDS = ['water'];
+const FL_VEH_KINDS = ['water', 'spray'];
 const FL_DOCS_VEH = ['vlic' => 'رخصة السيارة', 'reg' => 'الاستمارة', 'dlic' => 'رخصة السائق', 'vins' => 'تأمين السيارة', 'dmed' => 'التأمين الطبي للسائق', 'svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)'];
 function fl_is_vehicle($e) { return in_array($e['kind'] ?? '', FL_VEH_KINDS, true); }
 // the papers kept for one item: driver, vehicle, or heavy equipment
@@ -22,7 +23,12 @@ function fl_doc_kinds($owner, $item = null) { return $owner === 'drv' ? FL_DOCS_
 function fl_doc_label($owner, $kind) { return ($owner === 'drv' ? FL_DOCS_DRV : FL_DOCS_EQ + FL_DOCS_VEH)[$kind] ?? 'ورقة'; }
 const FL_SOON = 30; // days before expiry that count as "ends soon"
 
-function fl_eq() { return sigma_json('equipment.json'); }
+// an Isuzu entered before the spray kind existed (kind water, model MC1/RC2/MC70 or brand Isuzu) reads as spray; it is saved that way on its next edit
+function fl_kind_fix($e) {
+  if (is_array($e) && ($e['kind'] ?? '') === 'water' && (stripos($e['model'] ?? '', 'MC1') !== false || strcasecmp(trim($e['brand'] ?? ''), 'ISUZU') === 0)) $e['kind'] = 'spray';
+  return $e;
+}
+function fl_eq() { return array_map('fl_kind_fix', sigma_json('equipment.json')); }
 function fl_crews() { $c = sigma_json('crews.json'); uasort($c, fn($a, $b) => $a['no'] <=> $b['no']); return $c; }
 function fl_drivers() { return sigma_json('drivers.json'); }
 function fl_docs() { return sigma_json('docs.json'); }
