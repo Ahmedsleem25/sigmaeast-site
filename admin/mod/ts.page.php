@@ -1,0 +1,163 @@
+<?php
+if (!defined('SIGMA_DATA')) exit;
+$eq = fl_eq(); $dr = fl_drivers(); $crews = fl_crews(); $all = ts_all(); $links = ts_links(); $today = date('Y-m-d'); $ro = sg_previewing();
+uasort($eq, fn($a, $b) => strcmp($a['code'], $b['code'])); uasort($dr, fn($a, $b) => strcmp($a['code'], $b['code']));
+$cAdd = can('ts', 'add') && !$ro; $cEd = can('ts', 'edit') && !$ro; $cDel = can('ts', 'delete') && !$ro; $cOk = can('ts', 'approve') && !$ro;
+$myDrv = ts_my_driver(); // null = not a driver account; '' = driver account with no matching driver record
+$v = in_array($_GET['v'] ?? '', ['month', 'links'], true) ? $_GET['v'] : 'day';
+$d = ts_date($_GET['d'] ?? '') ?: $today; $ym = preg_match('/^\d{4}-\d{2}$/', $_GET['m'] ?? '') ? $_GET['m'] : substr($d, 0, 7);
+$fDrv = preg_replace('/[^a-f0-9]/', '', $_GET['drv'] ?? ''); $fEq = preg_replace('/[^a-f0-9]/', '', $_GET['eq'] ?? '');
+if ($myDrv !== null) { $v = $v === 'links' ? 'links' : 'month'; $fDrv = $myDrv; $fEq = ''; $cAdd = $cEd = $cDel = $cOk = false; }
+$AR_M = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+$mLabel = fn($m) => $AR_M[(int)substr($m, 5, 2)] . ' ' . substr($m, 0, 4);
+$eqName = fn($id) => isset($eq[$id]) ? $eq[$id]['code'] . ' · ' . $eq[$id]['name'] : 'معدة محذوفة';
+$drName = fn($id) => $id === '' ? '—' : ($dr[$id]['name'] ?? 'سائق محذوف');
+$ctrs = sd_contracts();
+$eqOpts = function ($sel = '') use ($eq) { $h = '<option value="">اختر المعدة بكودها</option>'; foreach ($eq as $e) if (($e['status'] ?? '') !== 'retired') $h .= '<option value="' . e($e['id']) . '" data-k="' . e($e['kind']) . '"' . ($sel === $e['id'] ? ' selected' : '') . '>' . e($e['code'] . ' · ' . $e['name'] . ($e['chassis'] ? ' · ' . $e['chassis'] : '')) . '</option>'; return $h; };
+$drOpts = function ($sel = 'auto', $withAuto = true) use ($dr) { $h = ($withAuto ? '<option value="auto"' . ($sel === 'auto' ? ' selected' : '') . '>السائق المرتبط بالمعدة</option>' : '') . '<option value="none"' . ($sel === 'none' ? ' selected' : '') . '>بدون سائق (مشغّل العميل أو بلا مشغّل)</option>';
+  foreach ($dr as $x) if ($x['status'] !== 'off' || $x['id'] === $sel) $h .= '<option value="' . e($x['id']) . '"' . ($sel === $x['id'] ? ' selected' : '') . '>' . e($x['code'] . ' · ' . $x['name']) . '</option>'; return $h; };
+$shOpts = function ($sel = '') { $h = ''; foreach (TS_SHIFTS as $k => $l) $h .= '<option value="' . $k . '"' . ($sel === $k ? ' selected' : '') . '>' . $l . '</option>'; return $h; };
+$attTxt = function ($r) { $o = []; foreach ($r['att'] ?? [] as $k => $h) $o[] = TS_ATT[$k] . ' ' . ts_fmt($h); return $o ? '<br><small class="mu">' . implode(' · ', $o) . ' س</small>' : ''; };
+$where = function ($r) use ($ctrs) { $c = $r['ctr'] !== '' ? ($ctrs[$r['ctr']]['no'] ?? '') : ''; return e($r['site'] ?: '—') . ($c ? '<br><small class="mu en">' . e($c) . '</small>' : ''); };
+$tabs = function ($cur) use ($d, $ym, $myDrv) { $T = $myDrv !== null ? ['month' => 'تايم شيتي', 'links' => 'معدتي'] : ['day' => 'اليوم', 'month' => 'مجموع الشهر', 'links' => 'ربط السائقين بالمعدات'];
+  $h = '<nav class="tabs" aria-label="عرض التايم شيت">'; foreach ($T as $k => $l) $h .= '<a href="?p=ts&v=' . $k . '&d=' . $d . '&m=' . $ym . '"' . ($k === $cur ? ' aria-current="page"' : '') . '>' . $l . '</a>'; return $h . '</nav>'; };
+?>
+<header class="top"><div class="tt"><h1>التايم شيت</h1><p>ساعات كل معدة يومياً، مع سائقها إن وُجد. مجموع اليوم والشهر يُحسب تلقائياً، والتعارض في نفس الوقت ممنوع.</p></div><?php if ($cAdd && $v === 'day') echo '<a class="btn" href="#add">تسجيل اليوم</a>'; ?></header>
+<main class="body">
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
+<div class="bar"><?= $tabs($v) ?></div>
+<?php if ($myDrv === ''): ?><section class="card"><p class="empty">حسابك غير مربوط بسجل سائق بعد. يربطه المشرف بنفس رقم جوالك في صفحة السائقين.</p></section></main><?php return; endif; ?>
+<?php if (!$eq): ?><section class="card"><p class="empty">أضف المعدات أولاً من صفحة المعدات، ثم سجّل ساعاتها هنا.</p></section></main><?php return; endif; ?>
+
+<?php if ($v === 'day'):
+  $day = array_filter($all, fn($r) => $r['date'] === $d); uasort($day, fn($a, $b) => strcmp(($eq[$a['eq']]['code'] ?? '') . $a['from'], ($eq[$b['eq']]['code'] ?? '') . $b['from']));
+  $dayH = array_sum(array_column($day, 'hrs')); $pend = count(array_filter($day, fn($r) => empty($r['approved']))); ?>
+<section class="card"><div class="bar" style="justify-content:space-between;margin-bottom:12px">
+ <div class="bar"><a class="btn gh sm" href="?p=ts&d=<?= date('Y-m-d', strtotime($d . ' -1 day')) ?>" aria-label="اليوم السابق">›</a>
+ <form method="get" class="bar" style="margin:0"><input type="hidden" name="p" value="ts"><input type="date" name="d" value="<?= $d ?>" max="<?= $today ?>" onchange="this.form.submit()" aria-label="التاريخ"></form>
+ <a class="btn gh sm" href="?p=ts&d=<?= date('Y-m-d', strtotime($d . ' +1 day')) ?>" aria-label="اليوم التالي">‹</a><?= $d === $today ? ' <span class="pill plain">اليوم</span>' : '' ?></div>
+ <?php if ($cAdd): ?><form method="post" style="margin:0"><?= $hid('ts_copy') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh" title="ينسخ سجلات <?= date('Y-m-d', strtotime($d . ' -1 day')) ?> إلى هذا اليوم دون تكرار ما هو مسجل">نسخ اليوم السابق</button></form><?php endif; ?></div>
+<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>مجموع ساعات اليوم</span><b class="num"><?= ts_fmt($dayH) ?></b></div><div class="kpi"><span>معدات اشتغلت</span><b><?= count(array_unique(array_column($day, 'eq'))) ?></b></div><div class="kpi"><span>بانتظار الاعتماد</span><b><?= $pend ?></b></div></div>
+<?php if (!$day) echo '<p class="empty">لا توجد سجلات لهذا اليوم. سجّل من النموذج تحت، أو انسخ اليوم السابق.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>المعدة</th><th>السائق / المشغّل</th><th>من – إلى</th><th>الساعات</th><th>الموقع / العقد</th><th>الحالة</th><th></th></tr></thead><tbody>
+<?php foreach ($day as $r): $lock = !empty($r['approved']); ?>
+<tr><td><span class="en"><?= e($eq[$r['eq']]['code'] ?? '') ?></span> <span class="mu"><?= e($eq[$r['eq']]['name'] ?? '') ?></span></td>
+<td><?= $r['drv'] ? e($drName($r['drv'])) : '<span class="mu">بدون سائق</span>' ?><?= $r['shift'] ? '<br><small class="mu">' . TS_SHIFTS[$r['shift']] . '</small>' : '' ?></td>
+<td class="num"><?= e($r['from'] . ' – ' . $r['to']) ?></td><td><b class="num"><?= ts_fmt($r['hrs']) ?></b><?= $attTxt($r) ?></td><td><?= $where($r) ?></td>
+<td><?= $lock ? '<span class="pill ok" title="' . e($r['approved']['by']) . '">معتمد</span>' : '<span class="pill wr">غير معتمد</span>' ?></td>
+<td class="acts"><?php if (!$lock && $cEd): ?><details style="display:inline-block"><summary class="btn gh sm">تعديل</summary><form method="post" class="form w4" style="margin-top:8px;min-width:320px"><?= $hid('ts_edit') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>">
+<label>المعدة<select name="eq" required><?= $eqOpts($r['eq']) ?></select></label><label>السائق<select name="drv"><?= $drOpts($r['drv'] ?: 'none') ?></select></label>
+<label>من<input type="time" name="from" value="<?= e($r['from']) ?>" required></label><label>إلى<input type="time" name="to" value="<?= e($r['to']) ?>" required></label>
+<label>الوردية<select name="shift"><?= $shOpts($r['shift']) ?></select></label><label>الموقع<input name="site" value="<?= e($r['site']) ?>" maxlength="120"></label>
+<?php if (($eq[$r['eq']]['kind'] ?? '') === 'excavator') foreach (TS_ATT as $k => $l) echo '<label>ساعات ' . $l . '<input name="att_' . $k . '" inputmode="decimal" value="' . e(isset($r['att'][$k]) ? ts_fmt($r['att'][$k]) : '') . '"></label>'; ?>
+<p class="acts" style="margin:0"><button class="btn sm">حفظ</button></p></form></details> <?php endif;
+if (!$lock && $cDel): ?><details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px"><?= $hid('ts_del') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input name="reason" required placeholder="سبب الحذف"><button class="btn sm dg">تأكيد</button></form></details> <?php endif;
+if ($lock && $cOk): ?><form method="post" style="display:inline"><?= $hid('ts_unapprove') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><button class="btn gh sm">إلغاء الاعتماد</button></form><?php endif; ?></td></tr>
+<?php endforeach; ?></tbody><tfoot><tr><td colspan="3"><b>مجموع اليوم</b></td><td><b class="num"><?= ts_fmt($dayH) ?></b></td><td colspan="3"></td></tr></tfoot></table></div>
+<?php if ($cOk && $pend): ?><form method="post" style="margin-top:12px"><?= $hid('ts_approve') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh">اعتماد سجلات هذا اليوم (<?= $pend ?>)</button></form><?php endif; } ?>
+</section>
+
+<?php if ($cAdd): ?>
+<section class="card" id="add"><h2>تسجيل اليوم</h2>
+<form method="post" data-tsq><?= $hid('ts_add') ?>
+<div class="form w4"><label>التاريخ<input type="date" name="date" value="<?= $d ?>" max="<?= $today ?>" required></label>
+<label>المعدة<select name="eq" required data-eqsel><?= $eqOpts() ?></select></label>
+<label>السائق / المشغّل<select name="drv"><?= $drOpts() ?></select></label>
+<label>الوردية<select name="shift"><?= $shOpts() ?></select></label>
+<label>من الساعة<input type="time" name="from" value="07:00" required></label><label>إلى الساعة<input type="time" name="to" value="17:00" required></label>
+<label>العقد / الموقع<input name="site" maxlength="120" placeholder="يُملأ من حجز المعدة تلقائياً"></label>
+<label>مجموع اليوم<output data-tot class="num" style="font-weight:700;font-size:18px;padding:8px 0">10</output></label>
+<?php foreach (TS_ATT as $k => $l) echo '<label data-att hidden>ساعات ' . $l . ' (للبوكلين)<input name="att_' . $k . '" inputmode="decimal" placeholder="0"></label>'; ?>
+<label class="w2">ملاحظة<input name="note" maxlength="200"></label></div>
+<p class="mu" style="margin:10px 0 0">«السائق المرتبط بالمعدة» يأخذ السائق من جدول الربط في هذا الوقت، وإن لم يوجد تُسجل الساعات على المعدة وحدها. وقت نهاية قبل البداية يعني أن الوردية عبرت منتصف الليل.</p>
+<p class="acts" style="margin:12px 0 0"><button>تسجيل اليوم</button></p></form></section>
+
+<section class="card"><details><summary><h2 style="display:inline">إدخال جماعي</h2> <span class="mu">وقت وموقع موحدان لعدة معدات بزر واحد</span></summary>
+<form method="post" style="margin-top:12px"><?= $hid('ts_bulk') ?>
+<div class="form w4"><label>التاريخ<input type="date" name="date" value="<?= $d ?>" max="<?= $today ?>" required></label><label>من الساعة<input type="time" name="from" value="07:00" required></label>
+<label>إلى الساعة<input type="time" name="to" value="17:00" required></label><label>الوردية<select name="shift"><?= $shOpts() ?></select></label>
+<label class="w2">العقد / الموقع الموحد<input name="site" maxlength="120" placeholder="اتركه فارغاً ليؤخذ من حجز كل معدة"></label></div>
+<div class="tbl" style="margin-top:12px"><table><thead><tr><th style="width:40px"><input type="checkbox" aria-label="تحديد الكل" onclick="this.closest('table').querySelectorAll('[name=&quot;sel[]&quot;]').forEach(c=>c.checked=this.checked)"></th><th>المعدة</th><th>الحالة اليوم</th><th>السائق</th></tr></thead><tbody>
+<?php foreach ($eq as $e): if (($e['status'] ?? '') === 'retired') continue; $ld = ts_link_driver($e['id'], $d, '07:00', '', $links); $rent = ts_rental($e['id'], $d, $eq); $mt = ts_in_maint($e['id'], $d, $eq); $has = array_filter($day, fn($r) => $r['eq'] === $e['id']); ?>
+<tr><td><input type="checkbox" name="sel[]" value="<?= e($e['id']) ?>" aria-label="<?= e($e['code']) ?>"<?= $mt ? ' disabled' : '' ?>></td><td><span class="en"><?= e($e['code']) ?></span> <?= e($e['name']) ?><?= ($e['crew'] ?? '') ? ' <span class="mu">(' . e($crews[$e['crew']]['name'] ?? '') . ')</span>' : '' ?></td>
+<td><?= $mt ? '<span class="pill wr">صيانة</span>' : ($rent ? '<span class="pill pr">' . e($rent['site'] ?: $rent['client']) . '</span>' : '<span class="mu">—</span>') ?><?= $has ? ' <span class="pill ok">مسجلة</span>' : '' ?></td>
+<td><select name="bd[<?= e($e['id']) ?>]" aria-label="سائق <?= e($e['code']) ?>"><?= $drOpts('auto') ?></select><?= $ld ? '<br><small class="mu">المرتبط: ' . e($drName($ld)) . '</small>' : '' ?></td></tr>
+<?php endforeach; ?></tbody></table></div>
+<p class="acts" style="margin:12px 0 0"><button>تسجيل المحدد مرة واحدة</button></p></form></details></section>
+<script>
+(function(){var f=document.querySelector('[data-tsq]');if(!f)return;var o=f.querySelector('[data-tot]'),s=f.querySelector('[data-eqsel]');
+function m(v){var p=(v||'').split(':');return p.length<2?NaN:(+p[0])*60+(+p[1]);}
+function calc(){var a=m(f.from.value),b=m(f.to.value);if(isNaN(a)||isNaN(b)){o.textContent='—';return;}var d=b-a;if(d<=0)d+=1440;o.textContent=String(Math.round(d/60*100)/100);}
+function att(){var k=s.options[s.selectedIndex]?s.options[s.selectedIndex].getAttribute('data-k'):'';f.querySelectorAll('[data-att]').forEach(function(l){l.hidden=k!=='excavator';});}
+f.from.addEventListener('input',calc);f.to.addEventListener('input',calc);s.addEventListener('change',att);calc();att();})();
+</script>
+<?php endif; ?>
+
+<?php elseif ($v === 'month'):
+  $prev = date('Y-m', strtotime($ym . '-01 -1 month')); $next = date('Y-m', strtotime($ym . '-01 +1 month'));
+  $mRows = array_filter($all, fn($r) => substr($r['date'], 0, 7) === $ym && (!$fDrv || $r['drv'] === $fDrv) && (!$fEq || $r['eq'] === $fEq));
+  [$E, $D] = ts_month($ym, $mRows);
+  $base = '?p=ts&v=month&m='; ?>
+<section class="card"><div class="bar" style="justify-content:space-between;margin-bottom:12px"><div class="bar"><a class="btn gh sm" href="<?= $base . $prev . ($fDrv && $myDrv === null ? '&drv=' . $fDrv : '') . ($fEq ? '&eq=' . $fEq : '') ?>" aria-label="الشهر السابق">›</a><b><?= $mLabel($ym) ?></b><a class="btn gh sm" href="<?= $base . $next . ($fDrv && $myDrv === null ? '&drv=' . $fDrv : '') . ($fEq ? '&eq=' . $fEq : '') ?>" aria-label="الشهر التالي">‹</a></div>
+<?php if ($myDrv === null): ?><form method="get" class="bar" style="margin:0"><input type="hidden" name="p" value="ts"><input type="hidden" name="v" value="month"><input type="hidden" name="m" value="<?= $ym ?>">
+<select name="eq" onchange="this.form.submit()" aria-label="تايم شيت معدة"><option value="">كل المعدات</option><?php foreach ($eq as $e) echo '<option value="' . e($e['id']) . '"' . ($fEq === $e['id'] ? ' selected' : '') . '>' . e($e['code'] . ' · ' . $e['name']) . '</option>'; ?></select>
+<select name="drv" onchange="this.form.submit()" aria-label="تايم شيت سائق"><option value="">كل السائقين</option><?php foreach ($dr as $x) echo '<option value="' . e($x['id']) . '"' . ($fDrv === $x['id'] ? ' selected' : '') . '>' . e($x['code'] . ' · ' . $x['name']) . '</option>'; ?></select></form><?php endif; ?></div>
+<?php if ($fDrv || $fEq): $title = $fDrv ? 'تايم شيت ' . $drName($fDrv) : 'تايم شيت ' . $eqName($fEq); uasort($mRows, fn($a, $b) => strcmp($a['date'] . $a['from'], $b['date'] . $b['from'])); $tot = array_sum(array_column($mRows, 'hrs')); $days = count(array_unique(array_column($mRows, 'date'))); ?>
+<h2><?= e($title) ?></h2>
+<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>ساعات الشهر</span><b class="num"><?= ts_fmt($tot) ?></b></div><div class="kpi"><span>أيام العمل</span><b><?= $days ?></b></div></div>
+<?php if (!$mRows) echo '<p class="empty">لا توجد ساعات مسجلة في هذا الشهر.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>التاريخ</th><th><?= $fDrv ? 'المعدة' : 'السائق' ?></th><th>من – إلى</th><th>الساعات</th><th>الموقع / العقد</th><th>الحالة</th></tr></thead><tbody>
+<?php foreach ($mRows as $r): ?><tr><td><?= ard($r['date']) ?></td><td><?= $fDrv ? '<span class="en">' . e($eq[$r['eq']]['code'] ?? '') . '</span>' : ($r['drv'] ? e($drName($r['drv'])) : '<span class="mu">بدون سائق</span>') ?></td><td class="num"><?= e($r['from'] . ' – ' . $r['to']) ?></td><td><b class="num"><?= ts_fmt($r['hrs']) ?></b><?= $attTxt($r) ?></td><td><?= $where($r) ?></td><td><?= !empty($r['approved']) ? '<span class="pill ok">معتمد</span>' : '<span class="pill wr">غير معتمد</span>' ?></td></tr><?php endforeach; ?>
+</tbody><tfoot><tr><td colspan="3"><b>مجموع الشهر</b></td><td><b class="num"><?= ts_fmt($tot) ?></b></td><td colspan="2"></td></tr></tfoot></table></div><?php }
+if ($fDrv && $D): ?><h3 class="sub">توزيع ساعاته على المعدات</h3><div class="tbl"><table><thead><tr><th>المعدة</th><th>أيام</th><th>ساعات</th></tr></thead><tbody>
+<?php foreach ($D[$fDrv]['by'] as $eid => $x) echo '<tr><td><span class="en">' . e($eq[$eid]['code'] ?? '') . '</span> ' . e($eq[$eid]['name'] ?? '') . '</td><td>' . count($x['days']) . '</td><td><b class="num">' . ts_fmt($x['hrs']) . '</b></td></tr>'; ?></tbody></table></div><?php endif; ?>
+<?php if ($myDrv === null) echo '<p style="margin-top:12px"><a href="' . $base . $ym . '">← كل المعدات والسائقين</a></p>'; ?>
+<?php else: ?>
+<h2>مجموع كل معدة</h2>
+<?php if (!$E) echo '<p class="empty">لا توجد ساعات مسجلة في هذا الشهر.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>المعدة</th><th>أيام العمل</th><th>الساعات</th><th>منها بلا سائق</th><th>ملحق البوكلين</th><th>الموقع / العقد</th><th>معتمد</th></tr></thead><tbody>
+<?php foreach ($eq as $eid => $e): if (!isset($E[$eid])) continue; $x = $E[$eid]; $att = []; foreach ($x['att'] as $k => $h) $att[] = TS_ATT[$k] . ' ' . ts_fmt($h); ?>
+<tr><td><a href="<?= $base . $ym ?>&eq=<?= e($eid) ?>"><span class="en"><?= e($e['code']) ?></span></a> <span class="mu"><?= e($e['name']) ?></span></td><td><?= count($x['days']) ?></td><td><b class="num"><?= ts_fmt($x['hrs']) ?></b></td><td class="num"><?= $x['nodrv'] ? ts_fmt($x['nodrv']) : '—' ?></td><td><?= $att ? e(implode(' · ', $att)) . ' س' : '—' ?></td>
+<td><?= e(implode('، ', array_keys($x['sites'])) ?: '—') ?><?php foreach (array_keys($x['ctr']) as $c) echo '<br><small class="en mu">' . e($ctrs[$c]['no'] ?? '') . '</small>'; ?></td><td><?= $x['ok'] ?> / <?= $x['n'] ?></td></tr>
+<?php endforeach; ?></tbody><tfoot><tr><td><b>المجموع</b></td><td></td><td><b class="num"><?= ts_fmt(array_sum(array_column($E, 'hrs'))) ?></b></td><td colspan="4"></td></tr></tfoot></table></div><?php } ?>
+<h2 style="margin-top:22px">مجموع كل سائق (موزعة على المعدات)</h2>
+<?php if (!$D) echo '<p class="empty">لا توجد ساعات لسائقين في هذا الشهر.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>السائق</th><th>أيام العمل</th><th>الساعات</th><th>على المعدات</th></tr></thead><tbody>
+<?php foreach ($dr as $did => $x): if (!isset($D[$did])) continue; $y = $D[$did]; $by = []; foreach ($y['by'] as $eid => $z) $by[] = '<span class="en">' . e($eq[$eid]['code'] ?? '') . '</span>: ' . ts_fmt($z['hrs']) . ' س (' . count($z['days']) . ' يوم)'; ?>
+<tr><td><a href="<?= $base . $ym ?>&drv=<?= e($did) ?>"><?= e($x['name']) ?></a> <span class="mu en"><?= e($x['code']) ?></span></td><td><?= count($y['days']) ?></td><td><b class="num"><?= ts_fmt($y['hrs']) ?></b></td><td><?= implode('<br>', $by) ?></td></tr>
+<?php endforeach; ?></tbody></table></div><?php } ?>
+<?php // monthly hours sheet per contract, ready for invoicing (amounts wait on the open payment decisions)
+$byC = []; foreach ($mRows as $r) if ($r['ctr'] !== '' && isset($ctrs[$r['ctr']])) { $z = &$byC[$r['ctr']][$r['eq']]; $z = $z ?? ['hrs' => 0, 'days' => [], 'att' => []]; $z['hrs'] += $r['hrs']; $z['days'][$r['date']] = 1; foreach ($r['att'] ?? [] as $k => $h) $z['att'][$k] = ($z['att'][$k] ?? 0) + $h; unset($z); }
+$due = date('Y-m-d H:i', strtotime($next . '-01 00:00 +72 hours')); ?>
+<h2 style="margin-top:22px">كشف ساعات الشهر لكل عقد</h2>
+<p class="mu" style="margin-top:0">يُستخدم في فاتورة الشهر. السداد بحد أقصى 72 ساعة بعد نهاية الشهر الميلادي: حتى <b class="num"><?= $due ?></b>. المبالغ تُضاف بعد اعتماد باقي شروط الدفع.</p>
+<?php if (!$byC) echo '<p class="empty">لا توجد ساعات مربوطة بعقد في هذا الشهر. تُربط تلقائياً حين تكون المعدة محجوزة على عرض له عقد.</p>'; else foreach ($byC as $cid => $rows): $c = $ctrs[$cid]; ?>
+<div class="tbl" style="margin-bottom:12px"><table><thead><tr><th colspan="3"><span class="en"><?= e($c['no']) ?></span> · <?= e($c['req']['name'] ?? '') ?> <span class="pill plain"><?= e(SD_C_ST[$c['state']] ?? $c['state']) ?></span></th></tr><tr><th>المعدة</th><th>أيام</th><th>ساعات</th></tr></thead><tbody>
+<?php foreach ($rows as $eid => $z) { $att = []; foreach ($z['att'] as $k => $h) $att[] = TS_ATT[$k] . ' ' . ts_fmt($h); echo '<tr><td><span class="en">' . e($eq[$eid]['code'] ?? '') . '</span> ' . e($eq[$eid]['name'] ?? '') . ($eq[$eid]['chassis'] ?? '' ? ' <small class="mu en">' . e($eq[$eid]['chassis']) . '</small>' : '') . '</td><td>' . count($z['days']) . '</td><td><b class="num">' . ts_fmt($z['hrs']) . '</b>' . ($att ? '<br><small class="mu">' . e(implode(' · ', $att)) . ' س</small>' : '') . '</td></tr>'; } ?>
+</tbody></table></div><?php endforeach; ?>
+<?php endif; ?></section>
+
+<?php else: // links
+  $open = array_filter($links, fn($l) => $l['end'] === '' && (!$fDrv || $l['drv'] === $fDrv)); $hist = array_filter($links, fn($l) => $l['end'] !== '' && (!$fDrv || $l['drv'] === $fDrv));
+  uasort($hist, fn($a, $b) => strcmp($b['start'], $a['start'])); $now = date('Y-m-d\TH:i'); ?>
+<section class="card"><h2><?= $myDrv !== null ? 'المعدة التي أعمل عليها' : 'الربط الحالي' ?></h2>
+<?php if (!$open) echo '<p class="empty">' . ($myDrv !== null ? 'لست مرتبطاً بمعدة الآن.' : 'لا يوجد سائق مرتبط بمعدة الآن.') . '</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>السائق</th><th>المعدة</th><th>منذ</th><th>الوردية</th><?php if ($cEd) echo '<th></th>'; ?></tr></thead><tbody>
+<?php foreach ($open as $l): ?><tr><td><?= e($drName($l['drv'])) ?> <span class="mu en"><?= e($dr[$l['drv']]['code'] ?? '') ?></span></td><td><span class="en"><?= e($eq[$l['eq']]['code'] ?? '') ?></span> <?= e($eq[$l['eq']]['name'] ?? '') ?></td><td class="num"><?= e($l['start']) ?></td><td><?= e(TS_SHIFTS[$l['shift'] ?? ''] ?? '') ?></td>
+<?php if ($cEd): ?><td class="acts"><details style="display:inline-block"><summary class="btn gh sm">نقل السائق</summary><form method="post" class="form w4" style="margin-top:8px;min-width:300px"><?= $hid('lk_move') ?><input type="hidden" name="drv" value="<?= e($l['drv']) ?>">
+<label>إلى المعدة<select name="eq" required><?= $eqOpts() ?></select></label><label>تاريخ وساعة النقل<input type="datetime-local" name="at" value="<?= $now ?>" required></label><label>الوردية<select name="shift"><?= $shOpts($l['shift'] ?? '') ?></select></label>
+<p class="acts" style="margin:0"><button class="btn sm">نقل</button></p></form></details>
+<details style="display:inline-block"><summary class="btn gh sm">إنهاء الربط</summary><form method="post" class="bar" style="margin-top:6px"><?= $hid('lk_end') ?><input type="hidden" name="drv" value="<?= e($l['drv']) ?>"><input type="datetime-local" name="at" value="<?= $now ?>" required aria-label="تاريخ وساعة الإنهاء"><button class="btn sm">تأكيد</button></form></details></td><?php endif; ?></tr>
+<?php endforeach; ?></tbody></table></div><?php } ?>
+<p class="mu" style="margin-bottom:0">النقل يُغلق الربط الأول بتاريخ وساعة ويبدأ ربطاً جديداً، فتتوزع ساعات الشهر على المعدتين دون خلط. معدة بسائقين لا تُقبل إلا بورديتين منفصلتين.</p></section>
+<?php if ($cEd): $free = array_filter($dr, fn($x) => $x['status'] !== 'off' && !ts_open_link($x['id'], $links)); ?>
+<section class="card" id="link"><h2>ربط سائق بمعدة</h2><?php if (!$dr) echo '<p class="empty">أضف السائقين أولاً من صفحة السائقين.</p>'; elseif (!$free) echo '<p class="empty">كل السائقين مرتبطون الآن. استخدم «نقل السائق» من الجدول.</p>'; else { ?>
+<form method="post"><?= $hid('lk_start') ?><div class="form w4"><label>السائق<select name="drv" required><option value="">اختر السائق</option><?php foreach ($free as $x) echo '<option value="' . e($x['id']) . '">' . e($x['code'] . ' · ' . $x['name']) . '</option>'; ?></select></label>
+<label>المعدة<select name="eq" required><?= $eqOpts() ?></select></label><label>من تاريخ وساعة<input type="datetime-local" name="at" value="<?= $now ?>" required></label><label>الوردية<select name="shift"><?= $shOpts() ?></select></label></div>
+<p class="acts" style="margin:12px 0 0"><button>ربط</button></p></form><?php } ?></section>
+<?php endif; ?>
+<?php if ($hist): ?><section class="card"><h2>سجل الربط السابق</h2><div class="tbl"><table><thead><tr><th>السائق</th><th>المعدة</th><th>من</th><th>إلى</th></tr></thead><tbody>
+<?php foreach (array_slice($hist, 0, 60) as $l) echo '<tr><td>' . e($drName($l['drv'])) . '</td><td><span class="en">' . e($eq[$l['eq']]['code'] ?? '') . '</span></td><td class="num">' . e($l['start']) . '</td><td class="num">' . e($l['end']) . '</td></tr>'; ?>
+</tbody></table></div></section><?php endif; ?>
+<?php endif; ?>
+</main>

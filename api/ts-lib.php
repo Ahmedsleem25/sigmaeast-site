@@ -1,0 +1,131 @@
+<?php
+// Timesheet: daily hours per equipment (with or without a driver), driver-to-equipment links with dated transfers,
+// conflict checks (one driver on two machines, or one machine with two drivers at the same time), and monthly totals.
+if (!defined('SIGMA_DATA')) exit;
+
+const TS_SHIFTS = ['' => 'بدون وردية', 'day' => 'وردية نهارية', 'night' => 'وردية ليلية'];
+const TS_ATT = ['breaker' => 'الدقاق', 'bucket' => 'الباكت'];
+
+function ts_all() { return sigma_json('ts.json'); }
+function ts_links() { return sigma_json('links.json'); }
+function ts_time($v) { return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$v) ? (string)$v : ''; }
+function ts_date($v) { return preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) && strtotime($v) ? (string)$v : ''; }
+function ts_dt($v) { $v = str_replace('T', ' ', trim((string)$v)); return preg_match('/^\d{4}-\d{2}-\d{2} ([01]\d|2[0-3]):[0-5]\d$/', $v) && strtotime($v) ? $v : ''; }
+// absolute start/end in minutes; a "to" at or before "from" runs past midnight into the next day
+function ts_span($date, $from, $to) {
+  $s = (int)(strtotime($date . ' ' . $from) / 60); $e = (int)(strtotime($date . ' ' . $to) / 60);
+  if ($e <= $s) $e += 1440;
+  return [$s, $e];
+}
+function ts_hours($from, $to) { [$s, $e] = ts_span('2000-01-01', $from, $to); return round(($e - $s) / 60, 2); }
+function ts_fmt($h) { $h = round((float)$h, 2); return rtrim(rtrim(number_format($h, 2, '.', ''), '0'), '.'); }
+
+// the driver linked to a machine at a moment (shift picks between two linked drivers on separate shifts)
+function ts_link_driver($eqId, $date, $from, $shift = '', $links = null) {
+  $at = $date . ' ' . $from; $hit = [];
+  foreach ($links ?? ts_links() as $l) if ($l['eq'] === $eqId && $l['start'] <= $at && ($l['end'] === '' || $l['end'] > $at)) $hit[] = $l;
+  if (count($hit) === 1) return $hit[0]['drv'];
+  foreach ($hit as $l) if ($shift !== '' && ($l['shift'] ?? '') === $shift) return $l['drv'];
+  return '';
+}
+function ts_link_eq($drvId, $date, $from, $links = null) {
+  $at = $date . ' ' . $from;
+  foreach ($links ?? ts_links() as $l) if ($l['drv'] === $drvId && $l['start'] <= $at && ($l['end'] === '' || $l['end'] > $at)) return $l['eq'];
+  return '';
+}
+function ts_open_link($drvId, $links = null) { foreach ($links ?? ts_links() as $l) if ($l['drv'] === $drvId && $l['end'] === '') return $l; return null; }
+
+// a link may not overlap another link of the same driver, nor of the same machine unless both are on separate named shifts
+function ts_link_clash($drv, $eq, $start, $end, $shift, $links, $skip = '') {
+  foreach ($links as $l) {
+    if ($l['id'] === $skip) continue;
+    $over = $start < ($l['end'] === '' ? '9999' : $l['end']) && ($end === '' ? '9999' : $end) > $l['start'];
+    if (!$over) continue;
+    if ($l['drv'] === $drv) return 'السائق مرتبط بمعدة أخرى في هذه الفترة. استخدم «نقل السائق» أو أنهِ ربطه أولاً.';
+    if ($l['eq'] === $eq && !($shift !== '' && ($l['shift'] ?? '') !== '' && $shift !== $l['shift'])) return 'المعدة مرتبطة بسائق آخر في هذه الفترة. سجّل كل سائق بوردية منفصلة (نهارية/ليلية) أو أنهِ الربط الآخر.';
+  }
+  return '';
+}
+
+// conflicts for one timesheet line against the rest
+function ts_conflict($r, $all, $skip = '') {
+  [$s, $e] = ts_span($r['date'], $r['from'], $r['to']);
+  foreach ($all as $x) {
+    if ($x['id'] === $skip || $x['id'] === $r['id']) continue;
+    if (abs(strtotime($x['date']) - strtotime($r['date'])) > 86400 * 2) continue;
+    [$xs, $xe] = ts_span($x['date'], $x['from'], $x['to']);
+    if (!($s < $xe && $e > $xs)) continue;
+    if ($x['eq'] === $r['eq']) return ['eq', $x];
+    if ($r['drv'] !== '' && $x['drv'] === $r['drv']) return ['drv', $x];
+  }
+  return null;
+}
+function ts_conflict_msg($c, $eq, $dr) {
+  [$k, $x] = $c; $t = $x['date'] . ' ' . $x['from'] . '–' . $x['to'];
+  if ($k === 'eq') return 'المعدة ' . ($eq[$x['eq']]['code'] ?? '') . ' مسجلة في نفس الوقت (' . $t . ')' . ($x['drv'] ? ' مع ' . ($dr[$x['drv']]['name'] ?? '') : '') . '. لسائقين على نفس المعدة سجّل ورديات منفصلة بأوقات لا تتداخل.';
+  return 'السائق ' . ($dr[$x['drv']]['name'] ?? '') . ' مسجل على المعدة ' . ($eq[$x['eq']]['code'] ?? '') . ' في نفس الوقت (' . $t . ').';
+}
+// a machine in a maintenance booking that day cannot log operating hours
+function ts_in_maint($eqId, $date, $eq) {
+  foreach (fl_bookings() as $b) if (($b['state'] ?? '') !== 'cancelled' && ($b['kind'] ?? '') === 'maint' && $b['from'] <= $date && $b['to'] >= $date && in_array($eqId, fl_targets_eq($b['target'], $eq), true)) return $b;
+  return null;
+}
+// the rental (booking → quote → contract) a machine is on that day: fills the site and contract automatically
+function ts_rental($eqId, $date, $eq) {
+  foreach (fl_bookings() as $b) if (($b['state'] ?? '') !== 'cancelled' && ($b['kind'] ?? '') === 'rent' && $b['from'] <= $date && $b['to'] >= $date && in_array($eqId, fl_targets_eq($b['target'], $eq), true)) {
+    $c = !empty($b['qid']) && function_exists('sd_contract_of') ? sd_contract_of($b['qid']) : null;
+    return ['site' => $b['site'] ?? '', 'client' => $b['client'] ?? '', 'qid' => $b['qid'] ?? '', 'ref' => $b['ref'] ?? '', 'ctr' => $c && $c['state'] !== 'void' ? $c['id'] : '', 'ctr_no' => $c && $c['state'] !== 'void' ? $c['no'] : ''];
+  }
+  return null;
+}
+
+// build and validate one line; returns [record, error]
+function ts_build($in, $all, $eq, $dr, $links, $skip = '') {
+  $date = ts_date($in['date'] ?? ''); $from = ts_time($in['from'] ?? ''); $to = ts_time($in['to'] ?? '');
+  $eid = preg_replace('/[^a-f0-9]/', '', (string)($in['eq'] ?? '')); $shift = array_key_exists($in['shift'] ?? '', TS_SHIFTS) ? (string)$in['shift'] : '';
+  if (!$date) return [null, 'التاريخ غير صحيح.'];
+  if ($date > date('Y-m-d', strtotime('+1 day'))) return [null, 'لا يُسجل دوام لتاريخ قادم.'];
+  if (!isset($eq[$eid])) return [null, 'اختر المعدة بكودها.'];
+  if (!$from || !$to || $from === $to) return [null, 'اكتب وقت البداية والنهاية (من – إلى).'];
+  $dsel = (string)($in['drv'] ?? 'auto'); $src = 'manual';
+  if ($dsel === 'none') { $did = ''; $src = 'none'; }
+  elseif ($dsel === 'auto' || $dsel === '') { $did = ts_link_driver($eid, $date, $from, $shift, $links); $src = $did ? 'link' : 'none'; }
+  else { $did = preg_replace('/[^a-f0-9]/', '', $dsel); if (!isset($dr[$did])) return [null, 'السائق غير موجود.']; }
+  $hrs = ts_hours($from, $to);
+  $rent = ts_rental($eid, $date, $eq);
+  $site = sigma_clean($in['site'] ?? '', 120) ?: ($rent['site'] ?? ($eq[$eid]['site'] ?? ''));
+  $att = []; if (($eq[$eid]['kind'] ?? '') === 'excavator') foreach (TS_ATT as $k => $l) { $v = (float)str_replace(',', '.', (string)($in['att_' . $k] ?? '')); if ($v > 0) $att[$k] = min($hrs, round($v, 2)); }
+  if (array_sum($att) > $hrs + 0.001) return [null, 'ساعات الملحق أكثر من ساعات اليوم.'];
+  $r = ['id' => $skip ?: fl_id(), 'date' => $date, 'eq' => $eid, 'drv' => $did, 'src' => $src, 'from' => $from, 'to' => $to, 'hrs' => $hrs, 'shift' => $shift,
+    'site' => $site, 'ctr' => $rent['ctr'] ?? '', 'qid' => $rent['qid'] ?? '', 'att' => $att, 'note' => sigma_clean($in['note'] ?? '', 200)];
+  if (ts_in_maint($eid, $date, $eq)) return [null, 'المعدة ' . $eq[$eid]['code'] . ' في صيانة بهذا التاريخ حسب التقويم.'];
+  if ($c = ts_conflict($r, $all, $skip)) return [null, ts_conflict_msg($c, $eq, $dr)];
+  return [$r, ''];
+}
+
+// monthly totals: per machine and per driver (split by machine), with working days
+function ts_month($month, $all = null) {
+  $E = []; $D = [];
+  foreach ($all ?? ts_all() as $r) {
+    if (substr($r['date'], 0, 7) !== $month) continue;
+    $e = &$E[$r['eq']]; $e = $e ?? ['hrs' => 0, 'days' => [], 'att' => [], 'nodrv' => 0, 'sites' => [], 'ctr' => [], 'n' => 0, 'ok' => 0];
+    $e['hrs'] += $r['hrs']; $e['days'][$r['date']] = 1; $e['n']++; if (!empty($r['approved'])) $e['ok']++;
+    foreach ($r['att'] ?? [] as $k => $v) $e['att'][$k] = ($e['att'][$k] ?? 0) + $v;
+    if ($r['drv'] === '') $e['nodrv'] += $r['hrs'];
+    if ($r['site'] !== '') $e['sites'][$r['site']] = 1; if ($r['ctr'] !== '') $e['ctr'][$r['ctr']] = 1;
+    unset($e);
+    if ($r['drv'] !== '') {
+      $d = &$D[$r['drv']]; $d = $d ?? ['hrs' => 0, 'days' => [], 'by' => []];
+      $d['hrs'] += $r['hrs']; $d['days'][$r['date']] = 1;
+      $d['by'][$r['eq']] = $d['by'][$r['eq']] ?? ['hrs' => 0, 'days' => []]; $d['by'][$r['eq']]['hrs'] += $r['hrs']; $d['by'][$r['eq']]['days'][$r['date']] = 1;
+      unset($d);
+    }
+  }
+  return [$E, $D];
+}
+// a driver account sees only the driver record with the same mobile number
+function ts_my_driver() {
+  $me = sg_me(); if (($me['role'] ?? '') !== 'driver') return null;
+  foreach (fl_drivers() as $d) if ($d['phone'] !== '' && $d['phone'] === ($me['phone'] ?? '')) return $d['id'];
+  return '';
+}
