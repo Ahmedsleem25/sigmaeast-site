@@ -155,7 +155,7 @@
       else if (box.dataset.crKind !== 'pdf') say('الصورة لا تُقرأ نصوصها هنا، فقط رمز QR. اكتب الحقول من الوثيقة، أو اطلب نسخة PDF.', !r.qr);
       else say(n ? 'استُخرجت ' + n + ' حقول من الوثيقة وظللناها باللون الفاتح. راجعها مع الوثيقة قبل الاعتماد.' : 'لم نتعرف على حقول في نص الوثيقة. اكتبها من الوثيقة.', !n);
       if (qb) {
-        qb.textContent = '';
+        qb.textContent = ''; qb.hidden = false;
         if (!r.qr) { qb.className = 'note e'; qb.textContent = 'لم نجد رمز QR مقروءاً في الوثيقة.'; }
         else {
           qb.className = 'note' + (r.qr.gov ? '' : ' e');

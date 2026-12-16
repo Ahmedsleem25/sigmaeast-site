@@ -415,6 +415,7 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .lr li+li{border-top:1px solid var(--ln-s)}.lr .x{flex:1;min-width:0;display:flex;flex-direction:column}.lr .x b{font-size:14px}.lr .x span{font-size:12.5px;color:var(--mu);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lr .w{font-size:12.5px;color:var(--mu);white-space:nowrap;min-width:92px;text-align:left}
 @media(max-width:1100px){.bento{grid-template-columns:repeat(6,minmax(0,1fr))}.tile,.t-w,.t-w2{grid-column:span 3}.t-hero{grid-column:span 6;grid-row:auto}.t-hero>b{font-size:44px}.t-chart,.t-side,.t-al,.t-last{grid-column:span 6}}
 @media(max-width:600px){.bento{grid-template-columns:1fr}.tile,.t-w,.t-w2,.t-hero,.t-chart,.t-side,.t-al,.t-last{grid-column:auto}.lr .w{display:none}}
+.crx-f{background:#fff8dc!important;border-color:#c9a227!important}
 .g{display:grid;gap:20px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln-s);font-size:14px}.row:first-of-type{padding-top:0}.row:last-child{border-bottom:0;padding-bottom:0}
 .row b.num{font-weight:600}
@@ -560,6 +561,7 @@ if (!$auth): ?>
  foreach ($expiring as $x) if ($x['exp'] < $today) $todo[] = ['dg', 'مستند منتهي', $x['co'], $x['title'], 'انتهى ' . strip_tags(ard($x['exp'])), 'dg', '?p=co&c=' . $x['c'], 'تجديد المستند'];
  foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount']) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];
  if (can('req')) foreach (sd_states() as $sqid => $sst) foreach ($sst['changes'] ?? [] as $chg) if ($chg['state'] === 'open') $todo[] = ['wr', 'طلب تعديل من العميل', $chg['name'], mb_substr($chg['text'], 0, 80), strip_tags(ard(substr($chg['at'], 0, 10))), '', '?q=' . $sqid . '#flow', 'مراجعة الطلب'];
+ if (can('co', 'edit')) { require_once __DIR__ . '/../api/cr-lib.php'; $crReqs = array_column($reqs, null, 'id'); foreach (cr_pending() as $crq => $crd) if (isset($crReqs[$crq])) $todo[] = ['wr', 'سجل تجاري بانتظار المراجعة', ($crReqs[$crq]['name'] ?? '') ?: 'عميل بدون اسم', ($crd['by'] === 'client' ? 'رفعه العميل' : 'رفعه ' . $crd['by']) . ' · ' . ($crReqs[$crq]['no'] ?? ''), strip_tags(ard(substr($crd['at'], 0, 10))), '', '?q=' . $crq . '#cr', 'مراجعة واعتماد']; }
  if (can('ctr')) foreach (sd_contracts() as $sc) if ($sc['state'] === 'uploaded') $todo[] = ['pr', 'عقد موقع بانتظار الاعتماد', $sc['req']['name'] ?? '', $sc['no'], '', '', '?p=ctr&c=' . $sc['id'], 'مراجعة العقد'];
  if (can('inv')) foreach (inv_all() as $iv) { if (inv_is_late($iv)) $todo[] = ['dg', 'فاتورة شهرية متأخرة', $iv['client'], $iv['no'] . ' · المتبقي ' . number_format($iv['T']['total'] - inv_paid_sum($iv)) . ' ريال', 'متأخرة ' . inv_late_days($iv) . ' يوم', 'dg', '?p=inv&i=' . $iv['id'], 'متابعة السداد'];
   elseif ($iv['state'] === 'draft' && $today >= inv_last_day($iv['month'])) $todo[] = ['wr', 'مسودة فاتورة جاهزة للإصدار', $iv['client'], $iv['cno'] . ' · شهر ' . $iv['month'], 'تستحق ' . strip_tags(ard($iv['due'])), '', '?p=inv&i=' . $iv['id'], 'مراجعة وإصدار']; }
@@ -697,6 +699,7 @@ if (!$auth): ?>
  <div><dt>المدة والتشغيل</dt><dd><?= e($R['period']) ?> · <?= e($R['operator']) ?><?= !empty($R['hours']) ? '<small>' . (int)$R['hours'] . ' ساعة تشغيل يومياً</small>' : '' ?><?= !empty($R['shifts']) ? '<small>' . ((int)$R['shifts'] === 2 ? 'ورديتان' : 'وردية واحدة') . '</small>' : '' ?><?php foreach (($R['cost'] ?? []) as $k => $w) if ($w !== 'na') echo '<small>' . e(SIGMA_COST[$k] ?? $k) . ': ' . ($w === 'sigma' ? 'على سجما' : 'على المستأجر') . '</small>'; ?></dd></div>
 </dl><?= !empty($R['note']) ? '<p class="note" style="margin-top:14px"><b>ملاحظات العميل:</b> ' . e($R['note']) . '</p>' : '' ?></section>
 <?php if (is_file(__DIR__ . '/mod/reqcrm.part.php')) require __DIR__ . '/mod/reqcrm.part.php'; ?>
+<?php if (is_file(__DIR__ . '/mod/cr.part.php')) require __DIR__ . '/mod/cr.part.php'; ?>
 <form class="card q" method="post" id="qform"><h2>بنود عرض السعر <span class="mu">الأسعار قبل الضريبة. البند الذي على المستأجر يظهر بدون سعر</span></h2>
 <input type="hidden" name="act" value="quote_save"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="id" value="<?= e($qid) ?>">
 <div class="tbl" style="box-shadow:none"><table id="qt"><tr><th>البند</th><th>التفاصيل</th><th>العدد</th><th>المدة/الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>على</th><th>الإجمالي</th><th></th></tr>

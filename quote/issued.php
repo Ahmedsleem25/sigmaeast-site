@@ -5,8 +5,10 @@ $ver = sd_latest($id); $st = sd_state($id); $no = $ver['req']['no']; $l = $ver['
 $tok = sd_tok('q:' . $id . ':' . $ver['v']); $note = ''; $bad = false;
 $qs = sd_quote_status($id)[0];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+  if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) $_POST['a'] = 'big'; // the upload was larger than the server accepts
   $a = $_POST['a'] ?? ''; $name = sigma_clean($_POST['name'] ?? '', 80);
-  if (!hash_equals($tok, (string)($_POST['t'] ?? '')) || !sd_same_origin() || (int)($_POST['v'] ?? 0) !== $ver['v']) { $note = $en ? 'This page is out of date. Reload it and try again.' : 'الصفحة قديمة. حدّثها وحاول مرة أخرى.'; $bad = true; }
+  if ($a === 'big') { $note = $en ? 'The file is too large. Upload a file up to 8 MB.' : 'الملف أكبر من المسموح (8 ميجابايت).'; $bad = true; }
+  elseif (!hash_equals($tok, (string)($_POST['t'] ?? '')) || !sd_same_origin() || (int)($_POST['v'] ?? 0) !== $ver['v']) { $note = $en ? 'This page is out of date. Reload it and try again.' : 'الصفحة قديمة. حدّثها وحاول مرة أخرى.'; $bad = true; }
   elseif (!sd_rate('qact', 20)) { $note = $en ? 'Too many attempts. Try again later.' : 'محاولات كثيرة. حاول لاحقاً.'; $bad = true; }
   elseif ($a === 'accept') {
     if ($qs === 'accepted') { $note = $en ? 'This quotation is already approved.' : 'هذا العرض معتمد بالفعل.'; }
@@ -19,6 +21,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       sigma_status_set($id, 'وافق العميل', $ver['T']['total'], 'موافقة العميل', 'نسخة ' . $ver['v'] . ' · ' . $name);
       sigma_append('audit.jsonl', ['at' => date('c'), 'uid' => 'client', 'who' => 'العميل: ' . $name, 'act' => 'موافقة العميل على عرض السعر', 'target' => $no, 'detail' => 'نسخة ' . $ver['v'] . ' · الإجمالي ' . qs_money($ver['T']['total']), 'ip' => $st['accepted']['ip']]);
       $note = $en ? 'Thank you. Your approval is recorded. Sigma will confirm the booking and send the contract.' : 'شكراً لك. سُجلت موافقتك، وسجما ستؤكد الحجز وترسل لك العقد.';
+    }
+  } elseif ($a === 'cr') {
+    require_once __DIR__ . '/../api/cr-lib.php'; $cd = cr_get($id);
+    if (($cd['state'] ?? '') === 'approved') { $note = $en ? 'Your commercial register is already approved.' : 'سجلك التجاري معتمد بالفعل.'; }
+    elseif (!sd_rate('qcr-' . $id, 5, 86400)) { $note = $en ? 'You have uploaded several files today. We will review them.' : 'رفعت عدة ملفات اليوم، وسنراجعها.'; $bad = true; }
+    else {
+      $r = cr_save_upload($id, $_FILES['file'] ?? null, 'client');
+      if (!is_array($r)) { $note = $en ? 'The file was not uploaded. Upload a PDF or an image (JPG or PNG) up to 8 MB.' : $r; $bad = true; }
+      else {
+        sigma_append('audit.jsonl', ['at' => date('c'), 'uid' => 'client', 'who' => 'العميل', 'act' => 'رفع العميل السجل التجاري', 'target' => $no, 'detail' => $r['file']['o'], 'ip' => '']);
+        $note = $en ? 'Thank you. We received your commercial register and will take your company details from it, so there is no need to type them.' : 'شكراً لك. استلمنا السجل التجاري، وسنأخذ بيانات شركتك منه، فلا تحتاج لكتابتها.';
+      }
     }
   } elseif ($a === 'change') {
     $txt = sigma_clean($_POST['text'] ?? '', 1500);
@@ -58,5 +72,14 @@ $QS_EN = ['accepted' => 'Approved by the client', 'change' => 'Change request un
 <label><?= $en ? 'Your name' : 'اسمك' ?><input name="name" required maxlength="80"></label>
 <label><?= $en ? 'The change you need' : 'التعديل المطلوب' ?><textarea name="text" rows="4" required maxlength="1500"></textarea></label>
 <button><?= $en ? 'Send the request' : 'إرسال الطلب' ?></button></form><?php endif; ?>
+<?php require_once __DIR__ . '/../api/cr-lib.php'; $cd = cr_get($id); $cs = $cd['state'] ?? ''; ?>
+<section class="box noprint" id="cr"><h3><?= $en ? 'Commercial register' : 'السجل التجاري' ?></h3>
+<?php if ($cs === 'approved'): ?><p style="margin:0"><?= $en ? 'Received and approved. Thank you.' : 'استلمناه واعتُمد. شكراً لك.' ?></p>
+<?php elseif ($cs === 'pending'): ?><p style="margin:0"><?= $en ? 'Received and under review. There is no need to type your company details.' : 'استلمناه وهو قيد المراجعة، ولا تحتاج لكتابة بيانات شركتك.' ?></p>
+<?php else: if ($cs === 'rejected') echo '<p class="note e" style="margin:0">' . ($en ? 'We could not use the file you sent: ' : 'لم نتمكن من اعتماد الملف المرسل: ') . e($cd['review']['why'] ?? '') . '</p>'; ?>
+<form method="post" enctype="multipart/form-data" style="display:grid;gap:10px"><p style="margin:0;color:var(--tx);font-size:13px"><?= $en ? 'Upload your commercial register (the PDF from the Ministry of Commerce is best). We read your company name, unified number, activity and address from it, so you do not need to type them.' : 'ارفع السجل التجاري (نسخة PDF من وزارة التجارة أفضل). نقرأ منه اسم الشركة والرقم الموحد والنشاط والعنوان، فلا تحتاج لكتابتها.' ?></p>
+<input type="hidden" name="a" value="cr"><input type="hidden" name="t" value="<?= $tok ?>"><input type="hidden" name="v" value="<?= $ver['v'] ?>">
+<label><?= $en ? 'File (PDF or image, up to 8 MB)' : 'الملف (PDF أو صورة، حتى 8 ميجابايت)' ?><input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
+<button><?= $en ? 'Upload' : 'رفع السجل' ?></button></form><?php endif; ?></section>
 <?= sd_qr_js() ?>
 </body></html>
