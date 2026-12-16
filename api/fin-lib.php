@@ -19,11 +19,17 @@ function fin_board($reqs, $pay, $today) {
     $r = $rq[$rid] ?? []; $k = 'p:' . (($r['phone'] ?? '') ?: (($r['name'] ?? '') ?: $rid));
     $row($k, (($r['name'] ?? '') ?: 'عميل بدون اسم') . ' (بدون سجل عميل)', '?q=' . $rid); return $k;
   };
-  $addLate = function ($k, $amt, $since, $what, $link) use (&$rows, &$late, $today) {
+  $addLate = function ($k, $amt, $since, $what, $link, $src = 'new') use (&$rows, &$late, $today) {
     if ($amt <= 0.009) return;
     $rows[$k]['late'] += $amt; $rows[$k]['lateN']++;
     if ($rows[$k]['since'] === '' || $since < $rows[$k]['since']) $rows[$k]['since'] = $since;
-    $late[] = ['key' => $k, 'what' => $what, 'amount' => round($amt, 2), 'since' => $since, 'days' => (int)round((strtotime($today) - strtotime($since)) / 86400), 'link' => $link];
+    $late[] = ['key' => $k, 'what' => $what, 'amount' => round($amt, 2), 'since' => $since, 'days' => (int)round((strtotime($today) - strtotime($since)) / 86400), 'link' => $link, 'src' => $src];
+  };
+  // payments not due yet, with their date, so the home screen can show what is coming (Ahmed, 16 Dec 2026)
+  $next = [];
+  $addNext = function ($k, $amt, $on, $what, $link, $src = 'new') use (&$next, $today) {
+    if ($amt <= 0.009 || $on === '' || $on < $today) return;
+    $next[] = ['key' => $k, 'what' => $what, 'amount' => round($amt, 2), 'on' => $on, 'days' => (int)round((strtotime($on) - strtotime($today)) / 86400), 'link' => $link, 'src' => $src];
   };
   // new work, per request: value is the contract total, or the approved quote's instalments when there is no contract yet
   $byRid = [];
@@ -40,7 +46,9 @@ function fin_board($reqs, $pay, $today) {
     $paid = $b['ipaid'] + $ipaid; $open = $b['iopen'] + $iopen;
     $rows[$k]['n'] += ($b['ctr'] || $b['inst'] > 0) ? 1 : 0; $rows[$k]['nv'] += $value; $rows[$k]['np'] += $paid; $rows[$k]['nrem'] += max($value - $paid, $open, 0);
     foreach ($b['rows'] as $p) if ($p['st'] === 'late') $addLate($k, $p['amount'], $p['due'], 'دفعة «' . $p['label'] . '» · طلب ' . $no, '?p=pay&f=late');
+      elseif (in_array($p['st'], ['soon', 'later'], true)) $addNext($k, $p['amount'], $p['due'], 'دفعة «' . $p['label'] . '» · طلب ' . $no, '?p=pay&f=open');
     foreach ($b['inv'] as $i) if (inv_is_late($i, $today)) $addLate($k, $i['T']['total'] - inv_paid_sum($i), $i['due'], 'فاتورة ' . ($i['no'] ?: 'بدون رقم') . ' · ' . inv_plabel($i['month']), '?p=inv&i=' . $i['id']);
+      elseif (in_array($i['state'] ?? '', ['issued', 'part'], true)) $addNext($k, $i['T']['total'] - inv_paid_sum($i), (string)($i['due'] ?? ''), 'فاتورة ' . ($i['no'] ?: 'بدون رقم') . ' · ' . inv_plabel($i['month']), '?p=inv&i=' . $i['id']);
   }
   // old work from Qoyod: an invoice is due one month after its date, its quality-of-work retention one year after it (Ahmed, 16 Dec 2026)
   $qy = function_exists('qy_all') ? qy_all() : ['inv' => [], 'cus' => []]; $qyC = function_exists('qy_cids') ? qy_cids($qy) : [];
@@ -48,8 +56,10 @@ function fin_board($reqs, $pay, $today) {
     if (!empty($i['draft'])) continue; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue;
     $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid);
     $rows[$k]['qn']++; $rows[$k]['lv'] += $i['total']; $rows[$k]['lp'] += $i['paid']; $rows[$k]['lrem'] += $i['due'] + $i['ret']; $rows[$k]['ret'] += $i['ret'];
-    if ($i['due'] > 0.009 && $i['due_on'] < $today) $addLate($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . ($i['desc'] !== '' ? ' · ' . mb_substr($i['desc'], 0, 40) : ''), '?p=lg&c=' . $cid . '#qy');
-    if ($i['ret'] > 0.009 && $i['ret_on'] < $today) $addLate($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'], '?p=lg&c=' . $cid . '#qy');
+    if ($i['due'] > 0.009 && $i['due_on'] < $today) $addLate($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . ($i['desc'] !== '' ? ' · ' . mb_substr($i['desc'], 0, 40) : ''), '?p=lg&c=' . $cid . '#qy', 'old');
+    if ($i['ret'] > 0.009 && $i['ret_on'] < $today) $addLate($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'], '?p=lg&c=' . $cid . '#qy', 'old');
+    $addNext($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'], '?p=lg&c=' . $cid . '#qy', 'old');
+    $addNext($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'], '?p=lg&c=' . $cid . '#qy', 'old');
   }
   // typed-in old work: no due dates were recorded, so what is left on a contract whose period has ended counts as late from its end date.
   // A client whose old work came from Qoyod takes its money from the Qoyod invoices only, so nothing is counted twice.
@@ -57,7 +67,7 @@ function fin_board($reqs, $pay, $today) {
     if (!isset($cls[$c['cid']]) || isset($qyC[$c['cid']])) continue; $k = 'c:' . $c['cid']; $row($k, $cls[$c['cid']]['name'], '?p=cl&c=' . $c['cid']);
     $left = max(0, $c['total'] - lg_paid($lg, $c['id']));
     $rows[$k]['ln']++; $rows[$k]['lv'] += $c['total']; $rows[$k]['lrem'] += $left;
-    if (($c['to'] ?? '') !== '' && $c['to'] < $today) $addLate($k, $left, $c['to'], 'عقد قديم ' . ($c['no'] !== '' ? $c['no'] : mb_substr($c['eq'], 0, 30)) . ' · انتهت مدته', '?p=lg&c=' . $c['cid']);
+    if (($c['to'] ?? '') !== '' && $c['to'] < $today) $addLate($k, $left, $c['to'], 'عقد قديم ' . ($c['no'] !== '' ? $c['no'] : mb_substr($c['eq'], 0, 30)) . ' · انتهت مدته', '?p=lg&c=' . $c['cid'], 'old');
   }
   foreach ($lg['pay'] as $p) if (isset($cls[$p['cid']]) && !isset($qyC[$p['cid']])) { $k = 'c:' . $p['cid']; $row($k, $cls[$p['cid']]['name'], '?p=cl&c=' . $p['cid']); $rows[$k]['lp'] += $p['amount']; }
   foreach ($rows as $k => &$r) { $cc = str_starts_with($k, 'c:') ? ($cls[substr($k, 2)] ?? []) : []; $r['cr'] = (string)($cc['cr'] ?? ''); $r['vat'] = (string)($cc['vat'] ?? ''); } unset($r);
@@ -70,5 +80,7 @@ function fin_board($reqs, $pay, $today) {
   $rows = array_filter($rows, fn($r) => $r['value'] > 0 || $r['paid'] > 0);
   uasort($rows, fn($a, $b) => [$b['days'], $b['rem'], $a['name']] <=> [$a['days'], $a['rem'], $b['name']]);
   usort($late, fn($a, $b) => $b['days'] <=> $a['days']);
-  return ['rows' => $rows, 'late' => $late, 'T' => $T];
+  usort($next, fn($a, $b) => [$a['on'], -$a['amount']] <=> [$b['on'], -$b['amount']]);
+  $T['n30'] = 0.0; foreach ($next as $x) if ($x['days'] <= 30) $T['n30'] += $x['amount'];
+  return ['rows' => $rows, 'late' => $late, 'next' => $next, 'T' => $T];
 }
