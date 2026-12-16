@@ -70,8 +70,10 @@ function qs_prefill($r, $rates) {
   $withOp = ($r['op'] ?? '') === 'with' || ($r['operator'] ?? '') === 'مع مشغّل';
   $cost = $r['cost'] ?? []; $place = qs_place($r['city'] ?? ''); $it = []; $machines = 0; $opers = 0; $maxDays = 0; $multi = count(qs_rows($r)) > 1;
   foreach (qs_rows($r) as $ri => $row) {
-    $u = isset(SIGMA_UNITS[$row['du'] ?? '']) ? $row['du'] : 'month'; $pu = $u === 'project' ? 'month' : $u; $ul = SIGMA_UNITS[$pu];
-    $n = max(0.01, (float)($row['dn'] ?? 1)); $q = max(1, (int)($row['qty'] ?? 1)); $maxDays = max($maxDays, $n * SIGMA_UNIT_DAYS[$u]);
+    $u = isset(SIGMA_UNITS[$row['du'] ?? '']) ? $row['du'] : 'month'; $n = max(0.01, (float)($row['dn'] ?? 1));
+    if (!empty($row['crew']) && $u !== 'day') { $n = $n * SIGMA_UNIT_DAYS[$u]; $u = 'day'; } // asphalt crew: daily rental only (older requests may say week or month)
+    $pu = $u === 'project' ? 'month' : $u; $ul = SIGMA_UNITS[$pu];
+    $q = max(1, (int)($row['qty'] ?? 1)); $maxDays = max($maxDays, $n * SIGMA_UNIT_DAYS[$u]);
     $det = []; if (!$ri && $place !== '') $det[] = 'موقع التأجير: ' . $place; if ($u === 'project') $det[] = 'المدة حسب مدة المشروع، والتقدير الأولي ' . qs_num($n) . ' شهر';
     $models = !empty($row['crew']) ? SIGMA_CREW : [$row['model'] ?? ''];
     foreach ($models as $mi => $m) {
@@ -94,7 +96,27 @@ function qs_prefill($r, $rates) {
   $add('transport', $machines, 2, 'رحلة', 0);
   if ($withOp) { $add('housing', $opers, $maxDays, 'يوم', $ex['housing']); $add('food', $opers, $maxDays, 'يوم', $ex['food']); }
   $add('diesel', $machines, $maxDays, 'يوم', 0);
-  return ['items' => $it, 'vat' => $rates['vat'], 'discount' => 0, 'pay' => $rates['pay'], 'inst' => $rates['inst'], 'validity' => $rates['validity'], 'terms' => $rates['terms'], 'date' => date('Y-m-d'), 'by' => ''];
+  $crew = (bool)array_filter(qs_rows($r), fn($x) => !empty($x['crew']));
+  $terms = $crew && mb_strpos((string)$rates['terms'], SIGMA_CREW_RULE) === false ? trim($rates['terms'] . "\n" . SIGMA_CREW_RULE) : $rates['terms'];
+  return ['items' => $it, 'vat' => $rates['vat'], 'discount' => 0, 'pay' => $rates['pay'], 'inst' => $rates['inst'], 'validity' => $rates['validity'], 'terms' => $terms, 'date' => date('Y-m-d'), 'by' => ''];
+}
+// asphalt crew lines of a quote: rent or operator lines that name a crew machine, or say they are part of the crew
+function qs_crew_lines($q) {
+  $names = array_filter(array_map(fn($m) => SIGMA_EQ[$m] ?? '', SIGMA_CREW));
+  return array_filter($q['items'] ?? [], function ($it) use ($names) {
+    if (!in_array($it['k'] ?? '', ['rent', 'op', ''], true)) return false;
+    if (mb_strpos((string)($it['detail'] ?? ''), SIGMA_CREW_LABEL) !== false) return true;
+    foreach ($names as $nm) if (mb_strpos((string)($it['label'] ?? ''), $nm) !== false) return true;
+    return false;
+  });
+}
+// the crew rule on a quote: daily lines only, and instalment dates at most a week apart; returns an Arabic message or ''
+function qs_crew_err($q) {
+  $cl = qs_crew_lines($q); if (!$cl) return '';
+  foreach ($cl as $it) if (trim((string)($it['unit'] ?? '')) !== SIGMA_UNITS['day']) return 'بند «' . $it['label'] . '» وحدته «' . ($it['unit'] ?? '') . '». ' . SIGMA_CREW_RULE . ' غيّر الوحدة إلى «يوم».';
+  $due = array_values(array_filter(array_map(fn($p) => $p['due'] ?? '', $q['inst'] ?? []))); sort($due);
+  for ($i = 1; $i < count($due); $i++) if ((strtotime($due[$i]) - strtotime($due[$i - 1])) / 86400 > SIGMA_CREW_PAY_DAYS) return 'بين موعدي الدفع ' . $due[$i - 1] . ' و' . $due[$i] . ' أكثر من أسبوع. ' . SIGMA_CREW_RULE;
+  return '';
 }
 function qs_money($v) { return number_format((float)$v, 2); }
 function qs_num($v) { return rtrim(rtrim(number_format((float)$v, 2, '.', ''), '0'), '.'); }

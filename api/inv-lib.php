@@ -11,8 +11,16 @@ function inv_all() { $a = sigma_json('invoices.json'); uasort($a, fn($x, $y) => 
 function inv_put($all) { sigma_json_put('invoices.json', $all); }
 function inv_of_contract($cid, $all = null) { return array_filter($all ?? inv_all(), fn($i) => $i['cid'] === $cid && $i['state'] !== 'void'); }
 function inv_month_ok($m) { return preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string)$m) ? (string)$m : ''; }
-function inv_last_day($m) { return date('Y-m-t', strtotime($m . '-01')); }
-// 72 hours after the end of the calendar month
+// an invoice period is a month (YYYY-MM), or a week given by its first day (YYYY-MM-DD) for contracts with an asphalt crew,
+// which is paid at least every week (Ahmed, Dec 16 2026)
+function inv_week_ok($d) { $d = (string)$d; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $d) && strtotime($d) ? $d : ''; }
+function inv_is_week($p) { return strlen((string)$p) === 10; }
+function inv_first_day($p) { return inv_is_week($p) ? $p : $p . '-01'; }
+function inv_last_day($p) { return inv_is_week($p) ? date('Y-m-d', strtotime($p . ' +6 days')) : date('Y-m-t', strtotime($p . '-01')); }
+function inv_plabel($p) { return inv_is_week($p) ? 'أسبوع ' . $p . ' إلى ' . inv_last_day($p) : 'شهر ' . $p; }
+// a contract with an asphalt crew is billed by the week
+function inv_weekly($c) { return (bool)qs_crew_lines($c['q'] ?? []); }
+// 72 hours after the end of the calendar month, or of the week
 function inv_due($m) { return date('Y-m-d', strtotime(inv_last_day($m) . ' +3 days')); }
 function inv_paid_sum($inv) { return round(array_sum(array_column($inv['pays'] ?? [], 'amount')) - array_sum(array_column($inv['refunds'] ?? [], 'amount')), 2); }
 function inv_is_late($inv, $today = null) { return in_array($inv['state'], ['issued', 'part'], true) && ($today ?? date('Y-m-d')) > $inv['due']; }
@@ -31,14 +39,14 @@ function inv_line_model($label) { foreach (SIGMA_EQ as $k => $nm) if ($nm !== ''
 
 // draft lines for a contract and a month
 function inv_build($c, $m, $tsAll = null, $eqAll = null) {
-  $m1 = $m . '-01'; $m2 = inv_last_day($m); $dim = (int)date('t', strtotime($m1));
+  $m1 = inv_first_day($m); $m2 = inv_last_day($m); $wk = inv_is_week($m); $dim = $wk ? 7 : (int)date('t', strtotime($m1));
   [$from, $to, $delivered] = inv_window($c);
   $s = max($m1, $from ?: '9999-12-31'); $e = min($m2, $to ?: $m2);
   $days = $from && $s <= $e ? (int)round((strtotime($e) - strtotime($s)) / 86400) + 1 : 0;
   // timesheet of this contract in the month: machine-days and hours per fleet model
   $eqAll = $eqAll ?? fl_eq(); $md = []; $tsum = [];
   foreach ($tsAll ?? ts_all() as $r) {
-    if (substr($r['date'], 0, 7) !== $m || ($r['qid'] ?? '') !== $c['qid']) continue;
+    if ($r['date'] < $m1 || $r['date'] > $m2 || ($r['qid'] ?? '') !== $c['qid']) continue;
     $model = $eqAll[$r['eq']]['model'] ?? ''; $md[$model][$r['eq'] . '|' . $r['date']] = 1; $md['*'][$r['eq'] . '|' . $r['date']] = 1;
     if (!empty($r['att'])) foreach ($r['att'] as $ak => $v) if ($v > 0) $md['att:' . $ak][$r['eq'] . '|' . $r['date']] = 1;
     $t = &$tsum[$r['eq']]; $t = $t ?? ['code' => $eqAll[$r['eq']]['code'] ?? '', 'days' => [], 'hrs' => 0, 'n' => 0, 'ok' => 0];
@@ -51,7 +59,8 @@ function inv_build($c, $m, $tsAll = null, $eqAll = null) {
     if ((float)$it['price'] <= 0) continue;
     $u = INV_UNIT[$it['unit'] ?? ''] ?? 'once'; $qty = max(1, (float)$it['qty']); $units = 0; $basis = '';
     if ($u === 'once') { $units = $first ? (float)$it['units'] : 0; $basis = $first ? 'بند يُحسب مرة واحدة في أول فاتورة' : 'حُسب في فاتورة سابقة'; }
-    elseif (!$days) { $basis = $delivered ? 'لا أيام إيجار في هذا الشهر' : 'لم يُسجل محضر تسليم بعد'; }
+    elseif (!$days) { $basis = $delivered ? 'لا أيام إيجار في هذه الفترة' : 'لم يُسجل محضر تسليم بعد'; }
+    elseif ($u === 'month' && $wk) { $units = round($days / 30, 4); $basis = "تقديري: $days يوم ÷ 30"; }
     elseif ($u === 'month') { $units = $days >= $dim ? 1 : round($days / $dim, 4); $basis = $days >= $dim ? 'شهر كامل' : "تقديري: $days يوم من $dim"; }
     elseif ($u === 'week') { $units = round($days / 7, 4); $basis = "$days يوم ÷ 7"; }
     else {

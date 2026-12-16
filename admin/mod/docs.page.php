@@ -4,7 +4,7 @@ $eq = fl_eq(); $dr = fl_drivers(); $docs = fl_docs(); $ro = sg_previewing(); $cE
 uasort($eq, fn($a, $b) => strcmp($a['code'], $b['code'])); uasort($dr, fn($a, $b) => strcmp($a['code'], $b['code']));
 [$ot, $oid] = array_pad(explode(':', (string)($_GET['o'] ?? ''), 2), 2, ''); $oid = preg_replace('/[^a-f0-9]/', '', $oid);
 $fst = $_GET['st'] ?? '';
-$owners = []; foreach ($eq as $e) $owners[] = ['eq', $e, FL_DOCS_EQ]; foreach ($dr as $d) $owners[] = ['drv', $d, FL_DOCS_DRV];
+$owners = []; foreach ($eq as $e) $owners[] = ['eq', $e, fl_doc_kinds('eq', $e)]; foreach ($dr as $d) $owners[] = ['drv', $d, FL_DOCS_DRV];
 if ($ot && $oid) $owners = array_filter($owners, fn($o) => $o[0] === $ot && $o[1]['id'] === $oid);
 $al = fl_alerts(); $nExp = count(array_filter($al, fn($a) => $a['st'] === 'expired')); $nSoon = count($al) - $nExp;
 ?>

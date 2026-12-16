@@ -18,7 +18,7 @@ h1{font-size:19px;margin:0}header{display:flex;justify-content:space-between;ali
 <div style="text-align:left"><b class="en"><?= $E($I['no']) ?></b><div class="mu">تاريخ الإصدار <span class="en"><?= $E(substr($I['issued_at'] ?? '', 0, 10)) ?></span></div></div></header>
 <table><tr><th style="width:28%">العميل</th><td><?= $E($I['client']) ?> <span class="en"><?= $E($I['phone']) ?></span></td></tr>
 <tr><th>العقد / عرض السعر</th><td><span class="en"><?= $E($I['cno']) ?></span> · <span class="en"><?= $E($I['qno']) ?></span></td></tr>
-<tr><th>الشهر والفترة</th><td><span class="en"><?= $E($I['month']) ?></span> · <span class="en"><?= $E($I['from'] . ' → ' . $I['to']) ?></span> (<?= (int)$I['days'] ?> يوم)</td></tr>
+<tr><th>الفترة</th><td><span><?= $E(inv_plabel($I['month'])) ?></span> · <span class="en"><?= $E($I['from'] . ' → ' . $I['to']) ?></span> (<?= (int)$I['days'] ?> يوم)</td></tr>
 <tr><th>موعد السداد</th><td class="en" style="text-align:right"><?= $E($I['due']) ?></td></tr></table>
 <table><tr><th>البند</th><th>العدد</th><th>الكمية</th><th>الوحدة</th><th>السعر</th><th>المبلغ</th></tr>
 <?php foreach ($I['lines'] as $l) if ($l['units'] > 0) echo '<tr><td>' . $E($l['label']) . '<div class="mu">' . $E($l['basis']) . '</div></td><td class="n">' . $E(qs_num($l['qty'])) . '</td><td class="n">' . $E(qs_num($l['units'])) . '</td><td>' . $E($l['unit']) . '</td><td class="n">' . qs_money($l['price']) . '</td><td class="n">' . qs_money($l['qty'] * $l['units'] * $l['price']) . '</td></tr>'; ?>

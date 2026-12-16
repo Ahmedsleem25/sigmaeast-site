@@ -74,8 +74,8 @@ if ($act === 'drv_del') {
 }
 if ($act === 'doc_save') {
   $docs = fl_docs(); $owner = ($_POST['owner'] ?? '') === 'drv' ? 'drv' : 'eq'; $oid = preg_replace('/[^a-f0-9]/', '', $_POST['oid'] ?? '');
-  $kinds = $owner === 'drv' ? FL_DOCS_DRV : FL_DOCS_EQ; $kind = array_key_exists($_POST['kind'] ?? '', $kinds) ? $_POST['kind'] : '';
   $list = $owner === 'drv' ? fl_drivers() : fl_eq();
+  $kinds = fl_doc_kinds($owner, $list[$oid] ?? null); $kind = array_key_exists($_POST['kind'] ?? '', $kinds) ? $_POST['kind'] : '';
   $exp = $fl_date($_POST['exp'] ?? '');
   if (!isset($list[$oid]) || !$kind) $msg = 'اختر المعدة أو السائق ونوع الورقة.';
   elseif ($exp === '' && !in_array($kind, ['permits'], true)) $msg = 'اكتب تاريخ الانتهاء أو الموعد القادم، حتى يشتغل التنبيه.';

@@ -8,7 +8,7 @@ $list = array_filter($eq, fn($e) => (!$fk || $e['kind'] === $fk) && (!$fs || $e[
 uasort($list, fn($a, $b) => strcmp($a['code'], $b['code']));
 $ST_P = ['available' => 'ok', 'rented' => 'pr', 'maintenance' => 'wr'];
 $cnt = array_count_values(array_column($eq, 'status'));
-$docBad = function ($id) use ($docs) { $n = 0; foreach (FL_DOCS_EQ as $k => $l) { $s = fl_doc_state(fl_doc_of($docs, 'eq', $id, $k)); if ($s !== 'valid') $n++; } return $n; };
+$docBad = function ($id) use ($docs, $eq) { $n = 0; foreach (fl_doc_kinds('eq', $eq[$id] ?? null) as $k => $l) { $s = fl_doc_state(fl_doc_of($docs, 'eq', $id, $k)); if ($s !== 'valid') $n++; } return $n; };
 $eform = function ($e) use ($hid, $crews, $eq) {
   $isNew = !$e; $e = $e ?: ['name' => '', 'kind' => 'paver', 'brand' => '', 'model' => '', 'year' => '', 'specs' => '', 'chassis' => '', 'plate' => '', 'status' => 'available', 'crew' => '', 'site' => '', 'note' => ''];
   ob_start(); ?>

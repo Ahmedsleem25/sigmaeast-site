@@ -80,9 +80,11 @@ function crm_build_request($in, $source, $vid = '') {
     $asked = '';
     if (in_array($model, SIGMA_KIT_ONLY, true)) { $asked = SIGMA_EQ[$model]; $crew = true; $model = ''; }
     $du = array_key_exists($x['du'] ?? '', SIGMA_UNITS) ? $x['du'] : 'month';
+    $dn = max(1, min(999, (int)($x['dn'] ?? 1)));
+    if ($crew && $du !== 'day') { $dn = max(1, min(999, $dn * SIGMA_UNIT_DAYS[$du])); $du = 'day'; } // asphalt crew: daily rental only
     $att = in_array($model, SIGMA_ATT_MODELS, true) && in_array($x['att'] ?? '', ['breaker', 'bucket', 'both'], true) ? $x['att'] : '';
     $items[] = ['model' => $model, 'eq' => $crew ? SIGMA_CREW_LABEL : (SIGMA_EQ[$model] ?? sigma_clean($x['eq'] ?? '', 120)), 'crew' => $crew ? 1 : 0,
-      'qty' => max(1, min(50, (int)($x['qty'] ?? 1))), 'dn' => max(1, min(999, (int)($x['dn'] ?? 1))), 'du' => $du, 'att' => $att] + ($asked !== '' ? ['asked' => $asked] : []);
+      'qty' => max(1, min(50, (int)($x['qty'] ?? 1))), 'dn' => $dn, 'du' => $du, 'att' => $att] + ($asked !== '' ? ['asked' => $asked] : []);
   }
   if (!$items) return null;
   $f0 = $items[0];

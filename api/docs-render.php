@@ -51,8 +51,10 @@ function sd_docs_html($rows, $dst, $withOp, $T, $l) {
   $targets = $rows ?: [['eq' => '', 'name' => $T['eq_g'], 'crew' => '', 'op' => $withOp]];
   foreach ($targets as $r) {
     $who = trim(($r['eq'] ? $r['eq'] . ' · ' : '') . $r['name'] . ($r['crew'] ? ' (' . $T['crew_of'] . ' ' . $r['crew'] . ')' : ''));
-    foreach (SD_CHK_EQ as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . e($who) . '</td><td>' . $st($k) . '</td></tr>';
-    if ($r['op']) foreach (SD_CHK_OP as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . $T['op_of'] . ' ' . e($r['eq'] ?: $r['name']) . '</td><td>' . $st($k) . '</td></tr>';
+    $veh = in_array($r['kind'] ?? '', FL_VEH_KINDS, true); // a water truck or tanker: vehicle papers, and its driver's
+    foreach ($veh ? SD_CHK_VEH : SD_CHK_EQ as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . e($who) . '</td><td>' . $st($k) . '</td></tr>';
+    if ($veh) foreach (SD_CHK_VDR as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . $T['op_of'] . ' ' . e($r['eq'] ?: $r['name']) . '</td><td>' . $st($k) . '</td></tr>';
+    elseif ($r['op']) foreach (SD_CHK_OP as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . $T['op_of'] . ' ' . e($r['eq'] ?: $r['name']) . '</td><td>' . $st($k) . '</td></tr>';
   }
   return $h . '<tr><td>' . $T['permits_client'] . '</td><td>' . $T['client'] . '</td><td><b>' . $T['on_client'] . '</b></td></tr></table>';
 }

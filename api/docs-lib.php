@@ -14,6 +14,8 @@ const SD_MAIL = 'info@sigmaeast.com';
 const SD_SEAL_DIR = SIGMA_DATA . '/seal';
 const SD_DOC_ST = ['att' => ['مرفقة مع العرض', 'Attached to the quote'], 'del' => ['تُسلّم مع المعدة', 'Handed over with the equipment'], 'req' => ['متاحة عند الطلب', 'Available on request']];
 const SD_CHK_EQ = ['customs' => ['البطاقة الجمركية للمعدة', 'Equipment customs card'], 'tuv' => ['شهادة / رخصة TÜV للمعدة', 'Equipment TÜV certificate'], 'ins' => ['تأمين المعدة', 'Equipment insurance']];
+const SD_CHK_VEH = ['vlic' => ['رخصة السيارة', 'Vehicle licence'], 'reg' => ['استمارة السيارة', 'Vehicle registration'], 'vins' => ['تأمين السيارة', 'Vehicle insurance']];
+const SD_CHK_VDR = ['dlic' => ['رخصة السائق', 'Driver licence'], 'dmed' => ['التأمين الطبي للسائق', 'Driver medical insurance']];
 const SD_CHK_OP = ['lic' => ['رخصة السائق / المشغّل', 'Driver / operator licence'], 'permits' => ['تصاريح السائق', 'Driver permits'], 'tuv_op' => ['شهادة TÜV للمشغّل', 'Operator TÜV certificate']];
 
 function sd_settings() {

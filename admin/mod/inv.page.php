@@ -7,7 +7,7 @@ $one = $IA[$GLOBALS['invOpen'] ?? preg_replace('/[^a-f0-9]/', '', $_GET['i'] ?? 
 $note = 'فاتورة داخلية وكشف حساب من سجما، وليست فاتورة إلكترونية معتمدة من هيئة الزكاة والضريبة والجمارك (فاتورة).';
 ?>
 <?php if ($one): $I = $one; $paid = inv_paid_sum($I); $left = round($I['T']['total'] - $paid, 2); $unok = array_sum(array_column($I['ts'], 'n')) - array_sum(array_column($I['ts'], 'ok')); ?>
-<header class="top"><div class="tt"><a class="crumb" href="?p=inv">→ الفواتير الشهرية</a><h1>فاتورة <?= $I['no'] ? '<span class="num">' . e($I['no']) . '</span>' : 'مسودة' ?> · <?= e($I['month']) ?></h1>
+<header class="top"><div class="tt"><a class="crumb" href="?p=inv">→ الفواتير الشهرية</a><h1>فاتورة <?= $I['no'] ? '<span class="num">' . e($I['no']) . '</span>' : 'مسودة' ?> · <?= e(inv_plabel($I['month'])) ?></h1>
 <p><span class="pill <?= INV_ST[$I['state']][1] ?>"><?= INV_ST[$I['state']][0] ?></span><?= inv_is_late($I) ? ' <span class="pill dg">متأخرة ' . inv_late_days($I) . ' يوم</span>' : '' ?></p></div>
 <?php if ($I['state'] !== 'draft'): ?><a class="btn s" target="_blank" rel="noopener" href="?file=inv&i=<?= e($I['id']) ?>">طباعة / حفظ PDF</a><?php endif; ?></header>
 <main class="body">
@@ -32,7 +32,7 @@ $note = 'فاتورة داخلية وكشف حساب من سجما، وليست 
 <p class="mu" style="font-size:12.5px"><?= e($note) ?></p></section>
 
 <?php if ($I['state'] === 'draft' && $iOk): ?><section class="card"><h2>إصدار الفاتورة</h2>
-<?php if ($today < inv_last_day($I['month'])): ?><p class="mu">تصدر فاتورة <?= e($I['month']) ?> من <?= ard(inv_last_day($I['month'])) ?>. حتى ذلك اليوم تبقى مسودة وتُحدّث من «إنشاء مسودة» مرة أخرى.</p>
+<?php if ($today < inv_last_day($I['month'])): ?><p class="mu">تصدر فاتورة <?= e(inv_plabel($I['month'])) ?> من <?= ard(inv_last_day($I['month'])) ?>. حتى ذلك اليوم تبقى مسودة وتُحدّث من «إنشاء مسودة» مرة أخرى.</p>
 <?php else: ?><form method="post"><?= $hid('inv_issue') ?><input type="hidden" name="i" value="<?= e($I['id']) ?>"><p class="mu" style="margin-top:0">بعد الإصدار يأخذ رقماً ولا تُعدّل بنوده. موعد السداد <?= ard($I['due']) ?>.</p><div class="acts"><button>إصدار الفاتورة</button></div></form><?php endif; ?></section><?php endif; ?>
 
 <?php if ($I['state'] !== 'draft' && $I['state'] !== 'void'): ?><section class="card"><h2>السداد</h2>
@@ -51,18 +51,18 @@ foreach ($I['refunds'] as $p) echo '<tr><td><span class="pill dg">رد</span></t
 </main>
 <?php else: $act_c = array_filter(sd_contracts(), fn($c) => $c['state'] === 'active'); $late = array_filter($IA, fn($i) => inv_is_late($i));
  $lateSum = array_sum(array_map(fn($i) => $i['T']['total'] - inv_paid_sum($i), $late)); ?>
-<header class="top"><div class="tt"><h1>الفواتير الشهرية</h1><p>تُبنى الفاتورة من بنود العقد الساري وأيام التايم شيت ومحاضر التسليم، وتُستحق بعد 72 ساعة من نهاية الشهر.</p></div></header>
+<header class="top"><div class="tt"><h1>الفواتير الشهرية</h1><p>تُبنى الفاتورة من بنود العقد الساري وأيام التايم شيت ومحاضر التسليم، وتُستحق بعد 72 ساعة من نهاية الشهر، أو من نهاية الأسبوع لعقود طقم الأسفلت.</p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . ($okm($msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if ($late): ?><p class="msg e"><?= count($late) ?> فاتورة متأخرة عن موعد السداد، المتبقي عليها <?= qs_money($lateSum) ?> ريال.</p><?php endif; ?>
 <?php if ($iAdd): ?><section class="card"><h2>إنشاء مسودة فاتورة</h2>
 <?php if (!$act_c): ?><p class="mu">لا يوجد عقد ساري. الفاتورة تُنشأ من عقد اعتُمدت نسخته الموقعة.</p>
 <?php else: ?><form method="post" class="form" style="align-items:end"><?= $hid('inv_make') ?><label class="w2">العقد<select name="c" required><?php foreach ($act_c as $c) echo '<option value="' . e($c['id']) . '">' . e($c['no'] . ' · ' . ($c['req']['name'] ?? '')) . '</option>'; ?></select></label>
-<label>الشهر<input type="month" name="m" value="<?= date('Y-m') ?>" max="<?= date('Y-m') ?>" required></label><div class="acts"><button>إنشاء المسودة</button></div></form>
-<p class="mu" style="font-size:13px">بنود الشهر الجزئي تُحسب بنسبة الأيام وتظهر «تقديري» حتى تُعتمد شروط الدفع (قرار من القسم 12).</p><?php endif; ?></section><?php endif; ?>
+<label>الشهر<input type="month" name="m" value="<?= date('Y-m') ?>" max="<?= date('Y-m') ?>"></label><label>أول يوم في الأسبوع (عقود طقم الأسفلت)<input type="date" name="w" max="<?= date('Y-m-d') ?>"></label><div class="acts"><button>إنشاء المسودة</button></div></form>
+<p class="mu" style="font-size:13px">العقد الذي فيه طقم أسفلت يُفوتر أسبوعياً (7 أيام من اليوم الذي تختاره) لأن دفعه كل أسبوع على الأكثر، وباقي العقود شهرياً. بنود الشهر الجزئي تُحسب بنسبة الأيام وتظهر «تقديري» حتى تُعتمد شروط الدفع (قرار من القسم 12).</p><?php endif; ?></section><?php endif; ?>
 <?php if (!$IA): ?><section class="card"><p class="mu">لا توجد فواتير بعد.</p></section>
-<?php else: ?><div class="tbl"><table><tr><th>الفاتورة</th><th>الشهر</th><th>العقد</th><th>العميل</th><th>الإجمالي</th><th>المتبقي</th><th>الاستحقاق</th><th>الحالة</th></tr>
-<?php foreach ($IA as $i) echo '<tr><td><a href="?p=inv&i=' . e($i['id']) . '" class="num">' . e($i['no'] ?: 'مسودة') . '</a></td><td class="en">' . e($i['month']) . '</td><td class="num">' . e($i['cno']) . '</td><td>' . e($i['client']) . '</td><td class="num">' . qs_money($i['T']['total']) . '</td><td class="num">' . ($i['state'] === 'void' ? '—' : qs_money($i['T']['total'] - inv_paid_sum($i))) . '</td><td>' . ard($i['due']) . (inv_is_late($i) ? '<span class="l2" style="color:var(--dg,#b00)">متأخرة ' . inv_late_days($i) . ' يوم</span>' : '') . '</td><td><span class="pill ' . INV_ST[$i['state']][1] . '">' . INV_ST[$i['state']][0] . '</span></td></tr>'; ?></table></div><?php endif; ?>
+<?php else: ?><div class="tbl"><table><tr><th>الفاتورة</th><th>الفترة</th><th>العقد</th><th>العميل</th><th>الإجمالي</th><th>المتبقي</th><th>الاستحقاق</th><th>الحالة</th></tr>
+<?php foreach ($IA as $i) echo '<tr><td><a href="?p=inv&i=' . e($i['id']) . '" class="num">' . e($i['no'] ?: 'مسودة') . '</a></td><td>' . e(inv_plabel($i['month'])) . '</td><td class="num">' . e($i['cno']) . '</td><td>' . e($i['client']) . '</td><td class="num">' . qs_money($i['T']['total']) . '</td><td class="num">' . ($i['state'] === 'void' ? '—' : qs_money($i['T']['total'] - inv_paid_sum($i))) . '</td><td>' . ard($i['due']) . (inv_is_late($i) ? '<span class="l2" style="color:var(--dg,#b00)">متأخرة ' . inv_late_days($i) . ' يوم</span>' : '') . '</td><td><span class="pill ' . INV_ST[$i['state']][1] . '">' . INV_ST[$i['state']][0] . '</span></td></tr>'; ?></table></div><?php endif; ?>
 <p class="mu" style="font-size:12.5px"><?= e($note) ?></p>
 </main>
 <?php endif; ?>

@@ -150,9 +150,12 @@ if ($auth && $okCsrf) {
       $q = ['items' => $items, 'vat' => max(0, (float)($_POST['vat'] ?? 15)), 'discount' => max(0, round((float)($_POST['discount'] ?? 0), 2)),
         'pay' => sigma_clean($_POST['pay'] ?? '', 80), 'inst' => qs_inst($_POST, sigma_json('quotes.json')[$id]['inst'] ?? []), 'validity' => max(1, (int)($_POST['validity'] ?? 7)),
         'terms' => mb_substr(trim(strip_tags((string)($_POST['terms'] ?? ''))), 0, 2000), 'date' => date('Y-m-d'), 'by' => $who];
+      if ($crewErr = qs_crew_err($q)) { $msg = $crewErr; $_GET['q'] = $id; $qUnsaved = $q; } // not saved: the form shows what was typed
+      else {
       $all = sigma_json('quotes.json'); $all[$id] = $q; sigma_json_put('quotes.json', $all);
       $t = qs_totals($q); $cur = sigma_status_of($id); sigma_status_set($id, $cur === 'جديد' ? 'قيد التسعير' : $cur, $t['total'], $who, 'حفظ بنود العرض');
       header('Location: ?q=' . $id . '&saved=1'); exit;
+      }
     }
   }
   if ($act === 'quote_sent') {
@@ -313,6 +316,7 @@ $NAV = [ // key => [label, icon, required permission, group]
   'inv' => ['الفواتير الشهرية', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'inv', 'العمل'],
   'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العمل'],
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العمل'],
+  'lg' => ['الشغل القديم', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
   'docs' => ['الأوراق الرسمية', 'M6 3h9l4 4v14H6zM9 14l2 2 4-4', 'docs', 'التشغيل'],
   'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
@@ -555,7 +559,7 @@ if (!$auth): ?>
  $todo = [];
  $fleetOn = can('eq') || can('docs');
  if ($fleetOn) { $flEq = fl_eq(); $flSt = array_count_values(array_column($flEq, 'status')); $flAl = fl_alerts(); $flEqAll = $flEq; $flDr = fl_drivers();
-  foreach ($flAl as $a) { $own = $a['owner'] === 'drv' ? ($flDr[$a['oid']] ?? null) : ($flEqAll[$a['oid']] ?? null); if (!$own) continue; $kl = ($a['owner'] === 'drv' ? FL_DOCS_DRV : FL_DOCS_EQ)[$a['kind']] ?? '';
+  foreach ($flAl as $a) { $own = $a['owner'] === 'drv' ? ($flDr[$a['oid']] ?? null) : ($flEqAll[$a['oid']] ?? null); if (!$own) continue; $kl = fl_doc_label($a['owner'], $a['kind']);
    $todo[] = [$a['st'] === 'expired' ? 'dg' : 'wr', $a['st'] === 'expired' ? 'وثيقة معدة منتهية' : 'وثيقة تنتهي قريباً', $own['code'] . ' · ' . $own['name'], $kl, ($a['st'] === 'expired' ? 'انتهت ' : 'تنتهي ') . strip_tags(ard($a['exp'])), $a['st'] === 'expired' ? 'dg' : '', '?p=docs&o=' . $a['owner'] . ':' . $a['oid'], 'تحديث الورقة']; } }
  foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount']) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
  foreach ($expiring as $x) if ($x['exp'] < $today) $todo[] = ['dg', 'مستند منتهي', $x['co'], $x['title'], 'انتهى ' . strip_tags(ard($x['exp'])), 'dg', '?p=co&c=' . $x['c'], 'تجديد المستند'];
@@ -566,7 +570,7 @@ if (!$auth): ?>
      $todo[] = ['wr', 'سجل تجاري بانتظار المراجعة', $crc !== '' ? $crCls[$crc]['name'] : 'عميل جديد', 'رفعه ' . $crd['by'] . ' من صفحة العملاء', strip_tags(ard(substr($crd['at'], 0, 10))), '', $crc !== '' ? '?p=cl&c=' . $crc . '#crc' : '?p=cl&crd=' . $crk, 'مراجعة واعتماد']; } }
  if (can('ctr')) foreach (sd_contracts() as $sc) if ($sc['state'] === 'uploaded') $todo[] = ['pr', 'عقد موقع بانتظار الاعتماد', $sc['req']['name'] ?? '', $sc['no'], '', '', '?p=ctr&c=' . $sc['id'], 'مراجعة العقد'];
  if (can('inv')) foreach (inv_all() as $iv) { if (inv_is_late($iv)) $todo[] = ['dg', 'فاتورة شهرية متأخرة', $iv['client'], $iv['no'] . ' · المتبقي ' . number_format($iv['T']['total'] - inv_paid_sum($iv)) . ' ريال', 'متأخرة ' . inv_late_days($iv) . ' يوم', 'dg', '?p=inv&i=' . $iv['id'], 'متابعة السداد'];
-  elseif ($iv['state'] === 'draft' && $today >= inv_last_day($iv['month'])) $todo[] = ['wr', 'مسودة فاتورة جاهزة للإصدار', $iv['client'], $iv['cno'] . ' · شهر ' . $iv['month'], 'تستحق ' . strip_tags(ard($iv['due'])), '', '?p=inv&i=' . $iv['id'], 'مراجعة وإصدار']; }
+  elseif ($iv['state'] === 'draft' && $today >= inv_last_day($iv['month'])) $todo[] = ['wr', 'مسودة فاتورة جاهزة للإصدار', $iv['client'], $iv['cno'] . ' · ' . inv_plabel($iv['month']), 'تستحق ' . strip_tags(ard($iv['due'])), '', '?p=inv&i=' . $iv['id'], 'مراجعة وإصدار']; }
  if (can('ts', 'approve')) { $tsP = []; foreach (ts_all() as $tr) if (empty($tr['approved']) && $tr['date'] < $today) $tsP[$tr['date']] = ($tsP[$tr['date']] ?? 0) + 1; ksort($tsP); if ($tsP) $todo[] = ['wr', 'تايم شيت بانتظار الاعتماد', array_sum($tsP) . ' سجل في ' . count($tsP) . ' يوم', 'أقدمها يوم ' . array_key_first($tsP), strip_tags(ard(array_key_first($tsP))), '', '?p=ts&d=' . array_key_first($tsP), 'مراجعة واعتماد']; }
  foreach ($reqs as $r) if (!empty($r['fu']) && $r['fu'] <= $today && !in_array($r['status'], CRM_CLOSED, true)) $todo[] = [$r['fu'] < $today ? 'dg' : 'wr', 'متابعة مستحقة', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['fnote'] ?? '') ?: (($r['equipment'] ?? '') . (!empty($r['owner']) ? ' · ' . crm_user_name($r['owner']) : '')), 'موعدها ' . strip_tags(ard($r['fu'])), $r['fu'] < $today ? 'dg' : '', '?q=' . $r['id'] . '#crm', 'فتح الطلب'];
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
@@ -686,7 +690,7 @@ if (!$auth): ?>
 <?php endif; ?>
 <?php elseif ($page === 'req' && isset($_GET['q'])):
   $qid = preg_replace('/[^a-f0-9]/', '', $_GET['q']); $R = null; foreach ($reqs as $x) if ($x['id'] === $qid) $R = $x;
-  $saved = $quotes[$qid] ?? null; $Q = $saved ?: ($R ? qs_prefill($R, sigma_rates()) : null); if ($Q) $Q += ['items' => [], 'vat' => 0, 'discount' => 0, 'validity' => 7, 'pay' => '', 'terms' => '', 'inst' => [['كامل المبلغ', 100]]]; ?>
+  $saved = $qUnsaved ?? $quotes[$qid] ?? null; $Q = $saved ?: ($R ? qs_prefill($R, sigma_rates()) : null); if ($Q) $Q += ['items' => [], 'vat' => 0, 'discount' => 0, 'validity' => 7, 'pay' => '', 'terms' => '', 'inst' => [['كامل المبلغ', 100]]]; ?>
 <header class="top"><div class="tt"><a class="crumb" href="?p=req">→ الطلبات وعروض الأسعار</a><h1>عرض سعر <?= $R ? '<span class="num">' . e($R['no'] ?? $R['id']) . '</span>' : '' ?></h1><p><?= $R ? '<span class="pill">' . e($R['status']) . '</span>' : '' ?></p></div></header>
 <main class="body">
 <?php if (!$R): ?><p class="msg">الطلب غير موجود.</p><?php else: $T = qs_totals($Q); $url = sigma_quote_url($qid); $issuedV = sd_latest($qid); if ($issuedV) $T = $issuedV['T'];

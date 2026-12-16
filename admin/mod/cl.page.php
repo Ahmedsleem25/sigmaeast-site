@@ -49,6 +49,11 @@ require __DIR__ . '/crc.part.php'; // commercial register upload and reading on 
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if (!empty($C['wathq'])): ?><section class="card"><h2>بيانات السجل من واثق</h2><?= $wqCard($C['wathq'], 'wathq', $C['wathq']['at'] ?? '') ?></section><?php endif; ?>
 <?= $crcBox($C['id'], $C) ?>
+<?php if (sg_is_admin()): require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgS = lg_sum($lgD, $C['id']); ?>
+<section class="card" id="lgcl"><h2>الشغل القديم <span class="mu"><?= $lgS['n'] ?> عقد · <?= $lgS['np'] ?> دفعة</span></h2><?php if (!$lgS['n'] && !$lgS['np']) echo '<p class="mu">لا يوجد شغل قديم مسجل لهذا العميل.</p>'; else { ?>
+<dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($lgS['total']) ?> <small>ريال</small></dd></div><div><dt>المحصّل</dt><dd><?= money($lgS['paid']) ?> <small>ريال</small></dd></div><div><dt>المتبقي</dt><dd><?= money($lgS['rem']) ?> <small>ريال</small></dd></div></dl><?php } ?>
+<p class="acts" style="margin:12px 0 0"><a class="btn gh sm" href="?p=lg&c=<?= e($C['id']) ?>">فتح الشغل القديم</a><?php if (!sg_previewing()) echo ' <a class="btn gh sm" href="?p=lg&c=' . e($C['id']) . '#addc">+ عقد قديم</a>'; ?></p></section>
+<?php endif; ?>
 <section class="card"><h2>الطلبات <span class="mu"><?= count($rq) ?></span></h2><?php if (!$rq) echo '<p class="mu">لا توجد طلبات مرتبطة بعد. اربط الطلب من صفحته.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>الطلب</th><th>المعدة</th><th>المسؤول</th><th>التاريخ</th></tr></thead><tbody>
 <?php foreach (array_reverse($rq) as $x) echo '<tr><td><a href="?q=' . e($x['id']) . '" class="num">' . e($x['no'] ?? $x['id']) . '</a> <span class="pill">' . e(crm_req_status($x['id'])) . '</span></td><td>' . e($x['equipment'] ?? '') . '</td><td>' . (!empty($x['owner']) ? e(crm_user_name($x['owner'])) : '<span class="mu">بدون</span>') . '</td><td>' . ard(substr($x['ts'], 0, 10)) . '</td></tr>'; ?>
@@ -89,7 +94,7 @@ elseif ($cAdd): ?><section class="card" id="crnew"><h2>إضافة عميل من 
 <section class="card"><?php if (!$shown) echo '<p class="empty">' . ($cls ? 'لا توجد نتائج.' : 'لا يوجد عملاء بعد. أنشئ العميل من صفحة الطلب، أو اقرأ السجل التجاري، أو أضفه يدوياً.') . '</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>العميل</th><th>الأرقام</th><th>مسجل باسم</th><th>الطلبات</th><th>آخر تحديث</th></tr></thead><tbody>
 <?php foreach ($shown as $c): $n = count($reqsOf($c)); ?><tr><td><a href="?p=cl&c=<?= e($c['id']) ?>"><b><?= e($c['name']) ?></b></a><span class="l2"><span class="pill <?= CRM_LEVEL_C[$c['level']] ?>"><?= CRM_LEVELS[$c['level']] ?></span><?= $c['kind'] === 'person' ? ' <span class="pill plain">فرد</span>' : '' ?></span></td>
-<td class="num"><?= e($c['unified'] ?: ($c['cr'] ?: '—')) ?></td><td><?= !empty($c['owner']) ? e(crm_user_name($c['owner'])) : '<span class="mu">بدون</span>' ?></td><td class="num"><?= $n ?></td><td><?= ard(substr($c['upd'] ?? $c['created'], 0, 10)) ?></td></tr>
+<td class="num"><?= e(($c['unified'] ?? '') ?: (($c['cr'] ?? '') ?: '—')) ?></td><td><?= !empty($c['owner']) ? e(crm_user_name($c['owner'])) : '<span class="mu">بدون</span>' ?></td><td class="num"><?= $n ?></td><td><?= ard(substr($c['upd'] ?? $c['created'], 0, 10)) ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?></section>
 <?php if ($cAdd): ?><section class="card" id="new"><h2>إضافة عميل يدوياً</h2><?= $clForm([], true) ?></section><?php endif; ?>
 <?php if ($isAdmin): ?><section class="card"><h2>إعدادات الربط مع واثق <span class="mu">للأدمن الرئيسي فقط</span></h2>

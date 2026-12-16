@@ -53,7 +53,7 @@ function pay_daily_mail() {
   $body = "ملخص دفعات سجما ليوم $today\n\n";
   if ($late) $body .= 'دفعات متأخرة (' . count($late) . "):\n" . implode("\n", array_map($line, $late)) . "\n\n";
   if ($due) $body .= 'دفعات مستحقة خلال 3 أيام (' . count($due) . "):\n" . implode("\n", array_map($line, $due)) . "\n\n";
-  if ($lateInv) $body .= 'فواتير شهرية متأخرة (' . count($lateInv) . "):\n" . implode("\n", array_map(fn($v) => '- ' . $v['client'] . ' · ' . $v['no'] . ' · شهر ' . $v['month'] . ' · المتبقي ' . qs_money($v['T']['total'] - inv_paid_sum($v)) . ' ريال · متأخرة ' . inv_late_days($v, $today) . ' يوم', $lateInv)) . "\n\n";
+  if ($lateInv) $body .= 'فواتير شهرية متأخرة (' . count($lateInv) . "):\n" . implode("\n", array_map(fn($v) => '- ' . $v['client'] . ' · ' . $v['no'] . ' · ' . inv_plabel($v['month']) . ' · المتبقي ' . qs_money($v['T']['total'] - inv_paid_sum($v)) . ' ريال · متأخرة ' . inv_late_days($v, $today) . ' يوم', $lateInv)) . "\n\n";
   $body .= "التفاصيل وتسجيل الدفعات من لوحة سجما: " . SIGMA_SITE . "/admin/?p=pay\n";
   $h = "From: Sigma Dashboard <no-reply@sigmaeast.com>\r\nContent-Type: text/plain; charset=UTF-8\r\n";
   foreach (sigma_admins() as $to) @mail($to, '=?UTF-8?B?' . base64_encode('دفعات سجما: ' . count($late) . ' متأخرة، ' . count($due) . ' قريبة' . ($lateInv ? '، ' . count($lateInv) . ' فاتورة متأخرة' : '')) . '?=', $body, $h);

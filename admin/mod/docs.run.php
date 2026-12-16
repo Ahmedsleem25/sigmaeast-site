@@ -10,10 +10,11 @@ if ($act === 'q_issue') {
   $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $R = $sd_req($id); $q = sigma_json('quotes.json')[$id] ?? null;
   $eq = fl_eq(); $crews = fl_crews(); $ctr = sd_contract_of($id);
   $targets = []; foreach ((array)($_POST['tg'] ?? []) as $t) { $t = (string)$t; [$k, $tid] = array_pad(explode(':', $t, 2), 2, ''); if (($k === 'eq' && isset($eq[$tid])) || ($k === 'crew' && isset($crews[$tid]))) $targets[] = $t; }
-  $dst = []; foreach (array_merge(array_keys(SD_CHK_EQ), array_keys(SD_CHK_OP)) as $k) $dst[$k] = array_key_exists($_POST['dst'][$k] ?? '', SD_DOC_ST) ? $_POST['dst'][$k] : 'del';
+  $dst = []; foreach (array_merge(array_keys(SD_CHK_EQ), array_keys(SD_CHK_OP), array_keys(SD_CHK_VEH), array_keys(SD_CHK_VDR)) as $k) $dst[$k] = array_key_exists($_POST['dst'][$k] ?? '', SD_DOC_ST) ? $_POST['dst'][$k] : 'del';
   $lang = ($_POST['lang'] ?? '') === 'en' ? 'en' : 'ar';
   if (!$R || !$q) $msg = 'احفظ بنود عرض السعر أولاً ثم أصدر النسخة.';
   elseif (!array_filter($q['items'], fn($it) => ($it['who'] ?? 'sigma') === 'sigma' && $it['price'] > 0)) $msg = 'لا يوجد بند مسعّر. سعّر بنداً واحداً على الأقل.';
+  elseif ($crewErr = qs_crew_err($q)) $msg = $crewErr;
   elseif ($ctr && $ctr['state'] !== 'rejected' && $ctr['state'] !== 'issued') $msg = 'يوجد عقد ' . $ctr['no'] . ' لهذا العرض. ألغِ العقد أولاً بطلب رسمي قبل إصدار نسخة جديدة.';
   else {
     $all = sd_versions(); $vs = $all[$id] ?? []; $s = sd_settings(); $op = ($R['op'] ?? '') === 'with' || ($R['operator'] ?? '') === 'مع مشغّل';

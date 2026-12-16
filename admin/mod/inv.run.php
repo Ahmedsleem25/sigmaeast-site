@@ -5,24 +5,26 @@ if (str_starts_with($act, 'inv_')) {
   $invBy = sg_me()['name'] ?? $who; $IA = inv_all(); $iid = preg_replace('/[^a-f0-9]/', '', $_POST['i'] ?? ''); $I = $IA[$iid] ?? null;
   $money = fn($v) => round((float)str_replace(',', '', (string)$v), 2);
   if ($act === 'inv_make') {
-    $c = sd_contracts()[preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? '')] ?? null; $m = inv_month_ok($_POST['m'] ?? '');
+    $c = sd_contracts()[preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? '')] ?? null; $wk = $c && inv_weekly($c); $m = $wk ? inv_week_ok($_POST['w'] ?? '') : inv_month_ok($_POST['m'] ?? '');
+    $overlap = $c && $m ? array_filter(inv_of_contract($c['id'], $IA), fn($x) => $x['month'] !== $m && inv_first_day($x['month']) <= inv_last_day($m) && inv_last_day($x['month']) >= inv_first_day($m)) : [];
     $same = $c ? array_filter(inv_of_contract($c['id'], $IA), fn($x) => $x['month'] === $m) : [];
     $cur = $same ? reset($same) : null;
     if (!$c) $msg = 'اختر العقد.';
-    elseif (!$m) $msg = 'اختر الشهر.';
+    elseif (!$m) $msg = $wk ? 'هذا العقد فيه طقم أسفلت ويُفوتر أسبوعياً. اختر أول يوم في الأسبوع.' : 'اختر الشهر.';
     elseif (!in_array($c['state'], ['active'], true)) $msg = 'الفاتورة تُنشأ من عقد ساري فقط.';
-    elseif ($m > date('Y-m')) $msg = 'لا تُنشأ فاتورة لشهر قادم.';
-    elseif ($cur && $cur['state'] !== 'draft') $msg = 'يوجد فاتورة ' . $cur['no'] . ' لهذا العقد عن شهر ' . $m . '. ألغها أولاً بسبب مكتوب إذا احتجت فاتورة جديدة.';
+    elseif ($wk ? $m > date('Y-m-d') : $m > date('Y-m')) $msg = $wk ? 'لا تُنشأ فاتورة لأسبوع لم يبدأ.' : 'لا تُنشأ فاتورة لشهر قادم.';
+    elseif ($overlap) { $o = reset($overlap); $msg = 'هذه الفترة تتداخل مع فاتورة ' . ($o['no'] ?: 'مسودة') . ' (' . inv_plabel($o['month']) . ') لنفس العقد.'; }
+    elseif ($cur && $cur['state'] !== 'draft') $msg = 'يوجد فاتورة ' . $cur['no'] . ' لهذا العقد عن ' . inv_plabel($m) . '. ألغها أولاً بسبب مكتوب إذا احتجت فاتورة جديدة.';
     else {
       $b = inv_build($c, $m);
-      if (!array_filter($b['lines'], fn($l) => $l['units'] > 0)) $msg = 'لا يوجد ما يُفوتر لهذا العقد في شهر ' . $m . ': ' . ($b['lines'][0]['basis'] ?? 'لا بنود مسعّرة في العقد') . '.';
+      if (!array_filter($b['lines'], fn($l) => $l['units'] > 0)) $msg = 'لا يوجد ما يُفوتر لهذا العقد في ' . inv_plabel($m) . ': ' . ($b['lines'][0]['basis'] ?? 'لا بنود مسعّرة في العقد') . '.';
       else {
         $id = $cur['id'] ?? fl_id();
         $inv = ['id' => $id, 'no' => '', 'cid' => $c['id'], 'cno' => $c['no'], 'qid' => $c['qid'], 'qno' => $c['qno'], 'client' => $c['req']['name'] ?? '', 'phone' => $c['req']['phone'] ?? '', 'month' => $m,
           'state' => 'draft', 'lines' => $b['lines'], 'qsub' => $b['qsub'], 'days' => $b['days'], 'from' => $b['from'], 'to' => $b['to'], 'ts' => $b['ts'], 'due' => inv_due($m), 'at' => date('c'), 'by' => $invBy, 'pays' => [], 'refunds' => [], 'edits' => []];
         $inv['T'] = inv_totals($inv, $c['q']); $IA[$id] = $inv; inv_put($IA);
         sg_audit($cur ? 'إعادة بناء مسودة فاتورة' : 'إنشاء مسودة فاتورة', $c['no'], $m . ' · ' . qs_money($inv['T']['total']));
-        $GLOBALS['invOpen'] = $id; $msg = 'تم إنشاء مسودة فاتورة ' . $m . ' للعقد ' . $c['no'] . '. راجع الكميات ثم أصدرها.';
+        $GLOBALS['invOpen'] = $id; $msg = 'تم إنشاء مسودة فاتورة ' . inv_plabel($m) . ' للعقد ' . $c['no'] . '. راجع الكميات ثم أصدرها.';
       }
     }
   } elseif (!$I) $msg = 'الفاتورة غير موجودة.';
@@ -38,12 +40,12 @@ if (str_starts_with($act, 'inv_')) {
     $GLOBALS['invOpen'] = $iid;
   } elseif ($act === 'inv_issue') {
     if ($I['state'] !== 'draft') $msg = 'الفاتورة صادرة بالفعل.';
-    elseif (date('Y-m-d') < inv_last_day($I['month'])) $msg = 'فاتورة شهر ' . $I['month'] . ' تصدر في آخر يوم من الشهر أو بعده.';
+    elseif (date('Y-m-d') < inv_last_day($I['month'])) $msg = 'فاتورة ' . inv_plabel($I['month']) . ' تصدر في آخر يوم منها (' . inv_last_day($I['month']) . ') أو بعده.';
     elseif ($I['T']['total'] <= 0) $msg = 'إجمالي الفاتورة صفر.';
     else {
       $I['no'] = inv_next_no(); $I['state'] = 'issued'; $I['issued_at'] = date('c'); $I['issued_by'] = $invBy;
       $I['hash'] = sd_hash([$I['no'], $I['cno'], $I['month'], $I['lines'], $I['T'], $I['due']]); $IA[$iid] = $I; inv_put($IA);
-      sg_audit('إصدار فاتورة', $I['no'], $I['cno'] . ' · ' . $I['month'] . ' · ' . qs_money($I['T']['total']) . ' · الاستحقاق ' . $I['due']);
+      sg_audit('إصدار فاتورة', $I['no'], $I['cno'] . ' · ' . inv_plabel($I['month']) . ' · ' . qs_money($I['T']['total']) . ' · الاستحقاق ' . $I['due']);
       $msg = 'تم إصدار الفاتورة ' . $I['no'] . '. موعد السداد ' . $I['due'] . ' (72 ساعة بعد نهاية الشهر).';
     }
     $GLOBALS['invOpen'] = $iid;
