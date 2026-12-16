@@ -1,0 +1,63 @@
+<?php
+// Money summary per client, new work and old work together: contract value, paid, remaining, late and since when.
+// Read-only: it only adds up what is already recorded (quotes' instalments, contracts, invoices, old work). Main admin only.
+if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
+require_once __DIR__ . '/legacy-lib.php';
+
+// $pay: pay_rows() for all requests; $reqs: every request (crm_all_requests); returns ['rows' => [key => row], 'late' => [items], 'T' => totals]
+function fin_board($reqs, $pay, $today) {
+  $cls = crm_clients(); $ctrs = array_filter(sd_contracts(), fn($c) => ($c['state'] ?? '') !== 'void');
+  $invs = array_filter(inv_all(), fn($i) => !in_array($i['state'] ?? '', ['void', 'draft'], true)); $lg = lg_all();
+  $ridCl = []; foreach ($cls as $cid => $c) foreach ($c['reqs'] ?? [] as $rid) $ridCl[$rid] = $cid;
+  $rq = []; foreach ($reqs as $r) { $rq[$r['id']] = $r; if (!empty($r['client']) && isset($cls[$r['client']])) $ridCl[$r['id']] = $r['client']; }
+  $rows = []; $late = [];
+  $row = function ($key, $name, $link) use (&$rows) {
+    return $rows[$key] = $rows[$key] ?? ['key' => $key, 'name' => $name, 'link' => $link, 'n' => 0, 'ln' => 0, 'nv' => 0.0, 'np' => 0.0, 'nrem' => 0.0, 'lv' => 0.0, 'lp' => 0.0, 'lrem' => 0.0, 'late' => 0.0, 'since' => '', 'lateN' => 0];
+  };
+  $keyOf = function ($rid) use ($ridCl, $cls, $rq, $row) {
+    if (isset($ridCl[$rid])) { $cid = $ridCl[$rid]; $row('c:' . $cid, $cls[$cid]['name'], '?p=cl&c=' . $cid); return 'c:' . $cid; }
+    $r = $rq[$rid] ?? []; $k = 'p:' . (($r['phone'] ?? '') ?: (($r['name'] ?? '') ?: $rid));
+    $row($k, (($r['name'] ?? '') ?: 'عميل بدون اسم') . ' (بدون سجل عميل)', '?q=' . $rid); return $k;
+  };
+  $addLate = function ($k, $amt, $since, $what, $link) use (&$rows, &$late, $today) {
+    if ($amt <= 0.009) return;
+    $rows[$k]['late'] += $amt; $rows[$k]['lateN']++;
+    if ($rows[$k]['since'] === '' || $since < $rows[$k]['since']) $rows[$k]['since'] = $since;
+    $late[] = ['key' => $k, 'what' => $what, 'amount' => round($amt, 2), 'since' => $since, 'days' => (int)round((strtotime($today) - strtotime($since)) / 86400), 'link' => $link];
+  };
+  // new work, per request: value is the contract total, or the approved quote's instalments when there is no contract yet
+  $byRid = [];
+  foreach ($pay as $p) { $b = &$byRid[$p['id']]; $b = $b ?? ['inst' => 0.0, 'ipaid' => 0.0, 'iopen' => 0.0, 'ctr' => null, 'inv' => [], 'rows' => []];
+    $b['inst'] += $p['amount']; $b['rows'][] = $p;
+    if ($p['st'] === 'paid') $b['ipaid'] += $p['amount'] - (float)($p['refund']['amt'] ?? 0); else $b['iopen'] += $p['amount']; unset($b); }
+  foreach ($ctrs as $c) { $b = &$byRid[$c['qid']]; $b = $b ?? ['inst' => 0.0, 'ipaid' => 0.0, 'iopen' => 0.0, 'ctr' => null, 'inv' => [], 'rows' => []]; $b['ctr'] = $c; unset($b); }
+  foreach ($invs as $i) { $b = &$byRid[$i['qid'] ?? '']; $b = $b ?? ['inst' => 0.0, 'ipaid' => 0.0, 'iopen' => 0.0, 'ctr' => null, 'inv' => [], 'rows' => []]; $b['inv'][] = $i; unset($b); }
+  foreach ($byRid as $rid => $b) {
+    if ($rid === '') continue;
+    $k = $keyOf($rid); $no = $rq[$rid]['no'] ?? strtoupper($rid);
+    $ipaid = 0.0; $iopen = 0.0; foreach ($b['inv'] as $i) { $pd = inv_paid_sum($i); $ipaid += $pd; $iopen += max(0, $i['T']['total'] - $pd); }
+    $value = $b['ctr'] ? (float)$b['ctr']['T']['total'] : $b['inst'];
+    $paid = $b['ipaid'] + $ipaid; $open = $b['iopen'] + $iopen;
+    $rows[$k]['n'] += ($b['ctr'] || $b['inst'] > 0) ? 1 : 0; $rows[$k]['nv'] += $value; $rows[$k]['np'] += $paid; $rows[$k]['nrem'] += max($value - $paid, $open, 0);
+    foreach ($b['rows'] as $p) if ($p['st'] === 'late') $addLate($k, $p['amount'], $p['due'], 'دفعة «' . $p['label'] . '» · طلب ' . $no, '?p=pay&f=late');
+    foreach ($b['inv'] as $i) if (inv_is_late($i, $today)) $addLate($k, $i['T']['total'] - inv_paid_sum($i), $i['due'], 'فاتورة ' . ($i['no'] ?: 'بدون رقم') . ' · ' . inv_plabel($i['month']), '?p=inv&i=' . $i['id']);
+  }
+  // old work: no due dates were recorded, so what is left on a contract whose period has ended counts as late from its end date
+  foreach ($lg['ctr'] as $c) {
+    if (!isset($cls[$c['cid']])) continue; $k = 'c:' . $c['cid']; $row($k, $cls[$c['cid']]['name'], '?p=cl&c=' . $c['cid']);
+    $left = max(0, $c['total'] - lg_paid($lg, $c['id']));
+    $rows[$k]['ln']++; $rows[$k]['lv'] += $c['total']; $rows[$k]['lrem'] += $left;
+    if (($c['to'] ?? '') !== '' && $c['to'] < $today) $addLate($k, $left, $c['to'], 'عقد قديم ' . ($c['no'] !== '' ? $c['no'] : mb_substr($c['eq'], 0, 30)) . ' · انتهت مدته', '?p=lg&c=' . $c['cid']);
+  }
+  foreach ($lg['pay'] as $p) if (isset($cls[$p['cid']])) { $k = 'c:' . $p['cid']; $row($k, $cls[$p['cid']]['name'], '?p=cl&c=' . $p['cid']); $rows[$k]['lp'] += $p['amount']; }
+  $T = ['value' => 0.0, 'paid' => 0.0, 'rem' => 0.0, 'late' => 0.0, 'lateC' => 0, 'n' => 0];
+  foreach ($rows as $k => &$r) {
+    $r['value'] = $r['nv'] + $r['lv']; $r['paid'] = $r['np'] + $r['lp']; $r['rem'] = $r['nrem'] + $r['lrem'];
+    $r['days'] = $r['since'] !== '' ? (int)round((strtotime($today) - strtotime($r['since'])) / 86400) : 0;
+    $T['value'] += $r['value']; $T['paid'] += $r['paid']; $T['rem'] += $r['rem']; $T['late'] += $r['late']; $T['lateC'] += $r['late'] > 0 ? 1 : 0; $T['n'] += $r['n'] + $r['ln'];
+  } unset($r);
+  $rows = array_filter($rows, fn($r) => $r['value'] > 0 || $r['paid'] > 0);
+  uasort($rows, fn($a, $b) => [$b['days'], $b['rem'], $a['name']] <=> [$a['days'], $a['rem'], $b['name']]);
+  usort($late, fn($a, $b) => $b['days'] <=> $a['days']);
+  return ['rows' => $rows, 'late' => $late, 'T' => $T];
+}
