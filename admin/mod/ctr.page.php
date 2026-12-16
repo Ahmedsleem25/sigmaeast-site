@@ -54,6 +54,29 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
 <p class="mu" style="font-size:13px;margin:8px 0">العميل يوقّع المحضر المطبوع بنفسه. بعد التسجيل اطبع المحضر، ثم ارفع النسخة الموقعة من الجدول.</p>
 <div class="acts"><button>تسجيل المحضر</button></div></form></details><?php endif; ?></section>
 
+<?php if (sg_is_admin() && !$ro): $cEdOk = in_array($c['state'], ['issued', 'rejected'], true); ?>
+<section class="card" id="cedit"><h2>تعديل العقد <span class="mu">للأدمن الرئيسي</span></h2>
+<?php if (!empty($c['edits'])): ?><ul class="mu" style="margin:0 0 10px;padding-inline-start:18px;font-size:13px"><?php foreach ($c['edits'] as $ed) echo '<li>' . e($ed['by']) . ' · ' . ard(substr($ed['at'], 0, 10)) . ': ' . e($ed['why']) . '</li>'; ?></ul><?php endif; ?>
+<?php if ($cEdOk): ?><p class="mu" style="margin:0 0 10px">قبل ما العميل يرفع النسخة الموقعة تقدر تعدّل التسليم واللغة واسم وجوال العميل على العقد. الأسعار والمعدات من عرض السعر المعتمد: عدّل العرض، ثم ألغِ هذا العقد وأصدر عقد جديد.</p>
+<form method="post" class="form" onsubmit="return confirm('حفظ التعديل على العقد <?= e($c['no']) ?>؟')"><?= $hid('c_edit') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
+ <label>اسم العميل على العقد<input name="cname" required maxlength="120" value="<?= e($c['req']['name'] ?? '') ?>"></label>
+ <label>جوال العميل<input name="cphone" maxlength="30" dir="ltr" value="<?= e($c['req']['phone'] ?? '') ?>"></label>
+ <label>تاريخ التسليم<input type="date" name="delivery" value="<?= e($c['delivery']) ?>"></label>
+ <label>لغة العقد<select name="lang"><?php foreach (['ar' => 'عربي', 'en' => 'إنجليزي', 'both' => 'عربي وإنجليزي'] as $k => $l) echo '<option value="' . $k . '"' . ($c['lang'] === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
+ <label class="w2">سبب التعديل<input name="why" required maxlength="300"></label>
+ <div class="acts"><button class="s">حفظ التعديل</button></div></form>
+<?php else: ?><p class="mu" style="margin:0">العقد <?= e(SD_C_ST[$c['state']][0]) ?>، فما ينفعش يتعدّل. لو فيه غلط: ألغِ العقد وأصدر عقد جديد من عرض السعر، أو احذفه لو كان تجربة.</p><?php endif; ?>
+</section>
+<?php $xInv = inv_of_contract($c['id']); $xPaid = array_filter($xInv, fn($i) => inv_paid_sum($i) > 0); ?>
+<section class="card" id="cdel"><h2>حذف العقد <span class="mu">للعقود التجريبية</span></h2>
+<p class="mu" style="margin:0 0 10px">الحذف يشيل العقد من القائمة ومن رابط العميل وصفحة التحقق، ومعاه محاضر الاستلام والتسليم<?= $xInv ? '، ويلغي ' . count($xInv) . ' فاتورة غير مدفوعة عليه' : '' ?>. المعدات اللي لسه عند العميل بالعقد ده ترجع متاحة، وساعات التشغيل تفضل زي ما هي. رقم العقد ما يتكررش في عقد جديد، وتقدر تصدر عقد جديد من نفس عرض السعر.</p>
+<?php if ($xPaid): ?><p class="msg e" style="margin:0">العقد عليه فواتير مسجل فيها دفعات، فما ينفعش يتحذف. ألغِ العقد بدل الحذف.</p>
+<?php else: ?><form method="post" class="form" style="align-items:end" onsubmit="return confirm('حذف العقد <?= e($c['no']) ?> نهائياً من النظام؟')"><?= $hid('c_del') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
+ <label>اكتب رقم العقد للتأكيد<input name="confirm_no" required dir="ltr" placeholder="<?= e($c['no']) ?>" autocomplete="off"></label>
+ <label>سبب الحذف<input name="why" required maxlength="300" placeholder="عقد تجربة"></label>
+ <div class="acts"><button class="s dg">حذف العقد</button></div></form><?php endif; ?>
+</section>
+<?php endif; ?>
 <?php if ($cDel && $c['state'] !== 'void'): ?><section class="card"><h2>إلغاء العقد</h2><form method="post" class="form" style="align-items:end"><?= $hid('c_void') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><label class="w2">سبب الإلغاء (طلب رسمي)<input name="reason" required maxlength="300"></label><div class="acts"><button class="s dg">إلغاء العقد</button></div></form></section><?php endif; ?>
 </main>
 <?php else: $cnt = array_count_values(array_column($cs, 'state')); ?>

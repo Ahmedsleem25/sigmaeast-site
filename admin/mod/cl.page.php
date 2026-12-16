@@ -42,6 +42,7 @@ $wqCard = function ($card, $from, $at) { ob_start(); ?>
 </dl><p class="mu" style="margin:8px 0 0;font-size:12.5px"><?= $from === 'cache' ? 'من نسخة محفوظة بتاريخ ' : 'من واثق بتاريخ ' ?><?= e(substr($at, 0, 10)) ?></p>
 <?php return ob_get_clean(); };
 require __DIR__ . '/crc.part.php'; // commercial register upload and reading on this page
+require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this client on the website (main admin only)
 ?>
 <?php if ($C): $rq = $reqsOf($C); ?>
 <header class="top"><div class="tt"><a class="crumb" href="?p=cl">→ العملاء والتحقق</a><h1><?= e($C['name']) ?></h1><p><span class="pill <?= CRM_LEVEL_C[$C['level']] ?>"><?= CRM_LEVELS[$C['level']] ?></span><?= !empty($C['owner']) ? ' <span class="mu">· مسجل باسم ' . e(crm_user_name($C['owner'])) . '</span>' : '' ?><?= !empty($C['verified_at']) ? ' <span class="mu">· وُثق ' . strip_tags(ard(substr($C['verified_at'], 0, 10))) . ' بواسطة ' . e($C['verified_by'] ?? '') . '</span>' : '' ?></p></div></header>
@@ -49,6 +50,7 @@ require __DIR__ . '/crc.part.php'; // commercial register upload and reading on 
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if (!empty($C['wathq'])): ?><section class="card"><h2>بيانات السجل من واثق</h2><?= $wqCard($C['wathq'], 'wathq', $C['wathq']['at'] ?? '') ?></section><?php endif; ?>
 <?= $crcBox($C['id'], $C) ?>
+<?= $ptBox($C) ?>
 <?php if (sg_is_admin()): require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgS = lg_sum($lgD, $C['id']); ?>
 <section class="card" id="lgcl"><h2>الشغل القديم <span class="mu"><?= $lgS['n'] ?> عقد · <?= $lgS['np'] ?> دفعة</span></h2><?php if (!$lgS['n'] && !$lgS['np']) echo '<p class="mu">لا يوجد شغل قديم مسجل لهذا العميل.</p>'; else { ?>
 <dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($lgS['total']) ?> <small>ريال</small></dd></div><div><dt>المحصّل</dt><dd><?= money($lgS['paid']) ?> <small>ريال</small></dd></div><div><dt>المتبقي</dt><dd><?= money($lgS['rem']) ?> <small>ريال</small></dd></div></dl><?php } ?>

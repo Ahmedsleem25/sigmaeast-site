@@ -74,7 +74,7 @@ if ($act === 'c_issue') {
   if (!$ver || empty($st['accepted']) || $st['accepted']['v'] !== $ver['v']) $msg = 'إصدار العقد يتفعل بعد موافقة العميل على آخر نسخة من العرض.';
   elseif (($cur = sd_contract_of($id)) && $cur['state'] !== 'void') $msg = 'يوجد عقد ' . $cur['no'] . ' لهذا العرض بالفعل.';
   else {
-    $cs = sd_contracts(); $n = 0; foreach ($cs as $c) if (preg_match('/^SC-' . date('Y') . '-(\d+)$/', $c['no'], $m)) $n = max($n, (int)$m[1]);
+    $cs = sd_contracts(); $n = 0; foreach ($cs + sigma_json('contracts-deleted.json') as $c) if (preg_match('/^SC-' . date('Y') . '-(\d+)$/', $c['no'], $m)) $n = max($n, (int)$m[1]); // deleted numbers are never reused
     $s = sd_settings(); $cid = fl_id(); $hw = $ver['req']['cost']['housing'] ?? ($ver['op'] ? 'renter' : 'na');
     $housing = $hw === 'sigma' ? ['على سجما', 'On Sigma'] : ($hw === 'na' || !$ver['op'] ? ['لا ينطبق (بدون مشغّل)', 'Not applicable (without operator)'] : ['على المستأجر', 'On the renter']);
     $c = ['id' => $cid, 'no' => 'SC-' . date('Y') . '-' . str_pad((string)($n + 1), 4, '0', STR_PAD_LEFT), 'qid' => $id, 'qno' => $ver['req']['no'], 'qv' => $ver['v'], 'acc_at' => $st['accepted']['at'], 'acc_name' => $st['accepted']['name'],

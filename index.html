@@ -300,6 +300,17 @@ body{padding-bottom:calc(62px + env(safe-area-inset-bottom))}
 .tst blockquote{margin:0;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:22px;font-weight:300;color:var(--tx)}
 .tst cite{display:block;margin-top:10px;font-style:normal;font-weight:500;color:var(--ink);font-size:14px}
 @media(max-width:860px){.tst{grid-template-columns:1fr}}
+.pts{padding-top:0}.ptl{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.ptl figure{position:relative;margin:0;width:150px;height:86px;background:#fff;border:1px solid var(--ln);border-radius:10px;display:grid;place-items:center;padding:12px;outline:none;cursor:default}
+.ptl img{max-width:100%;max-height:100%;object-fit:contain;filter:grayscale(1);opacity:.75;transition:filter .2s,opacity .2s}
+.ptl .nm{font-size:15px;font-weight:500;color:var(--tx);text-align:center;line-height:1.4}
+.ptl figcaption{position:absolute;inset:auto 6px 6px 6px;background:var(--ink);color:#fff;border-radius:6px;padding:6px 8px;font-size:12px;line-height:1.4;text-align:center;opacity:0;transform:translateY(4px);transition:opacity .2s,transform .2s;pointer-events:none}
+.ptl figcaption b{display:block;font-size:13px;font-weight:600}
+.ptl figure:hover img,.ptl figure:focus img{filter:none;opacity:1}.ptl figure:focus{border-color:var(--or)}
+.ptl figure:hover figcaption,.ptl figure:focus figcaption{opacity:1;transform:none}
+.ptq{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:24px}
+.ptq blockquote{margin:0;background:#fff;border:1px solid var(--ln);border-radius:8px;padding:20px;font-weight:300;color:var(--tx)}
+.ptq cite{display:block;margin-top:8px;font-style:normal;font-weight:500;color:var(--ink);font-size:14px}
 /* detailed quote request */
 .qf{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 18px;background:#fff;border:1px solid var(--ln);border-top:4px solid var(--or);border-radius:8px;padding:clamp(20px,3vw,34px)}
 .qf>label,.qf fieldset{font-size:14px;color:var(--tx)}
@@ -401,6 +412,13 @@ footer .fwarn{font-size:13px;opacity:.8;margin:10px 0 0}
   <div class="hd"><div><div class="k" data-en="Water tanker">تنكر المياه</div><h2 data-en="MAN water tanker for your site">تنكر مياه ماركة مان لموقعك</h2></div></div>
   <div class="wl" id="wl"></div>
   <p class="hint" data-en="The tanker is a vehicle, so its papers differ from the heavy equipment: vehicle licence, registration and vehicle insurance, and the driver has a valid driving licence and medical insurance.">التنكر سيارة، وأوراقه غير أوراق المعدات الثقيلة: رخصة السيارة والاستمارة وتأمين السيارة، والسائق معه رخصة قيادة سارية وتأمين طبي.</p>
+</div></section>
+
+<!-- «شركاء النجاح»: clients the admin chose to show (api/partners.php); hidden while there are none -->
+<section class="sec pts" id="partners" hidden><div class="wrap">
+  <div class="hd"><div><div class="k" data-en="Our clients">عملاؤنا</div><h2 data-en="Partners in success">شركاء النجاح</h2></div></div>
+  <div class="ptl" id="ptl"></div>
+  <div class="ptq" id="ptq" hidden></div>
 </div></section>
 
 <dialog id="dlg"><div class="dg"><button class="x" id="dX" aria-label="Close">×</button><div class="im"><img id="dImg" alt=""></div><div class="tx" id="dTx"></div></div></dialog>
@@ -633,11 +651,16 @@ const nums=()=>{const bs=[...new Set(F.concat(W).map(f=>f.br))],ys=F.map(f=>f.yr
  if(ST&&ST.clients>0)n.push([ST.clients,['عميل تعاملوا معنا','clients we have worked with']]);else n.push([Math.min(...ys)+'–'+String(Math.max(...ys)).slice(2),['موديلات الأسطول','fleet model years']]);
  n.push([bs.length,[tr('علامات عالمية: ','global brands: ')+bs.map(b=>(BR[b]||[b,b])[A()]).join(tr(' و',', ')),'']],['13',['منطقة في المملكة نؤجر لها','regions of the Kingdom we rent to']]);
  $('nums').innerHTML=n.map(x=>`<div><b class="en">${x[0]}</b><span>${x[1][1]===''?x[1][0]:x[1][A()]}</span></div>`).join('')};
+let PT=[];/* «شركاء النجاح» from the admin; name and work show when the logo is touched or hovered */
+const ptDraw=()=>{const s=$('partners');s.hidden=!PT.length;if(!PT.length)return;
+ $('ptl').innerHTML=PT.map(p=>`<figure tabindex="0">${p.logo?`<img src="${esc(p.logo)}" alt="${esc(p.name)}" loading="lazy">`:`<b class="nm">${esc(p.name)}</b>`}<figcaption><b>${esc(p.name)}</b>${p.work?`<span>${esc(p.work)}</span>`:''}</figcaption></figure>`).join('');
+ const q=PT.filter(p=>p.quote);$('ptq').hidden=!q.length;$('ptq').innerHTML=q.map(p=>`<blockquote>«${esc(p.quote)}»<cite>${esc(p.qby?p.qby+tr('، ',', ')+p.name:p.name)}</cite></blockquote>`).join('')};
+if(location.protocol.startsWith('http'))fetch('api/partners.php').then(r=>r.json()).then(j=>{if(Array.isArray(j)){PT=j;ptDraw()}}).catch(()=>{});
 if(location.protocol.startsWith('http'))fetch('api/stats.php').then(r=>r.json()).then(j=>{if(j&&typeof j.eq=='number'){ST=j;nums()}}).catch(()=>{});
 const durs=[['يومي','Daily'],['أسبوعي','Weekly'],['شهري','Monthly'],['حسب مدة المشروع','Project duration']],ops=[['مع مشغّل','With operator'],['بدون مشغّل','Without operator']];
 const T=[...document.querySelectorAll('[data-en]')];T.forEach(e=>e.dataset.ar=e.innerHTML);
 const dyn=()=>{
- render();
+ render();if(PT.length)ptDraw();
  $('ctg').innerHTML=cats.map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${cat==c[0]}"><img src="eq/${c[3]}.webp" alt="" loading="lazy"><b>${c[1][A()]}</b><span>${c[2][A()]}</span></button>`).join('');
  $('wl').innerHTML=W.map((w,i)=>w.nx?'':`<article><div><h3>${tr(w.ar,w.en)}</h3><div class="md"><span class="en">${w.br} · ${w.mat?'':esc(w.md)+' · '}${w.yr}</span></div></div>${w.u?`<p>${w.u[A()]}</p>`:''}<ul class="sp">${w.mat?`<li><span>${tr('المواد','Materials')}</span><b class="en">${w.mat}</b></li>`:''}<li><span>${tr('السعة','Capacity')}</span><b>${w.cap[A()]}</b></li><li><span>${tr('سنة الموديل','Model year')}</span><b class="en">${w.yr}</b></li></ul>${w.opt?`<button type="button" class="btn" data-wadd="${i}">${tr('إضافة','Add')}</button>`:`<a class="btn o" href="${waW(w)}" target="_blank" rel="noopener">${tr('اسأل على واتساب','Ask on WhatsApp')}</a>`}</article>`).join('');
  $('heroCats').innerHTML=F.map((f,i)=>`<a href="#fleet" data-i="${i}">${nm(f)}</a>`).join('');
