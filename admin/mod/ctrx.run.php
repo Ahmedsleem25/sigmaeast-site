@@ -6,6 +6,7 @@
 // contracts-deleted.json so its number is never reused. Its handover records go with it, its unpaid invoices are cancelled,
 // machines it still had out go back to available, and timesheet hours stay as they are. A contract with a paid invoice cannot be deleted.
 if (!defined('SIGMA_DATA')) exit;
+if (!function_exists('sd_no_norm')) { function sd_no_norm($s) { $s = strtr((string)$s, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9','۰'=>'0','۱'=>'1','۲'=>'2','۳'=>'3','۴'=>'4','۵'=>'5','۶'=>'6','۷'=>'7','۸'=>'8','۹'=>'9']); return preg_replace('/[^A-Z0-9]/', '', strtoupper($s)); } }
 if (in_array($act, ['c_edit', 'c_del'], true)) {
   $cs = sd_contracts(); $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $c = $cs[$cid] ?? null; $xBy = sg_me()['name'] ?? $who;
   if (!sg_is_admin()) $msg = 'تعديل العقد أو حذفه للأدمن الرئيسي فقط.';
@@ -35,10 +36,10 @@ if (in_array($act, ['c_edit', 'c_del'], true)) {
     }
     $_GET['p'] = 'ctr'; $_GET['c'] = $cid;
   } else { // c_del
-    $why = sigma_clean($_POST['why'] ?? '', 300); $typed = strtoupper(trim((string)($_POST['confirm_no'] ?? '')));
+    $why = sigma_clean($_POST['why'] ?? '', 300); $typed = sd_no_norm($_POST['confirm_no'] ?? '');
     $IA = inv_all(); $mine = array_filter($IA, fn($i) => $i['cid'] === $cid && $i['state'] !== 'void');
     $paid = array_filter($mine, fn($i) => inv_paid_sum($i) > 0);
-    if ($typed !== strtoupper($c['no'])) { $msg = 'للتأكيد اكتب رقم العقد ' . $c['no'] . ' كما هو.'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
+    if ($typed !== sd_no_norm($c['no'])) { $msg = ($typed === '' ? 'اكتب رقم العقد ' : 'الرقم المكتوب مش مطابق. اكتب رقم العقد ') . $c['no'] . ' في خانة التأكيد.'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
     elseif (mb_strlen($why) < 3) { $msg = 'اكتب سبب الحذف، زي «عقد تجربة».'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
     elseif ($paid) { $msg = 'العقد عليه فواتير مسجل فيها دفعات (' . implode('، ', array_map(fn($i) => $i['no'] ?: $i['month'], $paid)) . ')، فما ينفعش يتحذف. ألغِ العقد بدل الحذف.'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
     else {
@@ -57,4 +58,5 @@ if (in_array($act, ['c_edit', 'c_del'], true)) {
       $_GET['p'] = 'ctr'; unset($_GET['c']);
     }
   }
+  if ($msg !== '' && !preg_match('/^(حُ|تم)/u', $msg)) $cxMsg = [$act, $msg]; // also shown inside the edit or delete box
 }

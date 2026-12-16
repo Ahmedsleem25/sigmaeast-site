@@ -58,12 +58,13 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
 <section class="card" id="cedit"><h2>تعديل العقد <span class="mu">للأدمن الرئيسي</span></h2>
 <?php if (!empty($c['edits'])): ?><ul class="mu" style="margin:0 0 10px;padding-inline-start:18px;font-size:13px"><?php foreach ($c['edits'] as $ed) echo '<li>' . e($ed['by']) . ' · ' . ard(substr($ed['at'], 0, 10)) . ': ' . e($ed['why']) . '</li>'; ?></ul><?php endif; ?>
 <?php if ($cEdOk): ?><p class="mu" style="margin:0 0 10px">قبل ما العميل يرفع النسخة الموقعة تقدر تعدّل التسليم واللغة واسم وجوال العميل على العقد. الأسعار والمعدات من عرض السعر المعتمد: عدّل العرض، ثم ألغِ هذا العقد وأصدر عقد جديد.</p>
-<form method="post" class="form" onsubmit="return confirm('حفظ التعديل على العقد <?= e($c['no']) ?>؟')"><?= $hid('c_edit') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
- <label>اسم العميل على العقد<input name="cname" required maxlength="120" value="<?= e($c['req']['name'] ?? '') ?>"></label>
+<?php if (($cxMsg[0] ?? '') === 'c_edit') echo '<p class="msg e" style="margin:0 0 10px">' . e($cxMsg[1]) . '</p>'; ?>
+<form method="post" class="form" action="?p=ctr&amp;c=<?= e($c['id']) ?>#cedit"><?= $hid('c_edit') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
+ <label>اسم العميل على العقد<input name="cname" maxlength="120" value="<?= e($c['req']['name'] ?? '') ?>"></label>
  <label>جوال العميل<input name="cphone" maxlength="30" dir="ltr" value="<?= e($c['req']['phone'] ?? '') ?>"></label>
  <label>تاريخ التسليم<input type="date" name="delivery" value="<?= e($c['delivery']) ?>"></label>
  <label>لغة العقد<select name="lang"><?php foreach (['ar' => 'عربي', 'en' => 'إنجليزي', 'both' => 'عربي وإنجليزي'] as $k => $l) echo '<option value="' . $k . '"' . ($c['lang'] === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
- <label class="w2">سبب التعديل<input name="why" required maxlength="300"></label>
+ <label class="w2">سبب التعديل<input name="why" maxlength="300"></label>
  <div class="acts"><button class="s">حفظ التعديل</button></div></form>
 <?php else: ?><p class="mu" style="margin:0">العقد <?= e(SD_C_ST[$c['state']][0]) ?>، فما ينفعش يتعدّل. لو فيه غلط: ألغِ العقد وأصدر عقد جديد من عرض السعر، أو احذفه لو كان تجربة.</p><?php endif; ?>
 </section>
@@ -71,9 +72,10 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
 <section class="card" id="cdel"><h2>حذف العقد <span class="mu">للعقود التجريبية</span></h2>
 <p class="mu" style="margin:0 0 10px">الحذف يشيل العقد من القائمة ومن رابط العميل وصفحة التحقق، ومعاه محاضر الاستلام والتسليم<?= $xInv ? '، ويلغي ' . count($xInv) . ' فاتورة غير مدفوعة عليه' : '' ?>. المعدات اللي لسه عند العميل بالعقد ده ترجع متاحة، وساعات التشغيل تفضل زي ما هي. رقم العقد ما يتكررش في عقد جديد، وتقدر تصدر عقد جديد من نفس عرض السعر.</p>
 <?php if ($xPaid): ?><p class="msg e" style="margin:0">العقد عليه فواتير مسجل فيها دفعات، فما ينفعش يتحذف. ألغِ العقد بدل الحذف.</p>
-<?php else: ?><form method="post" class="form" style="align-items:end" onsubmit="return confirm('حذف العقد <?= e($c['no']) ?> نهائياً من النظام؟')"><?= $hid('c_del') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
- <label>اكتب رقم العقد للتأكيد<input name="confirm_no" required dir="ltr" placeholder="<?= e($c['no']) ?>" autocomplete="off"></label>
- <label>سبب الحذف<input name="why" required maxlength="300" placeholder="عقد تجربة"></label>
+<?php else: ?><?php if (($cxMsg[0] ?? '') === 'c_del') echo '<p class="msg e" style="margin:0 0 10px">' . e($cxMsg[1]) . '</p>'; ?>
+<form method="post" class="form" style="align-items:end" action="?p=ctr&amp;c=<?= e($c['id']) ?>#cdel"><?= $hid('c_del') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
+ <label>للتأكيد اكتب رقم العقد: <b dir="ltr"><?= e($c['no']) ?></b><input name="confirm_no" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
+ <label>سبب الحذف (مثلاً: عقد تجربة)<input name="why" maxlength="300"></label>
  <div class="acts"><button class="s dg">حذف العقد</button></div></form><?php endif; ?>
 </section>
 <?php endif; ?>
