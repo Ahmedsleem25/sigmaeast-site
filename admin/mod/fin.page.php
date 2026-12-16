@@ -22,9 +22,11 @@ $split = fn($n, $l) => $l > 0 ? '<span class="l2 mu">جديد ' . number_format(
 <div class="bar"><nav class="tabs" aria-label="تصفية العملاء"><?php foreach (['' => 'الكل', 'rem' => 'عليهم متبقي', 'late' => 'متأخرين'] as $k => $l) echo '<a href="?p=fin' . ($k !== '' ? '&f=' . $k : '') . '"' . ($k === $ff ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . $cntF($k) . '</span></a>'; ?></nav></div>
 <?php if (!$FB['rows']): ?><p class="empty">لا توجد مبالغ مسجلة بعد. تظهر هنا العقود والدفعات والفواتير والشغل القديم أول ما تتسجل.</p>
 <?php elseif (!$shownF): ?><p class="empty">لا يوجد عملاء في هذا التصنيف.</p>
-<?php else: ?><div class="tbl"><table><thead><tr><th>العميل</th><th>العقود</th><th>الإجمالي (ريال)</th><th>المدفوع</th><th>المتبقي</th><th>المتأخر</th><th>متأخر من</th></tr></thead><tbody>
+<?php else: ?><div class="tbl"><table><thead><tr><th>العميل</th><th>رقم السجل</th><th>الرقم الضريبي</th><th>العقود</th><th>الإجمالي (ريال)</th><th>المدفوع</th><th>المتبقي</th><th>المتأخر</th><th>متأخر من</th></tr></thead><tbody>
 <?php foreach ($shownF as $r): ?><tr>
 <td><a href="<?= e($r['link']) ?>"><b><?= e($r['name']) ?></b></a></td>
+<td class="num"><?= $r['cr'] !== '' ? e($r['cr']) : '<span class="mu">—</span>' ?></td>
+<td class="num"><?= $r['vat'] !== '' ? e($r['vat']) : '<span class="mu">—</span>' ?></td>
 <td class="num"><?= $r['n'] + $r['ln'] ?><?= $r['ln'] ? '<span class="l2 mu">منها ' . $r['ln'] . ' قديم</span>' : '' ?></td>
 <td><b><?= money($r['value']) ?></b><?= $split($r['nv'], $r['lv']) ?></td>
 <td><?= money($r['paid']) ?><?= $split($r['np'], $r['lp']) ?></td>
@@ -32,7 +34,7 @@ $split = fn($n, $l) => $l > 0 ? '<span class="l2 mu">جديد ' . number_format(
 <td><?= $r['late'] > 0.009 ? '<b>' . money($r['late']) . '</b><span class="l2 mu">' . $r['lateN'] . ' بند</span>' : '<span class="mu">—</span>' ?></td>
 <td><?= $r['since'] !== '' ? ard($r['since']) . ' <span class="pill dg">' . $r['days'] . ' يوم</span>' : '<span class="mu">—</span>' ?></td></tr>
 <?php endforeach; ?>
-<tr><th>الإجمالي</th><th class="num"><?= $T['n'] ?></th><th><?= money($T['value']) ?></th><th><?= money($T['paid']) ?></th><th><?= money($T['rem']) ?></th><th><?= money($T['late']) ?></th><th></th></tr>
+<tr><th>الإجمالي</th><th></th><th></th><th class="num"><?= $T['n'] ?></th><th><?= money($T['value']) ?></th><th><?= money($T['paid']) ?></th><th><?= money($T['rem']) ?></th><th><?= money($T['late']) ?></th><th></th></tr>
 </tbody></table></div><?php endif; ?></section>
 <section class="card"><h2>تفاصيل المتأخرات <span class="mu">الأقدم أولاً</span></h2>
 <?php if (!$FB['late']): ?><p class="empty">لا توجد مبالغ متأخرة.</p><?php else: ?>

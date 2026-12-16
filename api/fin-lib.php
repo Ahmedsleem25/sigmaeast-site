@@ -50,6 +50,7 @@ function fin_board($reqs, $pay, $today) {
     if (($c['to'] ?? '') !== '' && $c['to'] < $today) $addLate($k, $left, $c['to'], 'عقد قديم ' . ($c['no'] !== '' ? $c['no'] : mb_substr($c['eq'], 0, 30)) . ' · انتهت مدته', '?p=lg&c=' . $c['cid']);
   }
   foreach ($lg['pay'] as $p) if (isset($cls[$p['cid']])) { $k = 'c:' . $p['cid']; $row($k, $cls[$p['cid']]['name'], '?p=cl&c=' . $p['cid']); $rows[$k]['lp'] += $p['amount']; }
+  foreach ($rows as $k => &$r) { $cc = str_starts_with($k, 'c:') ? ($cls[substr($k, 2)] ?? []) : []; $r['cr'] = (string)($cc['cr'] ?? ''); $r['vat'] = (string)($cc['vat'] ?? ''); } unset($r);
   $T = ['value' => 0.0, 'paid' => 0.0, 'rem' => 0.0, 'late' => 0.0, 'lateC' => 0, 'n' => 0];
   foreach ($rows as $k => &$r) {
     $r['value'] = $r['nv'] + $r['lv']; $r['paid'] = $r['np'] + $r['lp']; $r['rem'] = $r['nrem'] + $r['lrem'];
