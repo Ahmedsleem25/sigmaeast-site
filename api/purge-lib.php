@@ -51,7 +51,7 @@ function pg_plan($kind, $id) {
       $lg = function_exists('lg_all') ? lg_sum(lg_all(), $clid) : ['n' => 0, 'np' => 0];
       $pt = function_exists('pt_get') ? pt_get($clid) : ['on' => false];
       if ($more) $p['clientKeep'] = 'له ' . count($more) . ' طلب تاني';
-      elseif (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) $p['clientKeep'] = 'له شغل قديم مسجل';
+      elseif (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) $p['clientKeep'] = 'له عقود أو دفعات مُدخلة يدوياً';
       elseif (!empty($pt['on'])) $p['clientKeep'] = 'ظاهر في شركاء النجاح على الموقع';
     }
   }
@@ -127,7 +127,7 @@ function pg_client_plan($clid) {
   foreach ($cs as $c) if (isset($rids[$c['qid'] ?? ''])) $on[] = $c['no'];
   if ($on) return ['err' => 'العميل عليه ' . (count($on) > 1 ? 'عقود' : 'عقد') . ' (' . implode('، ', $on) . '). احذف العقد من صفحته الأول، أو سيب العميل.'];
   $lg = function_exists('lg_all') ? lg_sum(lg_all(), $clid) : ['n' => 0, 'np' => 0];
-  if (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) return ['err' => 'العميل له شغل قديم مسجل (' . $lg['n'] . ' عقد قديم، ' . $lg['np'] . ' دفعة). احذفه من صفحة الشغل القديم الأول لو هو تجربة.'];
+  if (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) return ['err' => 'العميل له عقود أو دفعات مُدخلة يدوياً (' . $lg['n'] . ' عقد، ' . $lg['np'] . ' دفعة). احذفها من صفحة «الفواتير والسندات» الأول لو هي تجربة.'];
   $subs = [];
   foreach (array_keys($rids) as $rid) {
     $sp = pg_plan('q', $rid);

@@ -34,9 +34,9 @@ foreach ($ids as $id): $e = $eq[$id]; ?>
 <?php for ($d = 1; $d <= $nd; $d++) { $ds = sprintf('%s-%02d', $ym, $d); $b = fl_day_booking($id, $ds, $bk, $eq);
   echo '<td class="' . ($b ? ($b['kind'] === 'maint' ? 'mt' : 'bk') : '') . ($ds === $today ? ' td' : '') . '"' . ($b ? ' title="' . e(($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . ': ' . $b['from'] . ' ← ' . $b['to'] . ($b['client'] ? ' · ' . $b['client'] : '')) . '"' : '') . '></td>'; } ?></tr>
 <?php endforeach; endforeach;
-if ($lgM) { echo '<tr><td class="n" colspan="' . ($nd + 1) . '" style="background:var(--bg);font-weight:600">الشغل القديم</td></tr>';
-  foreach ($lgM as $c) { $t = 'شغل قديم: ' . $c['from'] . ' ← ' . (($c['to'] ?? '') !== '' ? $c['to'] : $c['from']) . ' · ' . $lgName($c);
-    echo '<tr><td class="n"><a class="en" href="?p=lg&amp;c=' . e($c['cid']) . '">' . e($c['no'] !== '' ? $c['no'] : 'عقد قديم') . '</a> <span class="mu">' . e(mb_substr($c['eq'] ?: $lgName($c), 0, 40)) . '</span></td>';
+if ($lgM) { echo '<tr><td class="n" colspan="' . ($nd + 1) . '" style="background:var(--bg);font-weight:600">عقود مُدخلة يدوياً</td></tr>';
+  foreach ($lgM as $c) { $t = 'عقد يدوي: ' . $c['from'] . ' ← ' . (($c['to'] ?? '') !== '' ? $c['to'] : $c['from']) . ' · ' . $lgName($c);
+    echo '<tr><td class="n"><a class="en" href="?p=lg&amp;c=' . e($c['cid']) . '">' . e($c['no'] !== '' ? $c['no'] : 'عقد يدوي') . '</a> <span class="mu">' . e(mb_substr($c['eq'] ?: $lgName($c), 0, 40)) . '</span></td>';
     for ($d = 1; $d <= $nd; $d++) { $ds = sprintf('%s-%02d', $ym, $d); $in = $ds >= $c['from'] && $ds <= (($c['to'] ?? '') !== '' ? $c['to'] : $c['from']);
       echo '<td class="' . ($in ? 'bk' : '') . ($ds === $today ? ' td' : '') . '"' . ($in ? ' title="' . e($t) . '"' : '') . '></td>'; }
     echo '</tr>'; } } ?></tbody></table></div><?php } ?></section>
@@ -53,6 +53,6 @@ if ($lgM) { echo '<tr><td class="n" colspan="' . ($nd + 1) . '" style="backgroun
 <div class="tbl"><table><thead><tr><th>المعدة / الطقم</th><th>الفترة</th><th>النوع</th><th>العميل والموقع</th><th>المرجع</th><th></th></tr></thead><tbody>
 <?php foreach ($upcoming as $b): ?><tr><td><?= e(fl_target_label($b['target'], $eq, $crews)) ?></td><td class="en"><?= e($b['from'] . ' ← ' . $b['to']) ?></td><td><span class="pill <?= $b['kind'] === 'maint' ? 'wr' : 'pr' ?>"><?= $b['kind'] === 'maint' ? 'صيانة' : 'تأجير' ?></span></td><td><?= e(trim($b['client'] . ' · ' . $b['site'], ' ·')) ?></td><td class="en"><?= e($b['ref']) ?></td>
 <td><?php if ($cEd) echo '<details><summary class="btn gh sm dg">إلغاء</summary><form method="post" class="bar" style="margin-top:6px">' . $hid('bk_cancel') . '<input type="hidden" name="id" value="' . e($b['id']) . '"><input name="reason" placeholder="السبب" maxlength="200"><button class="btn sm dg">تأكيد الإلغاء</button></form></details>'; ?></td></tr><?php endforeach;
-foreach ($lgUp as $c) echo '<tr><td>' . e(mb_substr($c['eq'], 0, 60) ?: '—') . '</td><td class="en">' . e($c['from'] . ' ← ' . (($c['to'] ?? '') !== '' ? $c['to'] : '—')) . '</td><td><span class="pill plain">شغل قديم</span></td><td>' . e(trim($lgName($c) . ' · ' . ($c['site'] ?? ''), ' ·')) . '</td><td class="en"><a href="?p=lg&amp;c=' . e($c['cid']) . '">' . e($c['no'] !== '' ? $c['no'] : 'عقد قديم') . '</a></td><td></td></tr>'; ?>
+foreach ($lgUp as $c) echo '<tr><td>' . e(mb_substr($c['eq'], 0, 60) ?: '—') . '</td><td class="en">' . e($c['from'] . ' ← ' . (($c['to'] ?? '') !== '' ? $c['to'] : '—')) . '</td><td><span class="pill plain">عقد يدوي</span></td><td>' . e(trim($lgName($c) . ' · ' . ($c['site'] ?? ''), ' ·')) . '</td><td class="en"><a href="?p=lg&amp;c=' . e($c['cid']) . '">' . e($c['no'] !== '' ? $c['no'] : 'عقد يدوي') . '</a></td><td></td></tr>'; ?>
 </tbody></table></div><?php } ?></section>
 </main>

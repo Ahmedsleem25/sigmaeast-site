@@ -65,15 +65,15 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <?= $crcBox($C['id'], $C) ?>
 <?= $ptBox($C) ?>
 <?php if ($acOn): $A = $acc($C); if ($A['n'] || $A['ln'] || $A['paid']): ?>
-<section class="card" id="acc"><h2>حساب العميل <span class="mu">الشغل الجديد والقديم معاً</span></h2>
-<dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($A['value']) ?> <small>ريال · <?= $A['qy'] ? $A['n'] . ' عقد جديد و' . $A['ln'] . ' فاتورة قيود' : ($A['n'] + $A['ln']) . ' عقد' . ($A['ln'] ? '، منها ' . $A['ln'] . ' قديم' : '') ?></small></dd></div>
-<div><dt>المحصّل</dt><dd><?= money($A['paid']) ?> <small>ريال<?= $A['lp'] ? ' · منها ' . money($A['lp']) . ' شغل قديم' : '' ?></small></dd></div>
+<section class="card" id="acc"><h2>حساب العميل <span class="mu">كل العقود والفواتير</span></h2>
+<dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($A['value']) ?> <small>ريال · <?= $A['qy'] ? $A['n'] . ' عقد و' . $A['ln'] . ' فاتورة قيود' : ($A['n'] + $A['ln']) . ' عقد' . ($A['ln'] ? '، منها ' . $A['ln'] . ' مُدخل يدوياً' : '') ?></small></dd></div>
+<div><dt>المحصّل</dt><dd><?= money($A['paid']) ?> <small>ريال<?= $A['lp'] ? ' · منها ' . money($A['lp']) . ' من فواتير قيود والعقود المُدخلة يدوياً' : '' ?></small></dd></div>
 <div><dt>المتبقي</dt><dd><?= money($A['rem']) ?> <small>ريال</small></dd></div></dl></section>
 <?php endif; endif; ?>
 <?php if (sg_is_admin()): require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgS = lg_sum($lgD, $C['id']); ?>
-<section class="card" id="lgcl"><h2>الشغل القديم <span class="mu"><?= $lgS['n'] ?> عقد · <?= $lgS['np'] ?> دفعة</span></h2><?php if (!$lgS['n'] && !$lgS['np']) echo '<p class="mu">لا يوجد شغل قديم مسجل لهذا العميل.</p>'; else { ?>
+<section class="card" id="lgcl"><h2>الفواتير والسندات <span class="mu"><?= $lgS['n'] ?> عقد · <?= $lgS['np'] ?> دفعة</span></h2><?php if (!$lgS['n'] && !$lgS['np']) echo '<p class="mu">لا توجد فواتير أو عقود مُدخلة يدوياً لهذا العميل.</p>'; else { ?>
 <dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($lgS['total']) ?> <small>ريال</small></dd></div><div><dt>المحصّل</dt><dd><?= money($lgS['paid']) ?> <small>ريال</small></dd></div><div><dt>المتبقي</dt><dd><?= money($lgS['rem']) ?> <small>ريال</small></dd></div></dl><?php } ?>
-<p class="acts" style="margin:12px 0 0"><a class="btn gh sm" href="?p=lg&c=<?= e($C['id']) ?>">فتح الشغل القديم</a><?php if (!sg_previewing()) echo ' <a class="btn gh sm" href="?p=lg&c=' . e($C['id']) . '#addc">+ عقد قديم</a>'; ?></p></section>
+<p class="acts" style="margin:12px 0 0"><a class="btn gh sm" href="?p=lg&c=<?= e($C['id']) ?>">فتح الفواتير والسندات</a><?php if (!sg_previewing()) echo ' <a class="btn gh sm" href="?p=lg&c=' . e($C['id']) . '#addc">+ عقد يدوي</a>'; ?></p></section>
 <?php endif; ?>
 <section class="card"><h2>الطلبات <span class="mu"><?= count($rq) ?></span></h2><?php if (!$rq) echo '<p class="mu">لا توجد طلبات مرتبطة بعد. اربط الطلب من صفحته.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>الطلب</th><th>المعدة</th><th>المسؤول</th><th>التاريخ</th></tr></thead><tbody>

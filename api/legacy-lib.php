@@ -1,5 +1,5 @@
 <?php
-// Old work (الشغل القديم): contracts and collections from before the new system, typed in by the admin as they were.
+// Typed-in work (الفواتير والسندات): contracts and collections the admin types in by hand, as they were.
 // Kept apart from the quote → contract → payment workflow: no quotes, approvals, invoices or client links. Admin only.
 if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
 const LG_FILE = 'legacy.json';
@@ -22,7 +22,7 @@ function lg_sum($d, $cid = '') {
 function lg_on() { return function_exists('sg_is_admin') && sg_is_admin(); }
 function lg_ctr_state($c, $day) { $f = $c['from'] ?? ''; $t = $c['to'] ?? '';
   if ($f === '' && $t === '') return 'nodate'; if ($t !== '' && $t < $day) return 'ended'; if ($f !== '' && $f > $day) return 'later'; return $f !== '' && $t !== '' ? 'active' : 'nodate'; }
-const LG_CTR_ST = ['active' => ['سارٍ (شغل قديم)', 'ok'], 'ended' => ['منتهي (شغل قديم)', 'plain'], 'later' => ['لم يبدأ (شغل قديم)', 'pr'], 'nodate' => ['شغل قديم', 'plain']];
+const LG_CTR_ST = ['active' => ['شغّال', 'ok'], 'ended' => ['منتهي', 'plain'], 'later' => ['لم يبدأ', 'pr'], 'nodate' => ['بدون تاريخ', 'plain']];
 function lg_active_n($d, $day, $cid = '') { $n = 0; foreach ($d['ctr'] as $c) if (($cid === '' || $c['cid'] === $cid) && lg_ctr_state($c, $day) === 'active') $n++; return $n; }
 function lg_month_paid($d, $ym) { $s = 0; foreach ($d['pay'] as $p) if (substr($p['date'] ?? '', 0, 7) === $ym) $s += (float)$p['amount']; return round($s, 2); }
 // old contracts whose period touches the days from $a to $b (both Y-m-d)

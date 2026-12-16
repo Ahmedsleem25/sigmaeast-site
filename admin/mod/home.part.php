@@ -58,10 +58,10 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  $hRows = []; foreach ($HF['rows'] as $k => $r) $hRows[$k] = ['n' => $r['name'], 'u' => $r['link'], 'nv' => round($r['nv'], 2), 'np' => round($r['np'], 2), 'nr' => round($r['nrem'], 2), 'lv' => round($r['lv'], 2), 'lp' => round($r['lp'], 2), 'lr' => round($r['lrem'], 2), 'rt' => round($r['ret'], 2)];
  $hIt = fn($x, $d) => ['k' => $x['key'], 'w' => $x['what'], 'a' => $x['amount'], 'd' => $x[$d], 'g' => $x['days'], 'u' => $x['link'], 's' => $x['src'] ?? 'new'];
  $hData = ['today' => $today, 'rows' => $hRows, 'late' => array_map(fn($x) => $hIt($x, 'since'), $HF['late']), 'next' => array_map(fn($x) => $hIt($x, 'on'), $HF['next'])]; ?>
-<section class="card hmoney" id="hm" aria-label="الفلوس عند العملاء"><h2>الفلوس عند العملاء <span class="mu">الشغل الجديد والقديم مع بعض · للعرض بس</span> <a href="?p=fin">الملخص المالي</a></h2>
+<section class="card hmoney" id="hm" aria-label="الفلوس عند العملاء"><h2>الفلوس عند العملاء <span class="mu">كل العقود والفواتير · للعرض بس</span> <a href="?p=fin">الملخص المالي</a></h2>
 <form class="hm-f" role="search" aria-label="فلاتر الفلوس" onsubmit="return false">
  <label class="hm-s"><span class="sr">بحث باسم العميل</span><input type="search" id="hmQ" placeholder="ابحث باسم العميل" autocomplete="off"></label>
- <nav class="tabs" id="hmT" aria-label="نوع الشغل"><a href="#hm" data-t="" aria-current="page">الكل</a><a href="#hm" data-t="new">الجديد</a><a href="#hm" data-t="old">القديم</a></nav>
+ <nav class="tabs" id="hmT" aria-label="حالة العميل"><a href="#hm" data-t="" aria-current="page">الكل</a><a href="#hm" data-t="late">متأخر</a><a href="#hm" data-t="run">شغّال</a><a href="#hm" data-t="done">منتهي</a></nav>
  <label><span>عمر التأخير</span><select id="hmA"><option value="">كل المتأخرات</option><option value="0-30">أقل من 30 يوم</option><option value="31-90">من 31 لـ 90 يوم</option><option value="91-180">من 91 لـ 180 يوم</option><option value="181-99999">أكتر من 180 يوم</option></select></label>
  <label><span>مواعيد السداد</span><select id="hmP"><option value="7">خلال 7 أيام</option><option value="30" selected>خلال 30 يوم</option><option value="90">خلال 3 شهور</option><option value="365">خلال سنة</option><option value="99999">كل المواعيد</option></select></label>
  <button type="button" class="btn s sm" id="hmR" hidden>مسح الفلاتر</button>
@@ -82,7 +82,7 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  <div><h3 class="hm3">العملاء <span class="mu" id="hmCn"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>المتبقي (ريال)</th><th>المتأخر</th><th>متأخر من</th></tr></thead><tbody id="hmCl"></tbody></table></div><button type="button" class="btn s sm" id="hmMore" hidden>عرض كل العملاء</button></div>
  <div><h3 class="hm3">مواعيد السداد الجاية <span class="mu" id="hmNn"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>البند</th><th>المبلغ (ريال)</th><th>الموعد</th></tr></thead><tbody id="hmNx"></tbody></table></div><button type="button" class="btn s sm" id="hmMore2" hidden>عرض كل المواعيد</button></div>
 </div>
-<p class="mu" style="font-size:13px;margin:10px 0 0">فواتير قيود بتستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة. الأرقام هنا للعرض بس، والتعديل من صفحات الدفعات والفواتير والشغل القديم.</p>
+<p class="mu" style="font-size:13px;margin:10px 0 0">فواتير قيود بتستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة. الأرقام هنا للعرض بس، والتعديل من صفحات الدفعات والفواتير وصفحة «الفواتير والسندات».</p>
 <noscript><p class="mu">الفلاتر والرسوم محتاجة تشغيل JavaScript في المتصفح. الأرقام فوق صحيحة من غيرها، والتفاصيل في «الملخص المالي».</p></noscript>
 <script type="application/json" id="hmData"><?= json_encode($hData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script>
@@ -93,7 +93,9 @@ const f0=n=>Math.round(n).toLocaleString('en-US'),esc=s=>String(s).replace(/[&<>
 const dt=d=>{const p=d.split('-');return (+p[2])+' '+M[+p[1]-1]+' '+p[0]};
 const S={q:'',t:'',a:'',p:30,all:false,all2:false};
 const inAge=g=>{if(!S.a)return true;const [x,y]=S.a.split('-').map(Number);return g>=x&&g<=y};
-const okT=s=>!S.t||S.t===s,okQ=k=>!S.q||(D.rows[k]&&D.rows[k].n.toLowerCase().includes(S.q));
+const lateBy={};D.late.forEach(x=>{lateBy[x.k]=(lateBy[x.k]||0)+x.a});
+const stOf=k=>{const r=D.rows[k];return (lateBy[k]||0)>0.009?'late':(r.nr+r.lr)>0.009?'run':'done'};
+const okT=k=>!S.t||(D.rows[k]&&stOf(k)===S.t),okQ=k=>!S.q||(D.rows[k]&&D.rows[k].n.toLowerCase().includes(S.q));
 function bars(el,data,opt){ // data: [{l,v,cls,key}] simple vertical bars, values in riyals
  const W=360,H=150,mx=Math.max(1,...data.map(d=>d.v)),bw=W/data.length;
  el.innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+(H+30)+'" role="img" aria-label="'+esc(opt.label)+'">'+data.map((d,i)=>{const h=Math.round(d.v/mx*(H-24)),x=i*bw+bw*.18,w=bw*.64;
@@ -103,10 +105,10 @@ function donut(el,parts){const t=parts.reduce((a,p)=>a+p.v,0)||1;let a=0,R=52,C=
  parts.forEach(p=>{const l=p.v/t*C;o+='<circle r="'+R+'" cx="70" cy="70" fill="none" stroke-width="20" class="'+p.cls+'" stroke-dasharray="'+l+' '+(C-l)+'" stroke-dashoffset="'+(-a)+'"><title>'+esc(p.l)+': '+f0(p.v)+' ريال</title></circle>';a+=l});
  el.innerHTML='<svg viewBox="0 0 140 140" class="dn" role="img" aria-label="المدفوع والمتبقي"><g transform="rotate(-90 70 70)">'+o+'</g><text x="70" y="66" class="dv">'+Math.round(parts[0].v/t*100)+'%</text><text x="70" y="86" class="dl">مدفوع</text></svg><ul class="lg">'+parts.map(p=>'<li><i class="'+p.cls+'"></i>'+esc(p.l)+' <b class="num">'+f0(p.v)+'</b></li>').join('')+'</ul>';}
 function draw(){
- const keys=Object.keys(D.rows).filter(okQ),late=D.late.filter(x=>okT(x.s)&&okQ(x.k)),lateA=late.filter(x=>inAge(x.g)),next=D.next.filter(x=>okT(x.s)&&okQ(x.k));
+ const keys=Object.keys(D.rows).filter(k=>okQ(k)&&okT(k)),late=D.late.filter(x=>okT(x.k)&&okQ(x.k)),lateA=late.filter(x=>inAge(x.g)),next=D.next.filter(x=>okT(x.k)&&okQ(x.k));
  const nextP=next.filter(x=>x.g<=S.p);let V=0,P=0,R=0,RT=0;const per={};
- keys.forEach(k=>{const r=D.rows[k],v=(S.t!=='old'?r.nv:0)+(S.t!=='new'?r.lv:0),p=(S.t!=='old'?r.np:0)+(S.t!=='new'?r.lp:0),rm=(S.t!=='old'?r.nr:0)+(S.t!=='new'?r.lr:0);
-  V+=v;P+=p;R+=rm;if(S.t!=='new')RT+=r.rt;per[k]={k,n:r.n,u:r.u,v,rem:rm,late:0,since:'',g:0}});
+ keys.forEach(k=>{const r=D.rows[k],v=r.nv+r.lv,p=r.np+r.lp,rm=r.nr+r.lr;
+  V+=v;P+=p;R+=rm;RT+=r.rt;per[k]={k,n:r.n,u:r.u,v,rem:rm,late:0,since:'',g:0}});
  lateA.forEach(x=>{const c=per[x.k];if(!c)return;c.late+=x.a;if(!c.since||x.d<c.since){c.since=x.d;c.g=x.g}});
  const L=lateA.reduce((a,x)=>a+x.a,0),N=nextP.reduce((a,x)=>a+x.a,0);
  let list=Object.values(per).filter(c=>c.v>0||c.rem>0);if(S.a)list=list.filter(c=>c.late>0.009);
@@ -124,7 +126,7 @@ function draw(){
  $('hmCl').innerHTML=shown.length?shown.map(c=>'<tr><td><a href="'+esc(c.u)+'"><b>'+esc(c.n)+'</b></a> <button type="button" class="lnk" data-q="'+esc(c.n)+'" title="عرض هذا العميل بس">تصفية</button></td><td>'+(c.rem>0.009?'<b class="num">'+f0(c.rem)+'</b>':'<span class="pill ok">خالص</span>')+'</td><td>'+(c.late>0.009?'<b class="num">'+f0(c.late)+'</b>':'<span class="mu">—</span>')+'</td><td>'+(c.since?dt(c.since)+' <span class="pill dg">'+c.g+' يوم</span>':'<span class="mu">—</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد عملاء بالفلاتر دي.</td></tr>';
  $('hmCn').textContent=list.length+' عميل';$('hmMore').hidden=list.length<=8;$('hmMore').textContent=S.all?'أقل':'عرض كل العملاء ('+list.length+')';
  const shown2=S.all2?nextP:nextP.slice(0,8);
- $('hmNx').innerHTML=shown2.length?shown2.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td><a href="'+esc(x.u)+'">'+esc(x.w)+'</a> <span class="pill plain">'+(x.s==='old'?'قديم':'جديد')+'</span></td><td><b class="num">'+f0(x.a)+'</b></td><td>'+dt(x.d)+' <span class="pill '+(x.g<=7?'wr':'')+'">'+(x.g===0?'اليوم':'بعد '+x.g+' يوم')+'</span></td></tr>').join(''):'<tr><td colspan="4" class="empty">لا توجد مواعيد سداد في الفترة دي.</td></tr>';
+ $('hmNx').innerHTML=shown2.length?shown2.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td><a href="'+esc(x.u)+'">'+esc(x.w)+'</a></td><td><b class="num">'+f0(x.a)+'</b></td><td>'+dt(x.d)+' <span class="pill '+(x.g<=7?'wr':'')+'">'+(x.g===0?'اليوم':'بعد '+x.g+' يوم')+'</span></td></tr>').join(''):'<tr><td colspan="4" class="empty">لا توجد مواعيد سداد في الفترة دي.</td></tr>';
  $('hmNn').textContent=nextP.length+' بند · '+f0(N)+' ريال';$('hmMore2').hidden=nextP.length<=8;$('hmMore2').textContent=S.all2?'أقل':'عرض كل المواعيد ('+nextP.length+')';
  $('hmR').hidden=!(S.q||S.t||S.a||S.p!==30);
  document.querySelectorAll('#hmT a').forEach(a=>a.dataset.t===S.t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
@@ -146,12 +148,12 @@ draw();
  <a class="tile t-hero" href="?p=req"><span class="tl">طلبات اليوم</span><b><?= $todayN ?></b><small>أمس <span class="num"><?= $yestN ?></span> · آخر 14 يوماً <span class="num"><?= $n14 ?></span></small></a>
  <a class="tile<?= $waitQ ? ' wr' : '' ?>" href="?p=req&s=<?= rawurlencode('أُرسل العرض') ?>"><span class="tl">عروض بانتظار رد العميل</span><b><?= count($waitQ) ?></b><small><?= $waitQ ? 'أقدمها ' . e($ago(min(array_column($waitQ, 'ts')))) : 'لا توجد عروض معلقة' ?></small></a>
 <?php endif; if ($canCtr): ?>
- <a class="tile ok" href="?p=ctr"><span class="tl">عقود نشطة</span><b><?= $ctrAct + $lgAct ?></b><small><?= $ctrUp ? 'موقعة بانتظار الاعتماد <span class="num">' . $ctrUp . '</span>' : 'لا توجد عقود بانتظار الاعتماد' ?><?= $lgAct ? ' · منها <span class="num">' . $lgAct . '</span> من الشغل القديم' : '' ?></small></a>
+ <a class="tile ok" href="?p=ctr"><span class="tl">عقود نشطة</span><b><?= $ctrAct + $lgAct ?></b><small><?= $ctrUp ? 'موقعة بانتظار الاعتماد <span class="num">' . $ctrUp . '</span>' : 'لا توجد عقود بانتظار الاعتماد' ?><?= $lgAct ? ' · منها <span class="num">' . $lgAct . '</span> مُدخل يدوياً' : '' ?></small></a>
 <?php endif; if ($fleetOn): ?>
  <a class="tile" href="?p=idle"><span class="tl">المعدات المؤجرة / المتاحة</span><b><span class="num"><?= $flSt['rented'] ?? 0 ?></span> <i>/</i> <span class="num"><?= $flSt['available'] ?? 0 ?></span></b><small>من <span class="num"><?= count($flEq) ?></span> معدة · صيانة <span class="num"><?= $flSt['maintenance'] ?? 0 ?></span></small></a>
 <?php endif; if ($canPay || $canInv): ?>
  <a class="tile t-w<?= $overdue > 0 ? ' dg' : '' ?>" href="<?= $canPay ? '?p=pay&f=late' : '?p=inv' ?>"><span class="tl">المتأخرات</span><b><?= number_format($overdue) ?> <i>ريال</i></b><small><?= $overdue > 0 ? 'دفعات وفواتير متأخرة على <span class="num">' . $overdueN . '</span> ' . ($overdueN === 1 ? 'عميل أو فاتورة' : 'عملاء وفواتير') : 'لا توجد متأخرات' ?></small></a>
- <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected) ?> <i>ريال</i></b><small>المسجل كمدفوع منذ أول الشهر<?= $lgMon ? ' · منها <span class="num">' . number_format($lgMon) . '</span> من الشغل القديم' : '' ?></small></a>
+ <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected) ?> <i>ريال</i></b><small>المسجل كمدفوع منذ أول الشهر<?= $lgMon ? ' · منها <span class="num">' . number_format($lgMon) . '</span> من الدفعات المُدخلة يدوياً' : '' ?></small></a>
 <?php endif; ?>
 <?php if ($canReq): $mx = max(1, max($d14)); ?>
  <section class="tile t-chart"><h2>الطلبات آخر 14 يوماً <span class="mu"><span class="num"><?= $n14 ?></span> طلب<?php $c = $pct($n14, $p14); if ($c !== null) echo ' · ' . ($c >= 0 ? 'زيادة' : 'نقص') . ' <span class="num">' . abs($c) . '%</span> عن الأسبوعين السابقين'; ?></span></h2>

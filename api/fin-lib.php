@@ -50,24 +50,25 @@ function fin_board($reqs, $pay, $today) {
     foreach ($b['inv'] as $i) if (inv_is_late($i, $today)) $addLate($k, $i['T']['total'] - inv_paid_sum($i), $i['due'], 'فاتورة ' . ($i['no'] ?: 'بدون رقم') . ' · ' . inv_plabel($i['month']), '?p=inv&i=' . $i['id']);
       elseif (in_array($i['state'] ?? '', ['issued', 'part'], true)) $addNext($k, $i['T']['total'] - inv_paid_sum($i), (string)($i['due'] ?? ''), 'فاتورة ' . ($i['no'] ?: 'بدون رقم') . ' · ' . inv_plabel($i['month']), '?p=inv&i=' . $i['id']);
   }
-  // old work from Qoyod: an invoice is due one month after its date, its quality-of-work retention one year after it (Ahmed, 16 Dec 2026)
+  // Qoyod invoices: an invoice is due one month after its date, its quality-of-work retention one year after it (Ahmed, 16 Dec 2026)
   $qy = function_exists('qy_all') ? qy_all() : ['inv' => [], 'cus' => []]; $qyC = function_exists('qy_cids') ? qy_cids($qy) : [];
+  $qyNo = []; foreach ((array)($qy['ctr'] ?? []) as $c) foreach ($c['refs'] ?? [] as $r) $qyNo[$r] = ' · عقد ' . $c['no'];
   foreach ($qy['inv'] as $i) {
-    if (!empty($i['draft'])) continue; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue;
+    if (!empty($i['draft'])) continue; $cno = $qyNo[$i['ref']] ?? ''; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue;
     $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid);
     $rows[$k]['qn']++; $rows[$k]['lv'] += $i['total']; $rows[$k]['lp'] += $i['paid']; $rows[$k]['lrem'] += $i['due'] + $i['ret']; $rows[$k]['ret'] += $i['ret'];
-    if ($i['due'] > 0.009 && $i['due_on'] < $today) $addLate($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . ($i['desc'] !== '' ? ' · ' . mb_substr($i['desc'], 0, 40) : ''), '?p=lg&c=' . $cid . '#qy', 'old');
-    if ($i['ret'] > 0.009 && $i['ret_on'] < $today) $addLate($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'], '?p=lg&c=' . $cid . '#qy', 'old');
-    $addNext($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'], '?p=lg&c=' . $cid . '#qy', 'old');
-    $addNext($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'], '?p=lg&c=' . $cid . '#qy', 'old');
+    if ($i['due'] > 0.009 && $i['due_on'] < $today) $addLate($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . $cno . ($i['desc'] !== '' ? ' · ' . mb_substr($i['desc'], 0, 40) : ''), '?p=lg&c=' . $cid . '#qy', 'old');
+    if ($i['ret'] > 0.009 && $i['ret_on'] < $today) $addLate($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
+    $addNext($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
+    $addNext($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
   }
-  // typed-in old work: no due dates were recorded, so what is left on a contract whose period has ended counts as late from its end date.
+  // typed-in contracts: no due dates were recorded, so what is left on a contract whose period has ended counts as late from its end date.
   // A client whose old work came from Qoyod takes its money from the Qoyod invoices only, so nothing is counted twice.
   foreach ($lg['ctr'] as $c) {
     if (!isset($cls[$c['cid']]) || isset($qyC[$c['cid']])) continue; $k = 'c:' . $c['cid']; $row($k, $cls[$c['cid']]['name'], '?p=cl&c=' . $c['cid']);
     $left = max(0, $c['total'] - lg_paid($lg, $c['id']));
     $rows[$k]['ln']++; $rows[$k]['lv'] += $c['total']; $rows[$k]['lrem'] += $left;
-    if (($c['to'] ?? '') !== '' && $c['to'] < $today) $addLate($k, $left, $c['to'], 'عقد قديم ' . ($c['no'] !== '' ? $c['no'] : mb_substr($c['eq'], 0, 30)) . ' · انتهت مدته', '?p=lg&c=' . $c['cid'], 'old');
+    if (($c['to'] ?? '') !== '' && $c['to'] < $today) $addLate($k, $left, $c['to'], 'عقد ' . ($c['no'] !== '' ? $c['no'] : mb_substr($c['eq'], 0, 30)) . ' · انتهت مدته', '?p=lg&c=' . $c['cid'], 'old');
   }
   foreach ($lg['pay'] as $p) if (isset($cls[$p['cid']]) && !isset($qyC[$p['cid']])) { $k = 'c:' . $p['cid']; $row($k, $cls[$p['cid']]['name'], '?p=cl&c=' . $p['cid']); $rows[$k]['lp'] += $p['amount']; }
   foreach ($rows as $k => &$r) { $cc = str_starts_with($k, 'c:') ? ($cls[substr($k, 2)] ?? []) : []; $r['cr'] = (string)($cc['cr'] ?? ''); $r['vat'] = (string)($cc['vat'] ?? ''); } unset($r);

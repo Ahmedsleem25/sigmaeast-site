@@ -19,7 +19,7 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
       $nc = ['name' => $newName, 'phone' => sigma_phone_wa($_POST['nphone'] ?? ''), 'unified' => crm_digits($_POST['nunified'] ?? '', 10)];
       $dup = crm_client_dupes($nc, $cls);
     }
-    if ($id !== '' && !$edit) $msg = 'العقد القديم غير موجود.';
+    if ($id !== '' && !$edit) $msg = 'العقد غير موجود.';
     elseif ($cid === '' && $newName === '') $msg = 'اختر العميل من القائمة، أو اكتب اسم عميل جديد.';
     elseif ($cid !== '' && !isset($cls[$cid])) $msg = 'العميل غير موجود.';
     elseif ($nc && mb_strlen($nc['name']) < 2) $msg = 'اكتب اسم العميل الجديد.';
@@ -32,9 +32,9 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
     else {
       if ($nc) {
         $cid = bin2hex(random_bytes(5));
-        $cls[$cid] = $nc + ['id' => $cid, 'kind' => 'company', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'address' => '', 'activity' => '', 'cname' => '', 'crole' => '', 'email' => '', 'managers' => [], 'level' => 'new', 'owner' => '', 'reqs' => [], 'src' => 'legacy', 'note' => 'أُضيف من الشغل القديم',
+        $cls[$cid] = $nc + ['id' => $cid, 'kind' => 'company', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'address' => '', 'activity' => '', 'cname' => '', 'crole' => '', 'email' => '', 'managers' => [], 'level' => 'new', 'owner' => '', 'reqs' => [], 'src' => 'legacy', 'note' => 'أُضيف من صفحة الفواتير والسندات',
           'created' => date('c'), 'by' => $lgName, 'upd' => date('c'), 'upd_by' => $lgName];
-        crm_clients_put($cls); sg_audit('إضافة عميل', $newName, 'من الشغل القديم');
+        crm_clients_put($cls); sg_audit('إضافة عميل', $newName, 'من صفحة الفواتير والسندات');
       }
       $rec = array_merge($old, $c, ['cid' => $cid]);
       if ($lgFile($rec)) {
@@ -43,8 +43,8 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
         foreach ($D['pay'] as &$p) if (($p['lc'] ?? '') === $id) $p['cid'] = $cid; unset($p); // payments follow the contract's client
         $D['ctr'][$id] = $rec; lg_put($D);
         $label = ($c['no'] !== '' ? $c['no'] : $c['eq']) . ' · ' . $cls[$cid]['name'];
-        sg_audit($edit ? 'تعديل عقد قديم' : 'إضافة عقد قديم', $label, number_format($c['total'], 2) . ' ريال');
-        $msg = ($edit ? 'حُفظ العقد القديم ' : 'أُضيف العقد القديم ') . $label . '.';
+        sg_audit($edit ? 'تعديل عقد يدوي' : 'إضافة عقد يدوي', $label, number_format($c['total'], 2) . ' ريال');
+        $msg = ($edit ? 'حُفظ العقد ' : 'أُضيف العقد ') . $label . '.';
         $_GET['c'] = $cid; unset($_GET['lc']);
       } elseif ($nc) $msg .= ' أُضيف العميل ' . $newName . '، اختره من القائمة وأعد إضافة العقد.';
     }
@@ -56,8 +56,8 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
     $m = ['date' => lg_date($_POST['date'] ?? ''), 'amount' => lg_amount($_POST['amount'] ?? ''), 'method' => array_key_exists($_POST['method'] ?? '', LG_METHODS) ? $_POST['method'] : 'other',
       'ref' => sigma_clean($_POST['ref'] ?? '', 80), 'note' => sigma_clean($_POST['note'] ?? '', 300)];
     $over = $lc !== '' && isset($D['ctr'][$lc]) ? lg_paid($D, $lc) - ($edit && ($old['lc'] ?? '') === $lc ? $old['amount'] : 0) + (float)$m['amount'] - $D['ctr'][$lc]['total'] : 0;
-    if ($id !== '' && !$edit) $msg = 'الدفعة القديمة غير موجودة.';
-    elseif ($lc !== '' && !isset($D['ctr'][$lc])) $msg = 'العقد القديم غير موجود.';
+    if ($id !== '' && !$edit) $msg = 'الدفعة غير موجودة.';
+    elseif ($lc !== '' && !isset($D['ctr'][$lc])) $msg = 'العقد غير موجود.';
     elseif ($cid === '' || !isset($cls[$cid])) $msg = 'اختر العقد أو العميل الذي دفع.';
     elseif ($m['amount'] === null || $m['amount'] <= 0) $msg = 'اكتب مبلغ الدفعة بالأرقام.';
     elseif (!$m['date']) $msg = 'اكتب تاريخ الدفعة.';
@@ -69,8 +69,8 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
         else { $rec['upd'] = date('c'); $rec['upd_by'] = $lgName; }
         $D['pay'][$id] = $rec; lg_put($D);
         $label = $cls[$cid]['name'] . ($lc !== '' ? ' · عقد ' . ($D['ctr'][$lc]['no'] ?: $D['ctr'][$lc]['eq']) : '');
-        sg_audit($edit ? 'تعديل دفعة قديمة' : 'إضافة دفعة قديمة', $label, number_format($m['amount'], 2) . ' ريال · ' . LG_METHODS[$m['method']] . ' · ' . $m['date']);
-        $msg = ($edit ? 'حُفظت الدفعة القديمة ' : 'أُضيفت الدفعة القديمة ') . number_format($m['amount'], 2) . ' ريال · ' . $label . '.';
+        sg_audit($edit ? 'تعديل دفعة يدوية' : 'إضافة دفعة يدوية', $label, number_format($m['amount'], 2) . ' ريال · ' . LG_METHODS[$m['method']] . ' · ' . $m['date']);
+        $msg = ($edit ? 'حُفظت الدفعة ' : 'أُضيفت الدفعة ') . number_format($m['amount'], 2) . ' ريال · ' . $label . '.';
         $_GET['c'] = $cid; unset($_GET['lp']);
       }
     }
@@ -83,8 +83,8 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
     else {
       unset($D[$k][$id]); lg_put($D);
       $nm = $cls[$r['cid']]['name'] ?? '';
-      sg_audit($k === 'ctr' ? 'حذف عقد قديم' : 'حذف دفعة قديمة', ($k === 'ctr' ? ($r['no'] ?: $r['eq']) : number_format($r['amount'], 2) . ' ريال') . ' · ' . $nm, $why);
-      $msg = ($k === 'ctr' ? 'حُذف العقد القديم.' : 'حُذفت الدفعة القديمة.');
+      sg_audit($k === 'ctr' ? 'حذف عقد يدوي' : 'حذف دفعة يدوية', ($k === 'ctr' ? ($r['no'] ?: $r['eq']) : number_format($r['amount'], 2) . ' ريال') . ' · ' . $nm, $why);
+      $msg = ($k === 'ctr' ? 'حُذف العقد.' : 'حُذفت الدفعة.');
       $_GET['c'] = $r['cid'];
     }
   }

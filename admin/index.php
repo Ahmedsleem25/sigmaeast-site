@@ -317,7 +317,7 @@ $NAV = [ // key => [label, icon, required permission, group]
   'fin' => ['الملخص المالي', 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'admin', 'العمل'],
   'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العمل'],
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العمل'],
-  'lg' => ['الشغل القديم', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'العمل'],
+  'lg' => ['الفواتير والسندات', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
   'idle' => ['المعدات الفاضية', 'M4 7h16v10H4zM8 11h8M12 7V4', 'eq', 'التشغيل'],
   'docs' => ['الأوراق الرسمية', 'M6 3h9l4 4v14H6zM9 14l2 2 4-4', 'docs', 'التشغيل'],
@@ -430,6 +430,8 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .ch .b-dg{fill:#e07a6e}.ch g.ck{cursor:pointer}.ch g.ck.on .b-dg,.ch g.ck:hover .b-dg{fill:var(--dg)}.ch g.ck:hover .b{fill:#e8b4ad}
 .lnk{background:none;border:0;padding:0 4px;color:var(--pr);font:inherit;font-size:12px;cursor:pointer}.lnk:hover{text-decoration:underline}
 @media(max-width:900px){.hm-ch{grid-template-columns:minmax(0,1fr)}}
+.qx{margin-top:14px;border-top:1px solid var(--ln);padding-top:10px}.qx>summary{cursor:pointer;font-weight:600;padding:6px 0}.qh{display:inline-block;margin-inline-start:6px;vertical-align:middle}.qh>summary{cursor:pointer;list-style:none}.qh ul{margin:8px 0 0;padding-inline-start:18px;font-size:13px;text-align:start;min-width:220px}.qh li{margin-bottom:8px}
+.qcc{border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:12px}.qch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}.qch b.num{font-size:17px}.qcn{flex:1 1 260px}.qcn input{width:100%}.qch small{flex-basis:100%}.qcw{color:var(--wr,#b45309);font-weight:600}.qc select{max-width:260px}.qcs{position:sticky;bottom:0;z-index:2}
 .g{display:grid;gap:20px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--ln-s);font-size:14px}.row:first-of-type{padding-top:0}.row:last-child{border-bottom:0;padding-bottom:0}
 .row b.num{font-weight:600}
@@ -604,7 +606,7 @@ if (!$auth): ?>
 <div class="kpis">
  <a class="kpi dg" href="?p=pay&f=late"><span>المتأخر</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
  <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
- <a class="kpi ok" href="?p=pay&f=paid"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth + $lgMonP) ?></b><small>ريال<?= $lgMonP ? ' · منها ' . number_format($lgMonP) . ' شغل قديم' : '' ?></small></a>
+ <a class="kpi ok" href="?p=pay&f=paid"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth + $lgMonP) ?></b><small>ريال<?= $lgMonP ? ' · منها ' . number_format($lgMonP) . ' من الدفعات المُدخلة يدوياً' : '' ?></small></a>
  <a class="kpi" href="?p=pay&f=nodate"><span>دفعات بدون موعد</span><b><?= $noDate ?></b><small>حدّد مواعيدها من الجدول</small></a>
 </div>
 <?php if ($lateC): ?>
@@ -636,9 +638,9 @@ if (!$auth): ?>
 </form></td></tr>
 <?php endforeach;
 foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
-<td><b><?= e($lgCl[$lgp['cid']]['name'] ?? '—') ?></b><span class="l2">شغل قديم<?= $lc ? ' · عقد <a href="?p=lg&amp;c=' . e($lgp['cid']) . '">' . e($lc['no'] !== '' ? $lc['no'] : mb_substr($lc['eq'], 0, 30)) . '</a>' : '' ?></span></td>
+<td><b><?= e($lgCl[$lgp['cid']]['name'] ?? '—') ?></b><span class="l2">دفعة يدوية<?= $lc ? ' · عقد <a href="?p=lg&amp;c=' . e($lgp['cid']) . '">' . e($lc['no'] !== '' ? $lc['no'] : mb_substr($lc['eq'], 0, 30)) . '</a>' : '' ?></span></td>
 <td><?= e(LG_METHODS[$lgp['method']] ?? 'دفعة') ?></td><td><b><?= money($lgp['amount']) ?></b></td><td><span class="mu">—</span></td>
-<td><span class="pill ok">مدفوعة · شغل قديم</span></td><td><?= ard($lgp['date']) . ($lgp['ref'] !== '' ? '<span class="l2">مرجع <span class="en">' . e($lgp['ref']) . '</span></span>' : '') ?></td>
+<td><span class="pill ok">مدفوعة · يدوية</span></td><td><?= ard($lgp['date']) . ($lgp['ref'] !== '' ? '<span class="l2">مرجع <span class="en">' . e($lgp['ref']) . '</span></span>' : '') ?></td>
 <td class="act"><a class="btn s sm" href="?p=lg&amp;c=<?= e($lgp['cid']) ?>">فتح</a></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?></section>
 <section class="card"><h2>الملخص اليومي على بريد الشركة <span class="pill <?= $paySet['mail'] ? 'ok' : '' ?>" style="margin-inline-start:auto"><?= $paySet['mail'] ? 'مفعّل' : 'متوقف' ?></span></h2>

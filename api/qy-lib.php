@@ -42,7 +42,7 @@ function qy_parse($text) {
 // is added as a new client. Invoices, receipts (قبض only) and credit notes are kept by their Qoyod number: a later upload adds new ones and
 // refreshes the paid and remaining amounts of ones brought in before. Nothing outside qoyod.json changes, apart from new clients.
 function qy_import($P, $who, &$cls, $file = '') {
-  $d = qy_all(); $now = date('c'); $n = ['inv_new' => 0, 'inv_upd' => 0, 'rcpt' => 0, 'crn' => 0, 'cl_new' => 0, 'cl_match' => 0, 'skip' => 0];
+  $d = qy_all(); $now = date('c'); $n = ['inv_new' => 0, 'inv_upd' => 0, 'rcpt' => 0, 'crn' => 0, 'cl_new' => 0, 'cl_match' => 0, 'skip' => 0, 'kept' => 0];
   $byName = []; foreach ($cls as $cid => $c) $byName[crm_norm_name($c['name'] ?? '')] = $cid;
   $cusName = []; foreach ($d['cus'] as $code => $c) $cusName[crm_norm_name($c['name'])] = $code;
   $ensure = function ($code, $name, $extra = []) use (&$d, &$cls, &$byName, &$cusName, &$n, $who, $now) {
@@ -75,18 +75,21 @@ function qy_import($P, $who, &$cls, $file = '') {
     $gap = round($tot - $paid - $due, 2); $draft = mb_strpos($st, 'مسود') !== false;
     $rec = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($i['desc'] ?? '', 300), 'net' => qy_num($i['net'] ?? ''), 'vat' => qy_num($i['vat'] ?? ''), 'total' => $tot, 'paid' => $paid, 'due' => $due,
       'ret' => !$draft && $gap > 0.5 ? $gap : 0.0, 'status' => $st, 'draft' => $draft, 'due_on' => qy_add($day, '+1 month'), 'ret_on' => qy_add($day, '+1 year'), 'at' => $now];
+    if (!empty($d['inv'][$ref]['edited'])) { $n['kept']++; continue; } // edited by hand in the admin: the upload leaves it as it is
     $n[isset($d['inv'][$ref]) ? 'inv_upd' : 'inv_new']++; $d['inv'][$ref] = $rec;
   }
   foreach ($P['rcpt'] as $r) {
     $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
     if (mb_strpos($r['type'] ?? '', 'قبض') === false) continue; // «صرف» is money paid to suppliers, not customer money
     if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
+    if (!empty($d['rcpt'][$ref]['edited'])) { $n['kept']++; continue; }
     $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
     $d['rcpt'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'party' => sigma_clean(qy_party($r['party'] ?? ''), 160), 'desc' => sigma_clean($r['desc'] ?? '', 300), 'amount' => qy_num($r['amount'] ?? ''), 'unalloc' => qy_num($r['unalloc'] ?? ''), 'at' => $now]; $n['rcpt']++;
   }
   foreach ($P['crn'] as $r) {
     $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
     if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
+    if (!empty($d['crn'][$ref]['edited'])) { $n['kept']++; continue; }
     $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
     $d['crn'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($r['desc'] ?? '', 300), 'net' => qy_num($r['net'] ?? ''), 'vat' => qy_num($r['vat'] ?? ''), 'total' => qy_num($r['total'] ?? ''), 'due' => qy_num($r['due'] ?? ''), 'status' => sigma_clean($r['status'] ?? '', 30), 'at' => $now]; $n['crn']++;
   }
@@ -105,3 +108,34 @@ function qy_sum($d, $cid = '') {
   return $o;
 }
 function qy_cids($d) { $o = []; foreach ($d['inv'] as $i) if (empty($i['draft']) && ($c = qy_cid($d, $i['code'])) !== '') $o[$c] = 1; return $o; }
+
+// Editing a Qoyod invoice, receipt or credit note by hand (Ahmed, 16 Dec 2026): main admin only, with a reason.
+// The number (ref) never changes. Every change keeps the old values in the record's own history, a copy of qoyod.json is kept before
+// the first edit of the day, and an edited record is marked so a later Qoyod upload leaves it as it is.
+const QY_KINDS = ['inv' => 'فاتورة', 'rcpt' => 'سند قبض', 'crn' => 'إشعار دائن'];
+const QY_EDIT = [
+  'inv' => ['date' => 'التاريخ', 'desc' => 'الوصف', 'net' => 'قبل الضريبة', 'vat' => 'الضريبة', 'total' => 'الإجمالي', 'paid' => 'المدفوع', 'due' => 'المستحق', 'ret' => 'حجز جودة الأعمال', 'due_on' => 'يستحق في', 'ret_on' => 'الحجز يستحق في', 'draft' => 'مسودة'],
+  'rcpt' => ['date' => 'التاريخ', 'desc' => 'الوصف', 'amount' => 'المبلغ'],
+  'crn' => ['date' => 'التاريخ', 'desc' => 'الوصف', 'net' => 'قبل الضريبة', 'vat' => 'الضريبة', 'total' => 'الإجمالي', 'due' => 'المستحق'],
+];
+function qy_backup_today() { $f = 'backup-qoyod-before-edit-' . date('Ymd') . '.json'; if (!file_exists(SIGMA_DATA . '/' . $f) && file_exists(SIGMA_DATA . '/' . QY_FILE)) copy(SIGMA_DATA . '/' . QY_FILE, SIGMA_DATA . '/' . $f); return $f; }
+// returns [record, changed fields] or [null, error]
+function qy_edit_apply($rec, $kind, $in, $who, $why) {
+  $why = trim((string)$why); if (mb_strlen($why) < 3) return [null, 'اكتب سبب التعديل.'];
+  $new = []; $old = [];
+  foreach (QY_EDIT[$kind] as $k => $lbl) {
+    if ($k === 'draft') { $v = !empty($in['draft']); }
+    elseif ($k === 'desc') { $v = sigma_clean($in[$k] ?? '', 300); }
+    elseif (in_array($k, ['date', 'due_on', 'ret_on'], true)) { $v = qy_day($in[$k] ?? ''); if ($v === '' && ($k === 'date' || trim((string)($in[$k] ?? '')) !== '')) return [null, 'التاريخ «' . $lbl . '» مش صحيح.']; }
+    else { $raw = trim((string)($in[$k] ?? '')); $n = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null); if ($n === null || $n < 0) return [null, 'اكتب «' . $lbl . '» بالأرقام.']; $v = round((float)$n, 2); }
+    $cur = $rec[$k] ?? ($k === 'draft' ? false : '');
+    $same = is_float($v) ? abs((float)$cur - $v) < 0.005 : $cur === $v;
+    if (!$same) { $old[$k] = $cur; $new[$k] = $v; }
+  }
+  if (!$new) return [null, 'مفيش حاجة اتغيرت.'];
+  // a new invoice date moves the due dates with it, unless they were typed in this same edit
+  if ($kind === 'inv' && isset($new['date'])) { if (!isset($new['due_on'])) { $old['due_on'] = $rec['due_on'] ?? ''; $new['due_on'] = qy_add($new['date'], '+1 month'); } if (!isset($new['ret_on'])) { $old['ret_on'] = $rec['ret_on'] ?? ''; $new['ret_on'] = qy_add($new['date'], '+1 year'); } }
+  $rec = array_merge($rec, $new); $rec['edited'] = 1;
+  $rec['hist'] = (array)($rec['hist'] ?? []); $rec['hist'][] = ['at' => date('c'), 'by' => $who, 'why' => sigma_clean($why, 200), 'old' => $old, 'new' => $new];
+  return [$rec, array_keys($new)];
+}

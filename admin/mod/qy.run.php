@@ -1,5 +1,5 @@
 <?php
-// Old work from Qoyod: the main admin uploads the export file (the same layout as the first one) and its customers, invoices, receipts and credit notes come in.
+// Qoyod: the main admin uploads the export file (the same layout as the first one) and its customers, invoices, receipts and credit notes come in.
 if (!defined('SIGMA_DATA')) exit;
 if ($act === 'qy_import' && sg_is_admin()) {
   require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
@@ -16,7 +16,25 @@ if ($act === 'qy_import' && sg_is_admin()) {
       if (count($cls) !== $before) crm_clients_put($cls);
       qy_put($QD);
       sg_audit('رفع ملف قيود', $up['name'], $n['inv_new'] . ' فاتورة جديدة، ' . $n['inv_upd'] . ' محدثة، ' . $n['cl_new'] . ' عميل جديد');
-      $msg = 'تم إدخال ملف قيود: ' . $n['inv_new'] . ' فاتورة جديدة، ' . $n['inv_upd'] . ' فاتورة اتحدثت، ' . $n['rcpt'] . ' سند قبض، ' . $n['crn'] . ' إشعار دائن، ' . $n['cl_new'] . ' عميل جديد.' . ($n['skip'] ? ' ' . $n['skip'] . ' سطر ما اتقراش.' : '');
+      $msg = 'تم إدخال ملف قيود: ' . $n['inv_new'] . ' فاتورة جديدة، ' . $n['inv_upd'] . ' فاتورة اتحدثت، ' . $n['rcpt'] . ' سند قبض، ' . $n['crn'] . ' إشعار دائن، ' . $n['cl_new'] . ' عميل جديد.' . ($n['kept'] ? ' ' . $n['kept'] . ' اتعدّلت بإيدك قبل كده فسيبناها زي ما هي.' : '') . ($n['skip'] ? ' ' . $n['skip'] . ' سطر ما اتقراش.' : '');
+    }
+  }
+}
+
+// Editing one Qoyod invoice, receipt or credit note by hand: main admin only, with a reason; the number stays, old values stay in its history.
+if ($act === 'qy_edit' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  $kind = (string)($_POST['kind'] ?? ''); $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_POST['ref'] ?? '')));
+  $QD = qy_all();
+  if (!isset(QY_EDIT[$kind]) || !isset($QD[$kind][$ref])) $msg = 'المستند غير موجود.';
+  else {
+    [$rec, $ch] = qy_edit_apply($QD[$kind][$ref], $kind, $_POST, sg_me()['name'] ?? $who, $_POST['why'] ?? '');
+    if (!$rec) $msg = $ch;
+    else {
+      qy_backup_today(); $QD[$kind][$ref] = $rec; qy_put($QD);
+      $lb = array_map(fn($k) => QY_EDIT[$kind][$k] ?? $k, $ch);
+      sg_audit('تعديل ' . QY_KINDS[$kind] . ' من قيود', $ref, implode('، ', $lb) . ' · السبب: ' . sigma_clean($_POST['why'] ?? '', 200));
+      $msg = 'تم تعديل ' . QY_KINDS[$kind] . ' ' . $ref . ': ' . implode('، ', $lb) . '. القيم اللي قبل التعديل محفوظة في سجل التعديلات.';
     }
   }
 }
