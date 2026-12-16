@@ -38,6 +38,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b><?= count($eq) ?></b></div><div class="kpi"><span>متاحة</span><b><?= $cnt['available'] ?? 0 ?></b></div><div class="kpi"><span>مؤجرة</span><b><?= $cnt['rented'] ?? 0 ?></b></div><div class="kpi"><span>صيانة</span><b><?= $cnt['maintenance'] ?? 0 ?></b></div></div>
+<?php require_once __DIR__ . '/sc.part.php'; echo $scBox($cEd); ?>
 <?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e($editE['code']) ?></h2><?= $eform($editE) ?></section><?php endif; ?>
 <section class="card"><h2>أطقم الأسفلت</h2>
 <?php if (!$crews) echo '<p class="empty">لا توجد أطقم بعد. أنشئ طقماً، أو اختر «طقم جديد» وأنت تضيف الفرادة.</p>'; ?>

@@ -90,3 +90,99 @@ function fl_day_booking($eid, $day, $bookings, $eq) {
   foreach ($bookings as $b) if (($b['state'] ?? '') !== 'cancelled' && $day >= $b['from'] && $day <= $b['to'] && in_array($eid, fl_targets_eq($b['target'], $eq), true)) return $b;
   return null;
 }
+
+// ---------- idle equipment (not rented now), for the team to work on, and the site's order (Ahmed, Dec 16 2026) ----------
+// idle: status «متاحة» and no rental or maintenance booking today. since: the last return from a client, else the end of its
+// last booking, else when it was added. next: its next booking, if one is coming.
+function fl_idle($today = null) {
+  $today = $today ?? date('Y-m-d'); $eq = fl_eq(); $bk = fl_bookings(); $out = [];
+  $back = []; // last return per machine, from the handover records
+  foreach (sigma_json('contracts.json') as $c) foreach ($c['handover'] ?? [] as $h) if (($h['dir'] ?? '') === 'in' && !empty($h['eid']) && ($h['date'] ?? '') > ($back[$h['eid']] ?? '')) $back[$h['eid']] = $h['date'];
+  foreach ($eq as $id => $e) {
+    if (!is_array($e) || ($e['status'] ?? '') !== 'available' || fl_day_booking($id, $today, $bk, $eq)) continue;
+    $last = ''; $next = null;
+    foreach ($bk as $b) {
+      if (($b['state'] ?? '') === 'cancelled' || !in_array($id, fl_targets_eq($b['target'], $eq), true)) continue;
+      if ($b['to'] < $today && $b['to'] > $last) $last = $b['to'];
+      if ($b['from'] > $today && (!$next || $b['from'] < $next['from'])) $next = $b;
+    }
+    $since = max($back[$id] ?? '', $last) ?: substr($e['created'] ?? '', 0, 10);
+    $out[$id] = $e + ['since' => $since, 'days' => $since ? max(0, (int)((strtotime($today) - strtotime($since)) / 86400)) : null, 'next' => $next, 'how' => isset($back[$id]) && $back[$id] >= $last ? 'back' : ($last ? 'booking' : 'added')];
+  }
+  uasort($out, fn($a, $b) => [$b['days'] ?? -1, $a['code'] ?? ''] <=> [$a['days'] ?? -1, $b['code'] ?? '']);
+  return $out;
+}
+// for the website: how many machines of each model are idle now, and how many full asphalt crews. Counts only, no names or clients.
+function fl_avail_public() {
+  $idle = fl_idle(); $m = [];
+  foreach ($idle as $e) { $k = strtoupper(trim($e['model'] ?? '')); if ($k !== '') $m[$k] = ($m[$k] ?? 0) + 1; }
+  $crews = 0; foreach (fl_crews() as $cid => $c) { $mem = fl_crew_members($cid); if (!fl_crew_missing($cid) && $mem && !array_diff_key($mem, $idle)) $crews++; }
+  return ['models' => $m ?: new stdClass(), 'crews' => $crews, 'on' => (bool)array_filter(fl_eq(), 'is_array'), 'full' => fl_full_public() ?: new stdClass()];
+}
+// the number on the website (Ahmed, Dec 16 2026): he types how many of each category Sigma has; the site total is their sum.
+// The asphalt set counts as three machines: paver, steel roller and tire roller. Kept apart from the fleet records, which may be incomplete.
+const FL_SITE_CATS = ['grader' => ['جريدر', 1, ['grader']], 'excavator' => ['حفار', 1, ['excavator']], 'soil' => ['رصاصة ترابية', 1, ['soil']],
+  'asph' => ['طقم أسفلت (3 معدات: فرادة + رصاصة استيل + رصاصة كفرات)', 3, []], 'water' => ['تنكر مياه', 1, ['water']], 'spray' => ['وايت رش MC', 1, ['spray']]];
+function fl_site_counts() { $c = sigma_json('site-counts.json'); $o = []; foreach (FL_SITE_CATS as $k => $x) if (isset($c[$k]) && is_int($c[$k])) $o[$k] = $c[$k]; return $o; }
+// null while he has typed nothing, so the site keeps its old count
+function fl_site_total() { $c = fl_site_counts(); if (!$c) return null; $t = 0; foreach ($c as $k => $n) $t += $n * FL_SITE_CATS[$k][1]; return $t; }
+// what the fleet records hold for each category, shown beside his number
+function fl_site_registered() {
+  $eq = array_filter(fl_eq(), 'is_array'); $o = [];
+  foreach (FL_SITE_CATS as $k => $x) $o[$k] = $k === 'asph' ? count(fl_crews()) : count(array_filter($eq, fn($e) => in_array($e['kind'] ?? '', $x[2], true)));
+  return $o;
+}
+// waiting list (Ahmed, Dec 16 2026): when every unit of a category is busy, the site keeps the card with «محجوزة حالياً» and the next free date,
+// and a request for it still arrives, marked «قائمة انتظار». The admin shows those requests and says when a unit of the category is free.
+const FL_CAT_MODEL = ['grader' => 'SG27-C5', 'excavator' => 'SE220', 'soil' => 'SR12-B6', 'asph' => 'CREW', 'water' => '18 TON', 'spray' => 'MC1/RC2/MC70'];
+function fl_cat_of_row($row) { if (!empty($row['crew'])) return 'asph'; $k = array_search(strtoupper((string)($row['model'] ?? '')), FL_CAT_MODEL, true); return $k === false ? '' : $k; }
+// the day a busy machine is free again: the day after the booking that covers today; '' when unknown (rented with no booking, or in maintenance)
+function fl_free_on($id, $today, $bk, $eq) {
+  $b = fl_day_booking($id, $today, $bk, $eq); if (!$b) return '';
+  $end = $b['to'];
+  for ($i = 0; $i < 30 && ($n = fl_day_booking($id, date('Y-m-d', strtotime($end . ' +1 day')), $bk, $eq)); $i++) $end = $n['to']; // back-to-back bookings
+  return date('Y-m-d', strtotime($end . ' +1 day'));
+}
+// per category: n (his count, or the registered count while he typed none), busy, free, full, next (earliest known free day)
+function fl_cat_state($today = null) {
+  $today = $today ?? date('Y-m-d'); $idle = fl_idle($today); $eq = fl_eq(); $bk = fl_bookings(); $typed = fl_site_counts(); $reg = fl_site_registered(); $out = [];
+  foreach (FL_SITE_CATS as $k => $x) {
+    $dates = []; $busy = 0;
+    if ($k === 'asph') {
+      foreach (fl_crews() as $cid => $c) {
+        $mem = fl_crew_members($cid, $eq); if (!$mem) continue;
+        if (!fl_crew_missing($cid, $eq) && !array_diff_key($mem, $idle)) continue;
+        $busy++; $d = ''; $unk = false;
+        foreach ($mem as $mid => $m) if (!isset($idle[$mid])) { $f = fl_free_on($mid, $today, $bk, $eq); if ($f === '') $unk = true; elseif ($f > $d) $d = $f; }
+        if (!$unk && $d !== '' && !fl_crew_missing($cid, $eq)) $dates[] = $d;
+      }
+    } else foreach ($eq as $id => $e) {
+      if (!is_array($e) || !in_array($e['kind'] ?? '', $x[2], true) || isset($idle[$id])) continue;
+      $busy++; $f = fl_free_on($id, $today, $bk, $eq); if ($f !== '') $dates[] = $f;
+    }
+    $n = $typed[$k] ?? $reg[$k]; $free = max(0, $n - $busy);
+    $out[$k] = ['n' => $n, 'busy' => min($busy, $n), 'free' => $free, 'full' => $n > 0 && $free === 0, 'next' => $dates ? min($dates) : null];
+  }
+  return $out;
+}
+// for the website: the categories that are fully busy, by model code (CREW for the asphalt set), with the next free day or null
+function fl_full_public() { $o = []; foreach (fl_cat_state() as $k => $s) if ($s['full']) $o[FL_CAT_MODEL[$k]] = $s['next']; return $o; }
+// a new request: mark each row whose category is fully busy now (decided here, not by the browser)
+function fl_wait_mark($rec) {
+  $st = fl_cat_state(); $cats = [];
+  foreach ($rec['items'] ?? [] as $i => $row) { $k = fl_cat_of_row($row); if ($k !== '' && !empty($st[$k]['full'])) { $rec['items'][$i]['wait'] = 1; $cats[$k] = $st[$k]['next']; } }
+  if ($cats) $rec['wait'] = ['cats' => $cats, 'at' => date('c')];
+  return $rec;
+}
+// waiting requests still open, with whether a unit of their category is free now (the alert to call the client)
+const FL_WAIT_DONE = ['وافق العميل', 'تم التسليم', 'تم التحصيل', 'ملغي'];
+function fl_wait_list($reqs) {
+  $st = fl_cat_state(); $o = [];
+  foreach ($reqs as $r) {
+    if (empty($r['wait']['cats']) || in_array($r['status'] ?? '', FL_WAIT_DONE, true)) continue;
+    $cats = []; foreach (array_keys($r['wait']['cats']) as $k) if (isset(FL_SITE_CATS[$k])) $cats[$k] = $st[$k];
+    $o[] = ['r' => $r, 'cats' => $cats, 'ready' => (bool)array_filter($cats, fn($s) => $s['free'] > 0)];
+  }
+  usort($o, fn($a, $b) => [$b['ready'], $a['r']['ts'] ?? ''] <=> [$a['ready'], $b['r']['ts'] ?? '']);
+  return $o;
+}

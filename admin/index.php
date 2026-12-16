@@ -318,6 +318,7 @@ $NAV = [ // key => [label, icon, required permission, group]
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العمل'],
   'lg' => ['الشغل القديم', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
+  'idle' => ['المعدات الفاضية', 'M4 7h16v10H4zM8 11h8M12 7V4', 'eq', 'التشغيل'],
   'docs' => ['الأوراق الرسمية', 'M6 3h9l4 4v14H6zM9 14l2 2 4-4', 'docs', 'التشغيل'],
   'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
   'ts' => ['التايم شيت', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'ts', 'التشغيل'],
@@ -573,6 +574,7 @@ if (!$auth): ?>
   elseif ($iv['state'] === 'draft' && $today >= inv_last_day($iv['month'])) $todo[] = ['wr', 'مسودة فاتورة جاهزة للإصدار', $iv['client'], $iv['cno'] . ' · ' . inv_plabel($iv['month']), 'تستحق ' . strip_tags(ard($iv['due'])), '', '?p=inv&i=' . $iv['id'], 'مراجعة وإصدار']; }
  if (can('ts', 'approve')) { $tsP = []; foreach (ts_all() as $tr) if (empty($tr['approved']) && $tr['date'] < $today) $tsP[$tr['date']] = ($tsP[$tr['date']] ?? 0) + 1; ksort($tsP); if ($tsP) $todo[] = ['wr', 'تايم شيت بانتظار الاعتماد', array_sum($tsP) . ' سجل في ' . count($tsP) . ' يوم', 'أقدمها يوم ' . array_key_first($tsP), strip_tags(ard(array_key_first($tsP))), '', '?p=ts&d=' . array_key_first($tsP), 'مراجعة واعتماد']; }
  foreach ($reqs as $r) if (!empty($r['fu']) && $r['fu'] <= $today && !in_array($r['status'], CRM_CLOSED, true)) $todo[] = [$r['fu'] < $today ? 'dg' : 'wr', 'متابعة مستحقة', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['fnote'] ?? '') ?: (($r['equipment'] ?? '') . (!empty($r['owner']) ? ' · ' . crm_user_name($r['owner']) : '')), 'موعدها ' . strip_tags(ard($r['fu'])), $r['fu'] < $today ? 'dg' : '', '?q=' . $r['id'] . '#crm', 'فتح الطلب'];
+ if (can('eq')) foreach (fl_wait_list($reqs) as $wq) if ($wq['ready']) $todo[] = ['ok', 'فضيت معدة لطلب انتظار', ($wq['r']['name'] ?? '') ?: 'عميل بدون اسم', implode('، ', array_map(fn($k) => FL_SITE_CATS[$k][0] ?? $k, array_keys(array_filter($wq['cats'], fn($c) => $c['free'] > 0)))) . ' · طلب ' . ($wq['r']['no'] ?? ''), 'كلّم العميل الأول', '', '?p=idle#wait', 'قائمة الانتظار'];
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
@@ -691,7 +693,7 @@ if (!$auth): ?>
 <?php elseif ($page === 'req' && isset($_GET['q'])):
   $qid = preg_replace('/[^a-f0-9]/', '', $_GET['q']); $R = null; foreach ($reqs as $x) if ($x['id'] === $qid) $R = $x;
   $saved = $qUnsaved ?? $quotes[$qid] ?? null; $Q = $saved ?: ($R ? qs_prefill($R, sigma_rates()) : null); if ($Q) $Q += ['items' => [], 'vat' => 0, 'discount' => 0, 'validity' => 7, 'pay' => '', 'terms' => '', 'inst' => [['كامل المبلغ', 100]]]; ?>
-<header class="top"><div class="tt"><a class="crumb" href="?p=req">→ الطلبات وعروض الأسعار</a><h1>عرض سعر <?= $R ? '<span class="num">' . e($R['no'] ?? $R['id']) . '</span>' : '' ?></h1><p><?= $R ? '<span class="pill">' . e($R['status']) . '</span>' : '' ?></p></div></header>
+<header class="top"><div class="tt"><a class="crumb" href="?p=req">→ الطلبات وعروض الأسعار</a><h1>عرض سعر <?= $R ? '<span class="num">' . e($R['no'] ?? $R['id']) . '</span>' : '' ?></h1><p><?= $R ? '<span class="pill">' . e($R['status']) . '</span>' : '' ?><?= $R && !empty($R['wait']['cats']) ? ' <a class="pill wr" href="?p=idle#wait">قائمة انتظار: ' . e(implode('، ', array_map(fn($k) => FL_SITE_CATS[$k][0] ?? $k, array_keys($R['wait']['cats'])))) . ' كانت محجوزة بالكامل وقت الطلب</a>' : '' ?></p></div></header>
 <main class="body">
 <?php if (!$R): ?><p class="msg">الطلب غير موجود.</p><?php else: $T = qs_totals($Q); $url = sigma_quote_url($qid); $issuedV = sd_latest($qid); if ($issuedV) $T = $issuedV['T'];
  $waMsg = 'السلام عليكم ' . ($R['name'] ?? '') . "،\nمرفق عرض سعر سجما لطلبكم رقم " . ($R['no'] ?? $qid) . ":\n" . $url . "\nالإجمالي: " . qs_money($T['total']) . " ريال شامل الضريبة.\nمن نفس الرابط تقدر توافق على العرض أو ترسل طلب تعديل رسمي. وللتحقق من صحة العرض: " . SIGMA_SITE . '/verify';
@@ -772,7 +774,7 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 <td><b><?= e(($r['name'] ?? '') ?: '—') ?></b><span class="l2 en"><?= e($r['phone'] ?? '') ?></span></td>
 <td><?= e($r['equipment']) ?><?= ($r['qty'] ?? 1) > 1 ? ' × ' . e($r['qty']) : '' ?><span class="l2"><?= e($r['city']) ?><?= !empty($r['start']) ? ' · يبدأ ' . strip_tags(ard($r['start'])) : '' ?></span></td>
 <td><?= e($r['period']) ?><span class="l2"><?= e($r['operator']) ?></span></td>
-<td><span class="pill <?= $ST_C[$r['status']] ?? '' ?>"><?= e($r['status']) ?></span></td>
+<td><span class="pill <?= $ST_C[$r['status']] ?? '' ?>"><?= e($r['status']) ?></span><?= !empty($r['wait']['cats']) ? ' <a class="pill wr" href="?p=idle#wait">قائمة انتظار</a>' : '' ?></td>
 <td><?= $r['value'] ? '<b>' . money($r['value']) . '</b>' : '<span class="mu">—</span>' ?></td>
 <td class="act"><a class="btn sm <?= $hasQ ? 's' : '' ?>" href="?q=<?= e($r['id']) ?>"><?= $hasQ ? 'عرض السعر' : 'إعداد عرض' ?></a> <button type="button" class="s sm" data-edit="<?= $eid ?>" aria-expanded="false">تعديل</button></td></tr>
 <tr class="ed" id="<?= $eid ?>" hidden><td colspan="7">
