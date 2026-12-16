@@ -62,8 +62,18 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 </tbody></table></div><?php } ?></section>
 <?php if ($cEd): ?><section class="card"><h2>بيانات العميل</h2><?= $clForm($C, false) ?></section><?php endif; ?>
 <?php if (!empty($C['dup_reason'])) echo '<p class="note">سُجل منفصلاً رغم تشابه البيانات: ' . e($C['dup_reason']) . '</p>'; ?>
-<?php if ($cDel): ?><section class="card"><h2>حذف العميل</h2><div class="bar" style="margin:0;justify-content:space-between"><p class="mu" style="margin:0">يحذف سجل العميل فقط، والطلبات والعروض تبقى.</p>
-<form method="post" onsubmit="return confirm('حذف العميل؟')"><?= $hid('cl_del') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><button class="dg sm">حذف العميل</button></form></div></section><?php endif; ?>
+<?php if ($cDel): require_once __DIR__ . '/../../api/purge-lib.php'; require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/partners-lib.php'; require_once __DIR__ . '/../../api/cr-lib.php';
+  $clP = pg_client_plan($C['id']); global $clDelMsg; ?>
+<section class="card" id="cldel"><h2>حذف العميل <span class="mu">للعملاء التجريبيين</span></h2>
+<?php if (!empty($clDelMsg)) echo '<p class="msg e" style="margin:0 0 10px">' . e($clDelMsg) . '</p>'; ?>
+<?php if (isset($clP['err'])): ?><p class="msg e" style="margin:0"><?= e($clP['err']) ?></p>
+<?php elseif ($clP['subs'] && !$isAdmin): ?><p class="mu" style="margin:0">العميل عليه طلبات، وحذفه للأدمن الرئيسي فقط.</p>
+<?php else: ?><p style="margin:0 0 6px">اللي هيتحذف معاه:</p><ul style="margin:0 0 10px;padding-inline-start:20px;font-size:14px"><?php foreach (pg_client_lines($clP) as $l) echo '<li>' . e($l) . '</li>'; ?></ul>
+<p class="mu" style="margin:0 0 10px;font-size:13px">نسخة من كل ده بتتحفظ في السجل، والأرقام ما تتكررش.</p>
+<form method="post" class="form" style="align-items:end" action="?p=cl&amp;c=<?= e($C['id']) ?>#cldel"><?= $hid('cl_del') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>">
+<label>للتأكيد اكتب كلمة: <b>حذف</b><input name="confirm_word" autocomplete="off" spellcheck="false"></label>
+<label>سبب الحذف (مثلاً: عميل تجربة)<input name="why" maxlength="300"></label>
+<div class="acts"><button class="s dg">حذف العميل <?= e($C['name']) ?></button></div></form><?php endif; ?></section><?php endif; ?>
 </main>
 <?php else:
   $shown = array_filter($cls, function ($c) use ($lf, $qs) {

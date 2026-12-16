@@ -10,7 +10,7 @@ $ptBox = function ($C) use ($hid) {
 <p class="mu" style="margin:0 0 12px">العميل يظهر في شريط «شركاء النجاح» تحت المعدات في الموقع فقط لما تختار «اعرضه في الموقع». خد موافقة الشركة قبل ما تعرض اسمها ولوجوها.</p>
 <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
 <?php if (!empty($p['logo']['n']) && pt_logo_path($p['logo']['n'])): ?><img src="?file=ptlogo&amp;c=<?= e($C['id']) ?>&amp;v=<?= e($p['logo']['sha']) ?>" alt="لوجو <?= e($C['name']) ?>" style="max-height:64px;max-width:180px;object-fit:contain;background:#fff;border:1px solid var(--ln,#e2e4e8);border-radius:8px;padding:6px">
-<?php if (!$ro): ?><form method="post" onsubmit="return confirm('حذف اللوجو؟')"><?= $hid('pt_logo_del') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><button class="gh sm">حذف اللوجو</button></form><?php endif; ?>
+<?php if (!$ro): ?><details style="display:inline-block"><summary class="btn gh sm">حذف اللوجو</summary><form method="post" style="margin-top:6px"><?= $hid('pt_logo_del') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><button class="dg sm">تأكيد حذف اللوجو</button></form></details><?php endif; ?>
 <?php else: ?><span class="mu">لا يوجد لوجو بعد.</span><?php endif; ?>
 <?php if (!$ro): ?><form method="post" enctype="multipart/form-data" class="bar" style="margin:0"><?= $hid('pt_logo') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><input type="file" name="logo" required accept=".png,.jpg,.jpeg,.webp"><button class="s sm"><?= !empty($p['logo']) ? 'تغيير اللوجو' : 'رفع اللوجو' ?></button></form><?php endif; ?>
 </div>

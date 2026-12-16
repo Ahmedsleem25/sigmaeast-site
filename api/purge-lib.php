@@ -115,5 +115,49 @@ function pg_run($p, $by, $why) {
   $all = sigma_json('deleted.json'); $all[] = $copy; sigma_json_put('deleted.json', $all);
   return $back;
 }
+// A client with everything of theirs (Ahmed, 16 Dec 2026: «امكانية حذف طلب عرض السعر او العملاء»): every request and quote that never
+// became a contract goes with it, each by the request rules above. A contract, old work, or recorded money keeps the client.
+function pg_client_plan($clid) {
+  $cls = crm_clients(); if (!isset($cls[$clid])) return ['err' => 'العميل غير موجود.'];
+  $cl = $cls[$clid]; $meta = crm_req_meta(); $rids = [];
+  foreach (crm_all_requests() as $r) if (($r['client'] ?? '') === $clid || in_array($r['id'] ?? '', $cl['reqs'] ?? [], true)) $rids[$r['id']] = 1;
+  foreach ($meta as $rid => $m) if (($m['client'] ?? '') === $clid) $rids[$rid] = 1;
+  foreach ($cl['reqs'] ?? [] as $rid) $rids[$rid] = 1;
+  $cs = sd_contracts(); $on = [];
+  foreach ($cs as $c) if (isset($rids[$c['qid'] ?? ''])) $on[] = $c['no'];
+  if ($on) return ['err' => 'العميل عليه ' . (count($on) > 1 ? 'عقود' : 'عقد') . ' (' . implode('، ', $on) . '). احذف العقد من صفحته الأول، أو سيب العميل.'];
+  $lg = function_exists('lg_all') ? lg_sum(lg_all(), $clid) : ['n' => 0, 'np' => 0];
+  if (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) return ['err' => 'العميل له شغل قديم مسجل (' . $lg['n'] . ' عقد قديم، ' . $lg['np'] . ' دفعة). احذفه من صفحة الشغل القديم الأول لو هو تجربة.'];
+  $subs = [];
+  foreach (array_keys($rids) as $rid) {
+    $sp = pg_plan('q', $rid);
+    if (isset($sp['err'])) { if ($sp['err'] === 'الطلب غير موجود.') continue; return ['err' => 'مش هينفع يتحذف: ' . $sp['err']]; }
+    $subs[] = $sp;
+  }
+  $pt = function_exists('pt_get') ? pt_get($clid) : ['on' => false];
+  return ['kind' => 'cl', 'id' => $clid, 'name' => $cl['name'] ?? '', 'subs' => $subs, 'partner' => !empty($pt['on']), 'crdoc' => isset(cr_all(CR_CL)[$clid])];
+}
+function pg_client_lines($p) {
+  $L = ['سجل العميل ' . $p['name'] . ' وبياناته' . ($p['crdoc'] ? ' وملف السجل التجاري المرفوع له' : '')];
+  foreach ($p['subs'] as $sp) {
+    $x = [];
+    if ($sp['quote'] || $sp['vers']) $x[] = 'عرض السعر' . ($sp['vers'] ? ' بنسخه (' . count($sp['vers']) . ')' : '');
+    if ($sp['bk']) $x[] = count($sp['bk']) . ' حجز';
+    if ($sp['inv']) $x[] = count($sp['inv']) . ' فاتورة غير مدفوعة';
+    if ($sp['ts']) $x[] = count($sp['ts']) . ' سطر تايم شيت';
+    $L[] = 'طلب ' . ($sp['rno'] !== '' ? $sp['rno'] : $sp['rid']) . ($x ? ' ومعاه ' . implode(' و', $x) : '');
+  }
+  if (!$p['subs']) $L[] = 'ما عليهوش أي طلبات';
+  if ($p['partner']) $L[] = 'ظهوره في شركاء النجاح على الموقع';
+  return $L;
+}
+function pg_client_run($p, $by, $why) {
+  foreach ($p['subs'] as $sp) { $sp['client'] = null; pg_run($sp, $by, $why); }
+  $clid = $p['id']; $copy = ['kind' => 'cl', 'id' => $clid, 'by' => $by, 'at' => date('c'), 'why' => $why, 'reqs' => array_column($p['subs'], 'rid')];
+  $cls = crm_clients(); if (isset($cls[$clid])) { $copy['client'] = $cls[$clid]; unset($cls[$clid]); crm_clients_put($cls); }
+  if (function_exists('pt_all')) { $pt = pt_all(); if (isset($pt[$clid])) { $copy['partner'] = $pt[$clid]; unset($pt[$clid]); pt_put($pt); } }
+  $cr = cr_all(CR_CL); if (isset($cr[$clid])) { $copy['crdoc'] = $cr[$clid]; unset($cr[$clid]); cr_put($cr, CR_CL); }
+  $all = sigma_json('deleted.json'); $all[] = $copy; sigma_json_put('deleted.json', $all);
+}
 // numbers of deleted invoices are never reused
 function pg_deleted_inv_nos() { $n = []; foreach (sigma_json('deleted.json') as $d) foreach ($d['invoices'] ?? [] as $i) if (!empty($i['no'])) $n[] = $i['no']; return $n; }

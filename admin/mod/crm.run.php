@@ -123,10 +123,22 @@ if ($act === 'cl_save') {
   }
 }
 
+// deleting a client takes every request and quote of theirs that never became a contract (Ahmed, 16 Dec 2026). No confirm() pop-up:
+// in-app browsers block it silently, so the client's name is shown and the word «حذف» is typed instead.
 if ($act === 'cl_del') {
-  $cls = crm_clients(); $cid = preg_replace('/[^a-f0-9]/', '', $_POST['cid'] ?? '');
-  if (!isset($cls[$cid])) $msg = 'العميل غير موجود.';
-  else { $nm = $cls[$cid]['name']; unset($cls[$cid]); crm_clients_put($cls); sg_audit('حذف عميل', $nm); $msg = 'حُذف العميل ' . $nm . '. الطلبات المرتبطة به باقية.'; }
+  require_once __DIR__ . '/../../api/purge-lib.php'; require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/partners-lib.php'; require_once __DIR__ . '/../../api/cr-lib.php';
+  $cid = preg_replace('/[^a-f0-9]/', '', $_POST['cid'] ?? ''); $P = pg_client_plan($cid); $why = sigma_clean($_POST['why'] ?? '', 300);
+  if (isset($P['err'])) $msg = $P['err'];
+  elseif ($P['subs'] && !sg_is_admin()) $msg = 'حذف عميل عليه طلبات للأدمن الرئيسي فقط.';
+  elseif (trim(preg_replace('/\s+/u', '', (string)($_POST['confirm_word'] ?? ''))) !== 'حذف') $msg = 'اكتب كلمة «حذف» في خانة التأكيد.';
+  elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف (مثلاً: عميل تجربة).';
+  else {
+    $ln = pg_client_lines($P); pg_client_run($P, $meName, $why);
+    sg_audit('حذف عميل', $P['name'], 'السبب: ' . $why . ' · اتحذف معاه: ' . implode('، ', array_slice($ln, 1)));
+    $msg = 'حُذف العميل ' . $P['name'] . ($P['subs'] ? ' ومعاه ' . count($P['subs']) . ' طلب وعروض أسعارهم.' : '.');
+    unset($_GET['c']);
+  }
+  if (!preg_match('/^حُ/u', $msg)) { $GLOBALS['clDelMsg'] = $msg; $_GET['c'] = $cid; }
 }
 
 if ($act === 'cl_wathq') {

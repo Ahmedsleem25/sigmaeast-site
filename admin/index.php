@@ -662,7 +662,7 @@ if (!$auth): ?>
 <td><?= $ex ? '<span class="pill ' . ($ex < $today ? 'dg' : ($ex <= $in30 ? 'wr' : 'ok')) . '">' . ($ex < $today ? 'انتهى ' : '') . strip_tags(ard($ex)) . '</span>' : '<span class="mu">بدون تاريخ</span>' ?></td><td class="num"><?= files_size($fl['size']) ?></td>
 <td><?= ard(substr($fl['at'], 0, 10)) ?><span class="l2 en"><?= e($fl['by'] ?? '') ?></span></td>
 <td class="act"><a class="btn s sm" href="?file=co&c=<?= e($cid) ?>&n=<?= e($fl['n']) ?>" target="_blank" rel="noopener">فتح</a>
-<form method="post" style="display:inline" onsubmit="return confirm('حذف الملف نهائياً؟')"><?= $hid('co_file_del') ?><input type="hidden" name="c" value="<?= e($cid) ?>"><input type="hidden" name="n" value="<?= e($fl['n']) ?>"><button class="dg sm">حذف</button></form></td></tr>
+<details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" style="display:inline;margin-inline-start:6px"><?= $hid('co_file_del') ?><input type="hidden" name="c" value="<?= e($cid) ?>"><input type="hidden" name="n" value="<?= e($fl['n']) ?>"><button class="dg sm">تأكيد حذف الملف نهائياً</button></form></details></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
 <h3 class="sub" id="up">رفع ملف جديد</h3>
 <form method="post" enctype="multipart/form-data" class="form"><?= $hid('co_file') ?><input type="hidden" name="c" value="<?= e($cid) ?>">
@@ -673,7 +673,7 @@ if (!$auth): ?>
 <form method="post" class="form"><?= $hid('co_save') ?><input type="hidden" name="c" value="<?= e($cid) ?>">
 <?php $cf = $C; include __DIR__ . '/co-fields.php'; ?><div class="acts"><button>حفظ التعديلات</button></div></form>
 <h3 class="sub">حذف الشركة</h3><div class="bar" style="margin:0;justify-content:space-between"><p class="mu" style="margin:0">يحذف بيانات الشركة وكل ملفاتها نهائياً، ولا يمكن التراجع.</p>
-<form method="post" onsubmit="return confirm('حذف الشركة وكل ملفاتها نهائياً؟')"><?= $hid('co_del') ?><input type="hidden" name="c" value="<?= e($cid) ?>"><button class="dg sm">حذف الشركة وملفاتها</button></form></div></section>
+<details><summary class="btn gh sm dg">حذف الشركة وملفاتها</summary><form method="post" style="margin-top:6px"><?= $hid('co_del') ?><input type="hidden" name="c" value="<?= e($cid) ?>"><button class="dg sm">تأكيد حذف الشركة وكل ملفاتها نهائياً</button></form></details></div></section>
 </main>
 <?php else: $shown = array_filter($cos, fn($c) => $kf === '' || $c['kind'] === $kf); ?>
 <header class="top"><div class="tt"><h1>الشركات المعتمدة</h1><p>ملف لكل شركة أو جهة: السجل التجاري، شهادات الاعتماد، العقود، مع تنبيه قبل انتهاء أي مستند.</p></div><a class="btn" href="#new">+ إضافة شركة</a></header>
