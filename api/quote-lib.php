@@ -17,7 +17,7 @@ function qs_inst($src, $old = []) {
   }
   return $out ?: [['كامل المبلغ', 100]];
 }
-function qs_line($it) { return $it['who'] === 'renter' ? 0 : round($it['qty'] * $it['units'] * $it['price'], 2); }
+function qs_line($it) { return in_array($it['who'] ?? 'sigma', ['renter', 'in'], true) ? 0 : round($it['qty'] * $it['units'] * $it['price'], 2); }
 function qs_totals($q) {
   $sub = 0; foreach ($q['items'] ?? [] as $it) $sub += qs_line($it);
   $disc = min($sub, (float)($q['discount'] ?? 0)); $net = $sub - $disc;

@@ -4,11 +4,13 @@ require __DIR__ . '/../api/config.php';
 require __DIR__ . '/../api/quote-lib.php';
 header('X-Robots-Tag: noindex, nofollow');
 header('Cache-Control: no-store');
-function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+if (!function_exists('e')) { function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); } }
 $id = preg_replace('/[^a-f0-9]/', '', $_GET['id'] ?? '');
 $Q = $id ? (sigma_json('quotes.json')[$id] ?? null) : null;
 if (!$Q || !hash_equals(sigma_quote_key($id), (string)($_GET['k'] ?? ''))) { http_response_code(404); readfile(__DIR__ . '/../404.html'); exit; }
 $R = null; foreach (sigma_read('requests.jsonl') as $x) if (($x['id'] ?? '') === $id) $R = $x;
+require __DIR__ . '/../api/fleet-lib.php'; require __DIR__ . '/../api/docs-lib.php'; require __DIR__ . '/../api/docs-render.php';
+if (sd_versions($id)) { require __DIR__ . '/issued.php'; exit; }
 $T = qs_totals($Q); $no = $R['no'] ?? strtoupper($id);
 $exp = date('Y-m-d', strtotime($Q['date'] . ' +' . (int)$Q['validity'] . ' days'));
 ?><!DOCTYPE html>

@@ -19,6 +19,8 @@ $okCsrf = isset($_POST['csrf']) && hash_equals($csrf, $_POST['csrf']);
 require __DIR__ . '/security.php';
 require_once __DIR__ . '/../api/users-lib.php';
 require_once __DIR__ . '/../api/fleet-lib.php';
+require_once __DIR__ . '/../api/docs-lib.php';
+require_once __DIR__ . '/../api/docs-render.php';
 sg_gate_check();
 header('Cache-Control: no-store');
 $lockMin = sg_locked();
@@ -108,7 +110,8 @@ if ($auth && $okCsrf) {
   if ($act === 'status') {
     $sf = SIGMA_DATA . '/status.json'; $st = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
     $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? '');
-    if ($id && in_array($_POST['status'] ?? '', STATUSES, true)) { $st[$id] = ['s' => $_POST['status'], 'value' => (float)($_POST['value'] ?? 0), 'at' => date('c')]; file_put_contents($sf, json_encode($st, JSON_UNESCAPED_UNICODE), LOCK_EX); $msg = 'حُدّثت الحالة.'; }
+    if ($id && ($_POST['status'] ?? '') === 'مؤكد' && ($st[$id]['s'] ?? '') !== 'مؤكد' && !(($sa = sd_state($id)['accepted']) && ($lv = sd_latest($id)) && $sa['v'] === $lv['v'])) $msg = 'الطلب يصير «مؤكد» بموافقة العميل على العرض من رابطه، أو باعتماد العقد الموقع. لا يتأكد يدوياً.';
+    elseif ($id && in_array($_POST['status'] ?? '', STATUSES, true)) { $st[$id] = ['s' => $_POST['status'], 'value' => (float)($_POST['value'] ?? 0), 'at' => date('c')]; file_put_contents($sf, json_encode($st, JSON_UNESCAPED_UNICODE), LOCK_EX); $msg = 'حُدّثت الحالة.'; }
   }
   if ($act === 'gate') { $newGate = sg_gate_create(); $msg = 'تم إنشاء رابط الدخول السري. احفظه الآن.'; }
   if ($act === 'gate_off') { @unlink(SG_GATE); $msg = 'أُلغي الرابط السري. اللوحة متاحة على /admin.'; }
@@ -137,7 +140,7 @@ if ($auth && $okCsrf) {
       foreach ((array)($_POST['it'] ?? []) as $it) {
         $label = sigma_clean($it['label'] ?? '', 120); if ($label === '') continue;
         $items[] = ['label' => $label, 'detail' => sigma_clean($it['detail'] ?? '', 160), 'qty' => max(0, (float)($it['qty'] ?? 1)), 'units' => max(0, (float)($it['units'] ?? 1)),
-          'unit' => sigma_clean($it['unit'] ?? '', 20), 'price' => max(0, round((float)($it['price'] ?? 0), 2)), 'who' => ($it['who'] ?? '') === 'renter' ? 'renter' : 'sigma'];
+          'unit' => sigma_clean($it['unit'] ?? '', 20), 'price' => max(0, round((float)($it['price'] ?? 0), 2)), 'who' => in_array($it['who'] ?? '', ['renter', 'in'], true) ? $it['who'] : 'sigma'];
       }
       $q = ['items' => $items, 'vat' => max(0, (float)($_POST['vat'] ?? 15)), 'discount' => max(0, round((float)($_POST['discount'] ?? 0), 2)),
         'pay' => sigma_clean($_POST['pay'] ?? '', 80), 'inst' => qs_inst($_POST, sigma_json('quotes.json')[$id]['inst'] ?? []), 'validity' => max(1, (int)($_POST['validity'] ?? 7)),
@@ -518,6 +521,8 @@ if (!$auth): ?>
  foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount']) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
  foreach ($expiring as $x) if ($x['exp'] < $today) $todo[] = ['dg', 'مستند منتهي', $x['co'], $x['title'], 'انتهى ' . strip_tags(ard($x['exp'])), 'dg', '?p=co&c=' . $x['c'], 'تجديد المستند'];
  foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount']) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];
+ if (can('req')) foreach (sd_states() as $sqid => $sst) foreach ($sst['changes'] ?? [] as $chg) if ($chg['state'] === 'open') $todo[] = ['wr', 'طلب تعديل من العميل', $chg['name'], mb_substr($chg['text'], 0, 80), strip_tags(ard(substr($chg['at'], 0, 10))), '', '?q=' . $sqid . '#flow', 'مراجعة الطلب'];
+ if (can('ctr')) foreach (sd_contracts() as $sc) if ($sc['state'] === 'uploaded') $todo[] = ['pr', 'عقد موقع بانتظار الاعتماد', $sc['req']['name'] ?? '', $sc['no'], '', '', '?p=ctr&c=' . $sc['id'], 'مراجعة العقد'];
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
@@ -672,10 +677,10 @@ if (!$auth): ?>
   $saved = $quotes[$qid] ?? null; $Q = $saved ?: ($R ? qs_prefill($R, sigma_rates()) : null); ?>
 <header class="top"><div class="tt"><a class="crumb" href="?p=req">→ الطلبات وعروض الأسعار</a><h1>عرض سعر <?= $R ? '<span class="num">' . e($R['no'] ?? $R['id']) . '</span>' : '' ?></h1><p><?= $R ? '<span class="pill">' . e($R['status']) . '</span>' : '' ?></p></div></header>
 <main class="body">
-<?php if (!$R): ?><p class="msg">الطلب غير موجود.</p><?php else: $T = qs_totals($Q); $url = sigma_quote_url($qid);
- $waMsg = 'السلام عليكم ' . ($R['name'] ?? '') . "،\nمرفق عرض سعر سجما لطلبكم رقم " . ($R['no'] ?? $qid) . ":\n" . $url . "\nالإجمالي: " . qs_money($T['total']) . ' ريال شامل الضريبة.';
+<?php if (!$R): ?><p class="msg">الطلب غير موجود.</p><?php else: $T = qs_totals($Q); $url = sigma_quote_url($qid); $issuedV = sd_latest($qid); if ($issuedV) $T = $issuedV['T'];
+ $waMsg = 'السلام عليكم ' . ($R['name'] ?? '') . "،\nمرفق عرض سعر سجما لطلبكم رقم " . ($R['no'] ?? $qid) . ":\n" . $url . "\nالإجمالي: " . qs_money($T['total']) . " ريال شامل الضريبة.\nمن نفس الرابط تقدر توافق على العرض أو ترسل طلب تعديل رسمي. وللتحقق من صحة العرض: " . SIGMA_SITE . '/verify';
  $waTo = sigma_phone_wa($R['phone'] ?? ''); ?>
-<?php if (isset($_GET['saved'])) echo '<p class="msg">حُفظ عرض السعر.</p>'; ?>
+<?php if (isset($_GET['saved'])) echo '<p class="msg">حُفظت مسودة عرض السعر. أصدر نسخة للعميل من القسم تحت عندما تكون جاهزة.</p>'; if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <section class="card"><h2>بيانات الطلب <span class="mu"><?= ard(substr($R['ts'], 0, 10)) ?> · <?= e(SOURCES[$R['source']] ?? $R['source']) ?></span></h2>
 <dl class="facts" style="margin:0">
  <div><dt>العميل</dt><dd><?= e($R['name'] ?: '—') ?><small class="en"><?= e($R['phone'] ?? '') ?></small></dd></div>
@@ -690,7 +695,7 @@ if (!$auth): ?>
 <tr><td><input name="it[<?= $i ?>][label]" value="<?= e($it['label']) ?>" placeholder="بند إضافي"></td><td><input name="it[<?= $i ?>][detail]" value="<?= e($it['detail']) ?>"></td>
 <td><input name="it[<?= $i ?>][qty]" type="number" step="any" min="0" value="<?= e(qs_num($it['qty'])) ?>" style="width:70px"></td><td><input name="it[<?= $i ?>][units]" type="number" step="any" min="0" value="<?= e(qs_num($it['units'])) ?>" style="width:80px"></td>
 <td><input name="it[<?= $i ?>][unit]" value="<?= e($it['unit']) ?>" style="width:80px"></td><td><input name="it[<?= $i ?>][price]" type="number" step="0.01" min="0" value="<?= e(qs_num($it['price'])) ?>" style="width:110px"></td>
-<td><select name="it[<?= $i ?>][who]"><option value="sigma"<?= $it['who'] === 'sigma' ? ' selected' : '' ?>>سجما</option><option value="renter"<?= $it['who'] === 'renter' ? ' selected' : '' ?>>المستأجر</option></select></td>
+<td><select name="it[<?= $i ?>][who]"><option value="sigma"<?= $it['who'] === 'sigma' ? ' selected' : '' ?>>سجما</option><option value="renter"<?= $it['who'] === 'renter' ? ' selected' : '' ?>>المستأجر</option><option value="in"<?= $it['who'] === 'in' ? ' selected' : '' ?>>ضمن البند السابق</option></select></td>
 <td class="tot num">—</td><td><button type="button" class="rm s sm" title="حذف البند">×</button></td></tr>
 <?php endforeach; ?></table></div>
 <p style="margin:12px 0 18px"><button type="button" id="addRow" class="s sm">+ بند جديد</button></p>
@@ -714,13 +719,14 @@ if (!$auth): ?>
 <label style="margin-top:10px">الشروط والملاحظات (تظهر في العرض)<textarea name="terms" rows="4"><?= e($Q['terms']) ?></textarea></label>
 <div class="sum"><span class="mu">قبل الضريبة <b class="num" id="tSub" style="color:var(--ink)">—</b> · الضريبة <b class="num" id="tVat" style="color:var(--ink)">—</b></span><span>الإجمالي <b class="num big" id="tTot">—</b> ريال</span></div>
 <p class="acts" style="margin:18px 0 0"><button>حفظ عرض السعر</button>
-<?php if ($saved): ?><a class="btn s" href="<?= e($url) ?>" target="_blank" rel="noopener">فتح العرض / حفظ PDF</a>
-<?php if ($waTo): ?><a class="btn wa" id="waSend" href="https://wa.me/<?= e($waTo) ?>?text=<?= rawurlencode($waMsg) ?>" target="_blank" rel="noopener">أرسل العرض للعميل على واتساب</a><?php endif; ?>
-<?php else: ?><span class="mu" style="align-self:center">احفظ العرض أولاً لتظهر أزرار الفتح والإرسال.</span><?php endif; ?></p>
+<?php if ($saved && $issuedV): ?><a class="btn s" href="<?= e($url) ?>" target="_blank" rel="noopener">فتح نسخة العميل / حفظ PDF</a>
+<?php if ($waTo): ?><a class="btn wa" id="waSend" href="https://wa.me/<?= e($waTo) ?>?text=<?= rawurlencode($waMsg) ?>" target="_blank" rel="noopener">أرسل النسخة <?= (int)$issuedV['v'] ?> للعميل على واتساب</a><?php endif; ?>
+<?php elseif ($saved): ?><span class="mu" style="align-self:center">حُفظت المسودة. اعتمدها وأصدر نسخة للعميل من القسم تحت ليظهر الرابط وزر الواتساب.</span>
+<?php else: ?><span class="mu" style="align-self:center">احفظ البنود أولاً، ثم أصدر نسخة للعميل.</span><?php endif; ?></p>
 </form>
 <script>
 (()=>{const f=document.getElementById('qform'),fmt=v=>v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-const calc=()=>{let sub=0;f.querySelectorAll('#qt tr').forEach((tr,i)=>{if(!i)return;const g=n=>parseFloat((tr.querySelector(`[name$="[${n}]"]`)||{}).value)||0;const w=tr.querySelector('select').value;const t=w=='renter'?0:g('qty')*g('units')*g('price');sub+=t;tr.querySelector('.tot').textContent=w=='renter'?'على المستأجر':fmt(t)});
+const calc=()=>{let sub=0;f.querySelectorAll('#qt tr').forEach((tr,i)=>{if(!i)return;const g=n=>parseFloat((tr.querySelector(`[name$="[${n}]"]`)||{}).value)||0;const w=tr.querySelector('select').value;const t=w=='renter'||w=='in'?0:g('qty')*g('units')*g('price');sub+=t;tr.querySelector('.tot').textContent=w=='renter'?'على المستأجر':w=='in'?'مشمول':fmt(t)});
  const d=Math.min(sub,parseFloat(f.discount.value)||0),net=sub-d,vat=net*(parseFloat(f.vat.value)||0)/100,tot=net+vat;
  document.getElementById('tSub').textContent=fmt(net);document.getElementById('tVat').textContent=fmt(vat);document.getElementById('tTot').textContent=fmt(tot);
  let ps=0;f.querySelectorAll('#inst .inst-r').forEach(r=>{const p=parseFloat(r.querySelector('[name$="[pct]"]').value)||0;ps+=p;r.querySelector('.ia').textContent=p?fmt(tot*p/100):'—'});
@@ -732,6 +738,7 @@ f.addEventListener('input',calc);f.addEventListener('change',calc);calc();
 const ws=document.getElementById('waSend');if(ws)ws.addEventListener('click',()=>{const b=new FormData();b.append('act','quote_sent');b.append('csrf',f.csrf.value);b.append('id',f.id.value);fetch('./',{method:'POST',body:b})});
 })();
 </script>
+<?php require __DIR__ . '/mod/qflow.part.php'; ?>
 <?php endif; ?>
 </main>
 
