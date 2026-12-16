@@ -1,0 +1,22 @@
+<?php
+// Old work from Qoyod: the main admin uploads the export file (the same layout as the first one) and its customers, invoices, receipts and credit notes come in.
+if (!defined('SIGMA_DATA')) exit;
+if ($act === 'qy_import' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  $up = $_FILES['file'] ?? null;
+  if (!is_array($up) || ($up['error'] ?? 4) !== 0) $msg = 'اختر ملف قيود أولاً.';
+  elseif ($up['size'] > 5 * 1024 * 1024) $msg = 'الملف أكبر من 5 ميجابايت.';
+  elseif (!preg_match('/\.(md|txt)$/i', $up['name'] ?? '')) $msg = 'الملف لازم يكون بنفس شكل ملف قيود الأول (.md).';
+  else {
+    $P = qy_parse(file_get_contents($up['tmp_name']));
+    if (!$P['inv'] && !$P['cus']) $msg = 'ما لقيتش في الملف جدول عملاء ولا جدول فواتير بنفس عناوين ملف قيود.';
+    else {
+      $cls = crm_clients(); $before = count($cls);
+      [$QD, $n] = qy_import($P, sg_me()['name'] ?? $who, $cls, $up['name']);
+      if (count($cls) !== $before) crm_clients_put($cls);
+      qy_put($QD);
+      sg_audit('رفع ملف قيود', $up['name'], $n['inv_new'] . ' فاتورة جديدة، ' . $n['inv_upd'] . ' محدثة، ' . $n['cl_new'] . ' عميل جديد');
+      $msg = 'تم إدخال ملف قيود: ' . $n['inv_new'] . ' فاتورة جديدة، ' . $n['inv_upd'] . ' فاتورة اتحدثت، ' . $n['rcpt'] . ' سند قبض، ' . $n['crn'] . ' إشعار دائن، ' . $n['cl_new'] . ' عميل جديد.' . ($n['skip'] ? ' ' . $n['skip'] . ' سطر ما اتقراش.' : '');
+    }
+  }
+}

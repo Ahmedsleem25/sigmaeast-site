@@ -43,14 +43,16 @@ $wqCard = function ($card, $from, $at) { ob_start(); ?>
 <?php return ob_get_clean(); };
 // money per client, new work and old work together (main admin only, read-only): contract value, collected, remaining
 $acOn = sg_is_admin(); $acCtr = []; $acInv = []; $acLg = ['ctr' => [], 'pay' => []];
-if ($acOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $acLg = lg_all(); $acCtr = array_filter(sd_contracts(), fn($k) => ($k['state'] ?? '') !== 'void'); $acInv = array_filter(inv_all(), fn($i) => ($i['state'] ?? '') !== 'void'); }
-$acc = function ($c) use ($reqsOf, $acCtr, $acInv, $acLg, $pay) {
+$acQy = ['inv' => [], 'cus' => []];
+if ($acOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php'; $acLg = lg_all(); $acQy = qy_all(); $acCtr = array_filter(sd_contracts(), fn($k) => ($k['state'] ?? '') !== 'void'); $acInv = array_filter(inv_all(), fn($i) => ($i['state'] ?? '') !== 'void'); }
+$acc = function ($c) use ($reqsOf, $acCtr, $acInv, $acLg, $acQy, $pay) {
   $rids = array_column($reqsOf($c), 'id'); $o = ['nv' => 0.0, 'np' => 0.0, 'n' => 0];
   foreach ($acCtr as $k) if (in_array($k['qid'] ?? '', $rids, true)) { $o['nv'] += $k['T']['total']; $o['n']++; }
   foreach ($pay as $r) if ($r['paid'] !== '' && in_array($r['id'], $rids, true)) $o['np'] += $r['amount'] - (float)($r['refund']['amt'] ?? 0);
   foreach ($acInv as $i) if (in_array($i['qid'] ?? '', $rids, true)) $o['np'] += inv_paid_sum($i);
-  $L = lg_sum($acLg, $c['id']);
-  return $o + ['lv' => $L['total'], 'lp' => $L['paid'], 'ln' => $L['n'], 'value' => $o['nv'] + $L['total'], 'paid' => $o['np'] + $L['paid'], 'rem' => max(0, $o['nv'] - $o['np']) + $L['rem']];
+  $Q = $acQy['inv'] ? qy_sum($acQy, $c['id']) : ['n' => 0];
+  $L = $Q['n'] ? ['total' => $Q['total'], 'paid' => $Q['paid'], 'n' => $Q['n'], 'rem' => $Q['rem']] : lg_sum($acLg, $c['id']); // Qoyod invoices replace typed-in old work for that client
+  return $o + ['qy' => $Q['n'] > 0, 'lv' => $L['total'], 'lp' => $L['paid'], 'ln' => $L['n'], 'value' => $o['nv'] + $L['total'], 'paid' => $o['np'] + $L['paid'], 'rem' => max(0, $o['nv'] - $o['np']) + $L['rem']];
 };
 require __DIR__ . '/crc.part.php'; // commercial register upload and reading on this page
 require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this client on the website (main admin only)
@@ -64,7 +66,7 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <?= $ptBox($C) ?>
 <?php if ($acOn): $A = $acc($C); if ($A['n'] || $A['ln'] || $A['paid']): ?>
 <section class="card" id="acc"><h2>حساب العميل <span class="mu">الشغل الجديد والقديم معاً</span></h2>
-<dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($A['value']) ?> <small>ريال · <?= $A['n'] + $A['ln'] ?> عقد<?= $A['ln'] ? '، منها ' . $A['ln'] . ' قديم' : '' ?></small></dd></div>
+<dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($A['value']) ?> <small>ريال · <?= $A['qy'] ? $A['n'] . ' عقد جديد و' . $A['ln'] . ' فاتورة قيود' : ($A['n'] + $A['ln']) . ' عقد' . ($A['ln'] ? '، منها ' . $A['ln'] . ' قديم' : '') ?></small></dd></div>
 <div><dt>المحصّل</dt><dd><?= money($A['paid']) ?> <small>ريال<?= $A['lp'] ? ' · منها ' . money($A['lp']) . ' شغل قديم' : '' ?></small></dd></div>
 <div><dt>المتبقي</dt><dd><?= money($A['rem']) ?> <small>ريال</small></dd></div></dl></section>
 <?php endif; endif; ?>

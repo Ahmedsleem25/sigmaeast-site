@@ -1,0 +1,107 @@
+<?php
+// Old work from Qoyod (قيود): customers, sales invoices, receipts and credit notes exported from Qoyod and uploaded by the main admin.
+// Kept in its own file (qoyod.json), apart from the typed-in old work (legacy.json) and from the new quote → contract → invoice workflow.
+// Due dates (Ahmed, 16 Dec 2026): an invoice is due one month after its date; the quality-of-work retention is due one year after it.
+if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
+const QY_FILE = 'qoyod.json';
+function qy_all() { $d = sigma_json(QY_FILE); foreach (['cus', 'inv', 'rcpt', 'crn'] as $k) $d[$k] = (array)($d[$k] ?? []); $d['imports'] = (array)($d['imports'] ?? []); return $d; }
+function qy_put($d) { sigma_json_put(QY_FILE, $d); }
+function qy_num($v) { $n = function_exists('lg_amount') ? lg_amount($v) : (is_numeric($v) ? (float)$v : null); return $n === null ? 0.0 : (float)$n; }
+function qy_day($v) { $v = trim((string)$v); return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) ? $v : ''; }
+function qy_add($day, $mod) { return $day === '' ? '' : date('Y-m-d', strtotime($day . ' ' . $mod)); }
+function qy_code($s) { return preg_match('/\(([A-Za-z]{2,5}\d{1,6})\)\s*$/u', (string)$s, $m) ? strtoupper($m[1]) : ''; }
+function qy_party($s) { return trim(preg_replace('/\s*\([A-Za-z]{2,5}\d{1,6}\)\s*$/u', '', (string)$s)); }
+
+// Read the export: markdown tables under "## العملاء", "## فواتير المبيعات", "## السندات", "## الإشعارات الدائنة", columns found by their Arabic headers.
+function qy_parse($text) {
+  $cols = [
+    'cus' => ['كود العميل' => 'code', 'الاسم' => 'name', 'الرصيد' => 'bal', 'المتأخر' => 'late', 'الحالة' => 'status'],
+    'inv' => ['المرجع' => 'ref', 'تاريخ الإصدار' => 'date', 'الجهة' => 'party', 'الوصف' => 'desc', 'الاجمالي قبل الضريبة' => 'net', 'قيمة الضريبة' => 'vat', 'الاجمالي' => 'total', 'المبلغ المدفوع' => 'paid', 'المبلغ المستحق' => 'due', 'الحالة' => 'status'],
+    'rcpt' => ['رقم المرجع' => 'ref', 'التاريخ' => 'date', 'الجهة' => 'party', 'الوصف' => 'desc', 'النوع' => 'type', 'المبلغ' => 'amount', 'المبلغ غير المخصص' => 'unalloc'],
+    'crn' => ['المرجع' => 'ref', 'تاريخ الإصدار' => 'date', 'الجهة' => 'party', 'الوصف' => 'desc', 'الاجمالي قبل الضريبة' => 'net', 'قيمة الضريبة' => 'vat', 'الاجمالي' => 'total', 'المبلغ المستحق' => 'due', 'الحالة' => 'status'],
+  ];
+  $norm = fn($s) => str_replace(['أ', 'إ', 'آ', 'ة'], ['ا', 'ا', 'ا', 'ه'], trim($s));
+  $o = ['cus' => [], 'inv' => [], 'rcpt' => [], 'crn' => []]; $sec = ''; $hdr = null;
+  foreach (preg_split('/\r\n|\r|\n/', (string)$text) as $l) {
+    $l = trim($l);
+    if (preg_match('/^#{1,3}\s*(.+)$/u', $l, $m)) {
+      $h = $m[1]; $sec = mb_strpos($h, 'فواتير') !== false ? 'inv' : (mb_strpos($h, 'الإشعارات') !== false || mb_strpos($h, 'دائن') !== false ? 'crn' : (mb_strpos($h, 'السندات') !== false ? 'rcpt' : (mb_strpos($h, 'العملاء') !== false && mb_strpos($h, 'قوائم') === false ? 'cus' : '')));
+      $hdr = null; continue;
+    }
+    if ($sec === '' || $l === '' || $l[0] !== '|') continue;
+    $cells = array_map('trim', explode('|', trim($l, '|')));
+    if (!array_filter($cells, fn($c) => !preg_match('/^:?-+:?$/', $c))) continue; // the |---| line
+    if ($hdr === null) { $map = []; foreach ($cols[$sec] as $ar => $k) $map[$norm($ar)] = $k; $hdr = array_map(fn($c) => $map[$norm($c)] ?? '', $cells); continue; }
+    $r = []; foreach ($hdr as $i => $k) if ($k !== '') $r[$k] = $cells[$i] ?? '';
+    $o[$sec][] = $r;
+  }
+  return $o;
+}
+
+// Bring a parsed export in. Customers are matched by Qoyod code, then by name with the site's clients; a customer the site does not have
+// is added as a new client. Invoices, receipts (قبض only) and credit notes are kept by their Qoyod number: a later upload adds new ones and
+// refreshes the paid and remaining amounts of ones brought in before. Nothing outside qoyod.json changes, apart from new clients.
+function qy_import($P, $who, &$cls, $file = '') {
+  $d = qy_all(); $now = date('c'); $n = ['inv_new' => 0, 'inv_upd' => 0, 'rcpt' => 0, 'crn' => 0, 'cl_new' => 0, 'cl_match' => 0, 'skip' => 0];
+  $byName = []; foreach ($cls as $cid => $c) $byName[crm_norm_name($c['name'] ?? '')] = $cid;
+  $cusName = []; foreach ($d['cus'] as $code => $c) $cusName[crm_norm_name($c['name'])] = $code;
+  $ensure = function ($code, $name, $extra = []) use (&$d, &$cls, &$byName, &$cusName, &$n, $who, $now) {
+    $name = trim($name); if ($code === '' && $name === '') return '';
+    if ($code === '') $code = $cusName[crm_norm_name($name)] ?? '';
+    if ($code === '') return '';
+    $cid = $d['cus'][$code]['cid'] ?? '';
+    if ($cid === '' || !isset($cls[$cid])) {
+      $cid = $byName[crm_norm_name($name !== '' ? $name : ($d['cus'][$code]['name'] ?? ''))] ?? '';
+      if ($cid !== '') $n['cl_match']++;
+      else {
+        $cid = bin2hex(random_bytes(5));
+        $cls[$cid] = ['name' => $name, 'phone' => '', 'unified' => '', 'id' => $cid, 'kind' => 'company', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'address' => '', 'activity' => '', 'cname' => '', 'crole' => '', 'email' => '', 'managers' => [],
+          'level' => 'new', 'owner' => '', 'reqs' => [], 'src' => 'qoyod', 'qoyod' => $code, 'note' => 'أُضيف من قيود (' . $code . ')', 'created' => $now, 'by' => $who, 'upd' => $now, 'upd_by' => $who];
+        $byName[crm_norm_name($name)] = $cid; $n['cl_new']++;
+      }
+    }
+    $d['cus'][$code] = array_merge($d['cus'][$code] ?? [], ['code' => $code, 'name' => $name !== '' ? $name : ($d['cus'][$code]['name'] ?? ''), 'cid' => $cid], $extra);
+    $cusName[crm_norm_name($d['cus'][$code]['name'])] = $code;
+    return $code;
+  };
+  foreach ($P['cus'] as $c) { $code = strtoupper(trim($c['code'] ?? '')); if ($code === '' || trim($c['name'] ?? '') === '') { $n['skip']++; continue; }
+    $ensure($code, $c['name'], ['bal' => qy_num($c['bal'] ?? ''), 'late' => qy_num($c['late'] ?? ''), 'status' => sigma_clean($c['status'] ?? '', 30), 'at' => $now]); }
+  foreach ($P['inv'] as $i) {
+    $ref = strtoupper(trim($i['ref'] ?? '')); $day = qy_day($i['date'] ?? '');
+    if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
+    $code = $ensure(qy_code($i['party'] ?? ''), qy_party($i['party'] ?? ''));
+    if ($code === '') { $n['skip']++; continue; }
+    $tot = qy_num($i['total'] ?? ''); $paid = qy_num($i['paid'] ?? ''); $due = qy_num($i['due'] ?? ''); $st = sigma_clean($i['status'] ?? '', 30);
+    $gap = round($tot - $paid - $due, 2); $draft = mb_strpos($st, 'مسود') !== false;
+    $rec = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($i['desc'] ?? '', 300), 'net' => qy_num($i['net'] ?? ''), 'vat' => qy_num($i['vat'] ?? ''), 'total' => $tot, 'paid' => $paid, 'due' => $due,
+      'ret' => !$draft && $gap > 0.5 ? $gap : 0.0, 'status' => $st, 'draft' => $draft, 'due_on' => qy_add($day, '+1 month'), 'ret_on' => qy_add($day, '+1 year'), 'at' => $now];
+    $n[isset($d['inv'][$ref]) ? 'inv_upd' : 'inv_new']++; $d['inv'][$ref] = $rec;
+  }
+  foreach ($P['rcpt'] as $r) {
+    $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
+    if (mb_strpos($r['type'] ?? '', 'قبض') === false) continue; // «صرف» is money paid to suppliers, not customer money
+    if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
+    $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
+    $d['rcpt'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'party' => sigma_clean(qy_party($r['party'] ?? ''), 160), 'desc' => sigma_clean($r['desc'] ?? '', 300), 'amount' => qy_num($r['amount'] ?? ''), 'unalloc' => qy_num($r['unalloc'] ?? ''), 'at' => $now]; $n['rcpt']++;
+  }
+  foreach ($P['crn'] as $r) {
+    $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
+    if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
+    $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
+    $d['crn'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($r['desc'] ?? '', 300), 'net' => qy_num($r['net'] ?? ''), 'vat' => qy_num($r['vat'] ?? ''), 'total' => qy_num($r['total'] ?? ''), 'due' => qy_num($r['due'] ?? ''), 'status' => sigma_clean($r['status'] ?? '', 30), 'at' => $now]; $n['crn']++;
+  }
+  $d['imports'][] = ['at' => $now, 'by' => $who, 'file' => mb_substr((string)$file, 0, 120), 'n' => $n];
+  return [$d, $n];
+}
+
+// One client's money from Qoyod (drafts left out): invoices total, paid, remaining (what is owed plus retention), retention, and the client id map
+function qy_cid($d, $code) { return $d['cus'][$code]['cid'] ?? ''; }
+function qy_sum($d, $cid = '') {
+  $o = ['n' => 0, 'total' => 0.0, 'vat' => 0.0, 'paid' => 0.0, 'due' => 0.0, 'ret' => 0.0, 'rem' => 0.0];
+  foreach ($d['inv'] as $i) if (empty($i['draft']) && ($cid === '' || qy_cid($d, $i['code']) === $cid)) {
+    $o['n']++; $o['total'] += $i['total']; $o['vat'] += $i['vat']; $o['paid'] += $i['paid']; $o['due'] += $i['due']; $o['ret'] += $i['ret'];
+  }
+  $o['rem'] = $o['due'] + $o['ret'];
+  return $o;
+}
+function qy_cids($d) { $o = []; foreach ($d['inv'] as $i) if (empty($i['draft']) && ($c = qy_cid($d, $i['code'])) !== '') $o[$c] = 1; return $o; }

@@ -77,6 +77,24 @@ $del = fn($a, $id) => '<details style="display:inline-block"><summary class="btn
 <td><?= LG_METHODS[$p['method']] ?? '' ?><?= $p['ref'] !== '' ? '<small class="mu en"> ' . e($p['ref']) . '</small>' : '' ?></td><td><?= e($p['note']) ?><?= !empty($p['file']) ? ' <a class="sm" target="_blank" rel="noopener" href="?file=lg&k=pay&id=' . e($p['id']) . '">الإيصال</a>' : '' ?></td>
 <td class="acts"><?php if (!$ro) echo '<a class="btn gh sm" href="?p=lg' . $q . '&lp=' . e($p['id']) . '#edp">تعديل</a> ' . $del('lg_pay_del', $p['id']); ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?></section>
+<?php require_once __DIR__ . '/../../api/qy-lib.php'; $QY = qy_all(); $QS = qy_sum($QY, $fc);
+$qinv = array_filter($QY['inv'], fn($i) => $fc === '' || qy_cid($QY, $i['code']) === $fc); uasort($qinv, fn($a, $b) => strcmp($b['date'], $a['date']) ?: strnatcmp($b['ref'], $a['ref']));
+$qcn = fn($code) => $cls[qy_cid($QY, $code)]['name'] ?? ($QY['cus'][$code]['name'] ?? $code);
+$qlast = end($QY['imports']) ?: null; ?>
+<section class="card" id="qy"><h2>فواتير قيود <span class="mu"><?= count($qinv) ?> فاتورة</span></h2>
+<p class="mu" style="margin-top:0">الفاتورة بتستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة من تاريخ الفاتورة. المسودات ما بتتحسبش.<?= $qlast ? ' آخر ملف: ' . e($qlast['file']) . ' · ' . strip_tags(ard(substr($qlast['at'], 0, 10))) . ' · ' . e($qlast['by']) : '' ?></p>
+<?php if ($QS['n']): ?><dl class="facts" style="margin:0 0 14px"><div><dt>إجمالي الفواتير</dt><dd><?= money($QS['total']) ?> <small>ريال · منها ضريبة <?= money($QS['vat']) ?></small></dd></div><div><dt>المدفوع</dt><dd><?= money($QS['paid']) ?> <small>ريال</small></dd></div><div><dt>المستحق</dt><dd><?= money($QS['due']) ?> <small>ريال</small></dd></div><div><dt>حجز جودة الأعمال</dt><dd><?= money($QS['ret']) ?> <small>ريال</small></dd></div></dl><?php endif; ?>
+<?php if (!$qinv) echo '<p class="empty">لا توجد فواتير من قيود' . ($fc ? ' لهذا العميل' : '') . ' بعد.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>الفاتورة</th><th>العميل</th><th>الوصف</th><th>قبل الضريبة</th><th>الضريبة</th><th>الإجمالي</th><th>المدفوع</th><th>المستحق</th><th>حجز الجودة</th></tr></thead><tbody>
+<?php foreach ($qinv as $i): $lateD = !$i['draft'] && $i['due'] > 0.009 && $i['due_on'] < $today; $lateR = !$i['draft'] && $i['ret'] > 0.009 && $i['ret_on'] < $today; ?>
+<tr><td><b class="en"><?= e($i['ref']) ?></b><small class="mu"> <?= ard($i['date']) ?></small><?= $i['draft'] ? ' <span class="pill plain">مسودة</span>' : '' ?></td><td><a href="?p=lg&c=<?= e(qy_cid($QY, $i['code'])) ?>#qy"><?= e($qcn($i['code'])) ?></a></td><td><?= e($i['desc'] ?: '—') ?></td>
+<td><?= money($i['net']) ?></td><td><?= money($i['vat']) ?></td><td><b><?= money($i['total']) ?></b></td><td><?= money($i['paid']) ?></td>
+<td><?= $i['due'] > 0.009 ? '<span class="pill ' . ($lateD ? 'dg' : 'wr') . '">' . money($i['due']) . '</span><small class="mu"> ' . ($lateD ? 'متأخر من ' : 'يستحق ') . ard($i['due_on']) . '</small>' : '<span class="pill ok">مسدد</span>' ?></td>
+<td><?= $i['ret'] > 0.009 ? '<span class="pill ' . ($lateR ? 'dg' : 'plain') . '">' . money($i['ret']) . '</span><small class="mu"> ' . ($lateR ? 'متأخر من ' : 'يستحق ') . ard($i['ret_on']) . '</small>' : '<span class="mu">—</span>' ?></td></tr>
+<?php endforeach; ?></tbody></table></div><?php } ?>
+<p class="mu" style="font-size:13px;margin:10px 0 0"><?= count($QY['rcpt']) ?> سند قبض و<?= count($QY['crn']) ?> إشعار دائن محفوظين كسجل، والمدفوع على كل فاتورة محسوب فيه. سندات الصرف للموردين مش داخلة.</p>
+<?php if (!$ro): ?><form method="post" enctype="multipart/form-data" class="bar" style="margin-top:14px"><?= $hid('qy_import') ?><label>ملف قيود (.md بنفس شكل الملف الأول)<input type="file" name="file" required accept=".md,.txt"></label><button class="s">رفع وإدخال</button></form>
+<p class="mu" style="font-size:13px;margin:6px 0 0">الرفع بيضيف الفواتير الجديدة ويحدّث المدفوع والمستحق للفواتير اللي دخلت قبل كده، والعميل اللي مش موجود بيتضاف. مفيش حاجة تانية بتتمسح أو تتغير.</p><?php endif; ?></section>
 <?php if (!$ro): ?>
 <section class="card" id="addc"><h2>إضافة عقد قديم</h2><p class="mu" style="margin-top:0">اختر العميل، أو اكتب اسم عميل جديد فيُضاف لقائمة العملاء. لا يحتاج عرض سعر ولا موافقة.</p><?= $cform(null) ?></section>
 <section class="card" id="addp"><h2>إضافة دفعة قديمة</h2><p class="mu" style="margin-top:0">اربط الدفعة بعقدها حتى يُحسب المتبقي، أو اختر العميل فقط إذا لم يكن لها عقد.</p><?= $pform(null) ?></section>
