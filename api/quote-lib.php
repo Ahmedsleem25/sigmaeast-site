@@ -24,22 +24,74 @@ function qs_totals($q) {
   $vat = round($net * ((float)($q['vat'] ?? 0)) / 100, 2);
   return ['sub' => round($sub, 2), 'disc' => round($disc, 2), 'net' => round($net, 2), 'vat' => $vat, 'total' => round($net + $vat, 2)];
 }
-// first draft of a quote from the request and the default prices
+// tidy a place name typed by the client before it goes into the quote: trim, single spaces, no doubled or stray punctuation
+function qs_place($s) {
+  $s = preg_replace('/\s+/u', ' ', trim((string)$s));
+  $s = preg_replace('/\s*([،,؛;])(\s*[،,؛;])*\s*/u', '$1 ', $s);
+  $s = preg_replace('/\s*([\-\/])(\s*[\-\/])*\s*/u', ' $1 ', $s);
+  $s = preg_replace('/\s*[\-\/]\s*([،,؛;])/u', '$1', $s); $s = preg_replace('/([،,؛;])\s*[\-\/]\s*/u', '$1 ', $s);
+  $s = preg_replace('/\s+([.!؟?])/u', '$1', $s);
+  return trim(preg_replace('/^[\s،,؛;\-\/.]+|[\s،,؛;\-\/]+$/u', '', $s));
+}
+// unit of a request: the stored unit, or read from the free-text period of requests typed in by hand
+function qs_unit($r) {
+  $u = $r['dur_u'] ?? '';
+  if (isset(SIGMA_UNITS[$u])) return $u;
+  $p = (string)($r['period'] ?? '');
+  foreach (['project' => '/مشروع|project/u', 'day' => '/يوم|daily|day/u', 'week' => '/أسبوع|اسبوع|week/u', 'month' => '/شهر|month/u'] as $k => $re) if (preg_match($re, $p)) return $k;
+  return 'month';
+}
+// model of a request: the stored model, or found from the equipment name
+function qs_model($r) {
+  $m = $r['model'] ?? '';
+  if (isset(SIGMA_EQ[$m])) return $m;
+  $e = (string)($r['equipment'] ?? '');
+  foreach (SIGMA_EQ as $k => $nm) if ($e !== '' && ($e === $nm || stripos($e, $k) !== false)) return $k;
+  return '';
+}
+// equipment rows of a request (new requests carry several rows; older ones a single machine)
+function qs_rows($r) {
+  if (!empty($r['items']) && is_array($r['items'])) return $r['items'];
+  return [['model' => qs_model($r), 'eq' => $r['equipment'] ?? '', 'qty' => (int)($r['qty'] ?? 1) ?: 1, 'dn' => (float)($r['dur_n'] ?? 1) ?: 1, 'du' => qs_unit($r), 'att' => '', 'crew' => 0]];
+}
+// one line per requested row, for the admin screens
+function qs_row_text($row) {
+  $u = $row['du'] ?? 'month'; $t = !empty($row['crew']) ? SIGMA_CREW_LABEL . ' (' . implode(' + ', array_map(fn($m) => SIGMA_EQ[$m], SIGMA_CREW)) . ')' : (SIGMA_EQ[$row['model'] ?? ''] ?? ($row['eq'] ?? '') ?: 'معدة');
+  if (($row['qty'] ?? 1) > 1) $t .= ' × ' . (int)$row['qty'];
+  $t .= ' · ' . ($u === 'project' ? 'حسب مدة المشروع' . (($row['dn'] ?? 0) ? ' (تقدير ' . qs_num($row['dn']) . ' شهر)' : '') : qs_num($row['dn'] ?? 1) . ' ' . (SIGMA_UNITS[$u] ?? ''));
+  $a = $row['att'] ?? ''; if ($a === 'both') $t .= ' · مع ' . implode(' و', SIGMA_ATT); elseif (isset(SIGMA_ATT[$a])) $t .= ' · مع ' . SIGMA_ATT[$a];
+  return $t;
+}
+// first draft of a quote from the request and the default prices.
+// The unit price is the price of the unit the client asked for; a monthly request never falls back to the daily price.
 function qs_prefill($r, $rates) {
-  $u = $r['dur_u'] ?? 'month'; $n = (float)($r['dur_n'] ?? 1); $qty = (float)($r['qty'] ?? 1);
-  $m = $r['model'] ?? ''; $er = $rates['eq'][$m] ?? []; $ul = SIGMA_UNITS[$u] ?? 'شهر';
-  $days = $n * (SIGMA_UNIT_DAYS[$u] ?? 30); $cost = $r['cost'] ?? [];
-  $it = [['label' => 'إيجار ' . ($r['equipment'] ?: 'معدة'), 'detail' => ($r['city'] ?? '') ? 'موقع التأجير: ' . $r['city'] : '', 'qty' => $qty, 'units' => $n, 'unit' => $ul, 'price' => (float)($er[$u] ?? 0), 'who' => 'sigma']];
-  if (($r['op'] ?? '') === 'with' || ($r['operator'] ?? '') === 'مع مشغّل') $it[] = ['label' => 'مشغّل', 'detail' => '', 'qty' => $qty, 'units' => $n, 'unit' => $ul, 'price' => (float)($er['op_' . $u] ?? 0), 'who' => 'sigma'];
+  $withOp = ($r['op'] ?? '') === 'with' || ($r['operator'] ?? '') === 'مع مشغّل';
+  $cost = $r['cost'] ?? []; $place = qs_place($r['city'] ?? ''); $it = []; $machines = 0; $opers = 0; $maxDays = 0; $multi = count(qs_rows($r)) > 1;
+  foreach (qs_rows($r) as $ri => $row) {
+    $u = isset(SIGMA_UNITS[$row['du'] ?? '']) ? $row['du'] : 'month'; $pu = $u === 'project' ? 'month' : $u; $ul = SIGMA_UNITS[$pu];
+    $n = max(0.01, (float)($row['dn'] ?? 1)); $q = max(1, (int)($row['qty'] ?? 1)); $maxDays = max($maxDays, $n * SIGMA_UNIT_DAYS[$u]);
+    $det = []; if (!$ri && $place !== '') $det[] = 'موقع التأجير: ' . $place; if ($u === 'project') $det[] = 'المدة حسب مدة المشروع، والتقدير الأولي ' . qs_num($n) . ' شهر';
+    $models = !empty($row['crew']) ? SIGMA_CREW : [$row['model'] ?? ''];
+    foreach ($models as $mi => $m) {
+      $er = $rates['eq'][$m] ?? []; $nm = SIGMA_EQ[$m] ?? ($row['eq'] ?? '') ?: 'معدة';
+      $d = $det; if (!empty($row['crew'])) $d[] = 'ضمن ' . SIGMA_CREW_LABEL;
+      $it[] = ['label' => 'إيجار ' . $nm, 'detail' => $mi ? (!empty($row['crew']) ? 'ضمن ' . SIGMA_CREW_LABEL : '') : implode('، ', $d), 'qty' => $q, 'units' => $n, 'unit' => $ul, 'price' => (float)($er[$pu] ?? 0), 'who' => 'sigma', 'k' => 'rent'];
+      $machines += $q;
+      if ($withOp) { $it[] = ['label' => ($multi || !empty($row['crew']) ? 'مشغّل ' . $nm : 'مشغّل'), 'detail' => '', 'qty' => $q, 'units' => $n, 'unit' => $ul, 'price' => (float)($er['op_' . $pu] ?? 0), 'who' => 'sigma', 'k' => 'op']; $opers += $q; }
+      if (empty($row['crew']) && in_array($m, SIGMA_ATT_MODELS, true)) {
+        $att = $row['att'] ?? ''; $keys = $att === 'both' ? array_keys(SIGMA_ATT) : (isset(SIGMA_ATT[$att]) ? [$att] : []);
+        foreach ($keys as $ak) $it[] = ['label' => 'ملحق ' . SIGMA_ATT[$ak] . ' للحفار', 'detail' => '', 'qty' => $q, 'units' => $n, 'unit' => $ul, 'price' => (float)($rates['att'][$ak][$pu] ?? 0), 'who' => 'sigma', 'k' => 'att'];
+      }
+    }
+  }
   $ex = $rates['extra'];
-  $add = function ($k, $units, $unit, $price) use (&$it, $cost, $qty) {
-    $w = in_array($k, ['transport', 'diesel'], true) ? 'renter' : ($cost[$k] ?? 'renter'); if ($w === 'na') return;
-    $it[] = ['label' => SIGMA_COST[$k], 'detail' => '', 'qty' => $qty, 'units' => $units, 'unit' => $unit, 'price' => $w === 'sigma' ? (float)$price : 0, 'who' => $w];
+  $add = function ($k, $qty, $units, $unit, $price) use (&$it, $cost) {
+    $w = in_array($k, ['transport', 'diesel'], true) ? 'renter' : ($cost[$k] ?? 'renter'); if ($w === 'na' || $qty <= 0) return;
+    $it[] = ['label' => SIGMA_COST[$k], 'detail' => '', 'qty' => $qty, 'units' => $units, 'unit' => $unit, 'price' => $w === 'sigma' ? (float)$price : 0, 'who' => $w, 'k' => $k];
   };
-  $add('transport', 2, 'رحلة', 0);
-  $add('housing', $days, 'يوم', $ex['housing']);
-  $add('food', $days, 'يوم', $ex['food']);
-  $add('diesel', $days, 'يوم', 0);
+  $add('transport', $machines, 2, 'رحلة', 0);
+  if ($withOp) { $add('housing', $opers, $maxDays, 'يوم', $ex['housing']); $add('food', $opers, $maxDays, 'يوم', $ex['food']); }
+  $add('diesel', $machines, $maxDays, 'يوم', 0);
   return ['items' => $it, 'vat' => $rates['vat'], 'discount' => 0, 'pay' => $rates['pay'], 'inst' => $rates['inst'], 'validity' => $rates['validity'], 'terms' => $rates['terms'], 'date' => date('Y-m-d'), 'by' => ''];
 }
 function qs_money($v) { return number_format((float)$v, 2); }

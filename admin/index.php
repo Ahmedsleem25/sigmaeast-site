@@ -4,7 +4,7 @@ require __DIR__ . '/../api/config.php';
 session_set_cookie_params(['httponly' => true, 'samesite' => 'Strict', 'secure' => !empty($_SERVER['HTTPS'])]);
 session_start();
 header('X-Robots-Tag: noindex, nofollow');
-function e($s) { return htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
+function e($s) { return is_array($s) ? '' : htmlspecialchars((string)$s, ENT_QUOTES, 'UTF-8'); }
 require_once __DIR__ . '/../api/quote-lib.php';
 require_once __DIR__ . '/../api/pay-lib.php';
 require_once __DIR__ . '/../api/files-lib.php';
@@ -20,6 +20,7 @@ require __DIR__ . '/security.php';
 require_once __DIR__ . '/../api/users-lib.php';
 require_once __DIR__ . '/../api/fleet-lib.php';
 require_once __DIR__ . '/../api/docs-lib.php';
+require_once __DIR__ . '/../api/crm-lib.php';
 require_once __DIR__ . '/../api/docs-render.php';
 require_once __DIR__ . '/../api/ts-lib.php';
 sg_gate_check();
@@ -89,7 +90,7 @@ $codeStep = !$auth && !$pre && !empty($_SESSION['code_step']);
 $who = $_SESSION['who'] ?? '';
 $newGate = '';
 const STATUSES = ['جديد', 'تم الرد', 'أُرسل عرض سعر', 'مؤكد', 'مكتمل', 'ملغي'];
-const SOURCES = ['website' => 'الموقع', 'whatsapp' => 'واتساب', 'email' => 'البريد', 'phone' => 'هاتف', 'other' => 'أخرى'];
+const SOURCES = ['website' => 'الموقع', 'emp_link' => 'الموقع من رابط موظف', 'emp' => 'موظف (نموذج داخلي)', 'whatsapp' => 'واتساب', 'email' => 'البريد', 'phone' => 'هاتف', 'other' => 'أخرى'];
 const CO_KINDS = ['reg' => 'جهة سجما معتمدة لديها', 'sub' => 'شركة معتمدة لدى سجما'];
 
 // server-side permission check and audit for every action
@@ -105,7 +106,8 @@ if ($auth && $okCsrf) {
     $src = array_key_exists($_POST['source'] ?? '', SOURCES) ? $_POST['source'] : 'other';
     sigma_append('requests.jsonl', ['ts' => date('c', strtotime($_POST['date'] ?? 'now') ?: time()), 'v' => '', 'lang' => '', 'id' => bin2hex(random_bytes(5)), 'source' => $src,
       'equipment' => sigma_clean($_POST['equipment'] ?? '', 120), 'city' => sigma_clean($_POST['city'] ?? '', 120), 'period' => sigma_clean($_POST['period'] ?? '', 40),
-      'operator' => sigma_clean($_POST['operator'] ?? '', 40), 'name' => sigma_clean($_POST['name'] ?? '', 120), 'phone' => sigma_clean($_POST['phone'] ?? '', 30), 'note' => sigma_clean($_POST['note'] ?? '', 400)]);
+      'operator' => sigma_clean($_POST['operator'] ?? '', 40), 'name' => sigma_clean($_POST['name'] ?? '', 120), 'phone' => sigma_clean($_POST['phone'] ?? '', 30), 'note' => sigma_clean($_POST['note'] ?? '', 400)]
+      + ((sg_me()['role'] ?? '') === 'employee' ? ['owner' => sg_me()['id'], 'owner_by' => 'أدخله الموظف'] : []));
     $msg = 'أُضيف الطلب.';
   }
   if ($act === 'status') {
@@ -129,6 +131,7 @@ if ($auth && $okCsrf) {
     $r = sigma_rates(); $num = fn($v) => max(0, round((float)$v, 2));
     foreach (SIGMA_EQ as $m => $n) foreach (['day', 'week', 'month', 'op_day', 'op_week', 'op_month'] as $k) $r['eq'][$m][$k] = $num($_POST['eq'][$m][$k] ?? 0);
     foreach (array_keys(SIGMA_COST) as $k) $r['extra'][$k] = $num($_POST['extra'][$k] ?? 0);
+    foreach (SIGMA_ATT as $a => $_) foreach (['day', 'week', 'month'] as $k) $r['att'][$a][$k] = $num($_POST['att'][$a][$k] ?? 0);
     $r['vat'] = $num($_POST['vat'] ?? 15); $r['validity'] = max(1, (int)($_POST['validity'] ?? 7));
     $r['pay'] = sigma_clean($_POST['pay'] ?? '', 80); $r['terms'] = mb_substr(trim(strip_tags((string)($_POST['terms'] ?? ''))), 0, 2000);
     $r['inst'] = qs_inst($_POST);
@@ -141,7 +144,7 @@ if ($auth && $okCsrf) {
       foreach ((array)($_POST['it'] ?? []) as $it) {
         $label = sigma_clean($it['label'] ?? '', 120); if ($label === '') continue;
         $items[] = ['label' => $label, 'detail' => sigma_clean($it['detail'] ?? '', 160), 'qty' => max(0, (float)($it['qty'] ?? 1)), 'units' => max(0, (float)($it['units'] ?? 1)),
-          'unit' => sigma_clean($it['unit'] ?? '', 20), 'price' => max(0, round((float)($it['price'] ?? 0), 2)), 'who' => in_array($it['who'] ?? '', ['renter', 'in'], true) ? $it['who'] : 'sigma'];
+          'unit' => sigma_clean($it['unit'] ?? '', 20), 'price' => max(0, round((float)($it['price'] ?? 0), 2)), 'who' => in_array($it['who'] ?? '', ['renter', 'in'], true) ? $it['who'] : 'sigma', 'k' => preg_replace('/[^a-z]/', '', substr((string)($it['k'] ?? ''), 0, 12))];
       }
       $q = ['items' => $items, 'vat' => max(0, (float)($_POST['vat'] ?? 15)), 'discount' => max(0, round((float)($_POST['discount'] ?? 0), 2)),
         'pay' => sigma_clean($_POST['pay'] ?? '', 80), 'inst' => qs_inst($_POST, sigma_json('quotes.json')[$id]['inst'] ?? []), 'validity' => max(1, (int)($_POST['validity'] ?? 7)),
@@ -226,7 +229,8 @@ if ($auth) {
   pay_daily_mail();
   $visits = sigma_read('visits.jsonl'); $clicks = sigma_read('clicks.jsonl'); $reqs = sigma_read('requests.jsonl');
   $sf = SIGMA_DATA . '/status.json'; $st = file_exists($sf) ? (json_decode(file_get_contents($sf), true) ?: []) : [];
-  foreach ($reqs as &$r) { $r['status'] = $st[$r['id']]['s'] ?? 'جديد'; $r['value'] = $st[$r['id']]['value'] ?? 0; } unset($r);
+  $rmeta = crm_req_meta(); // later changes kept beside the append-only request log: owner, linked client, follow-up
+  foreach ($reqs as &$r) { $r = crm_req($r, $rmeta); $r['status'] = $st[$r['id']]['s'] ?? 'جديد'; $r['value'] = $st[$r['id']]['value'] ?? 0; } unset($r);
   usort($reqs, fn($a, $b) => strcmp($b['ts'], $a['ts']));
   // an employee sees only the requests registered in their name
   if ((sg_me()['role'] ?? '') === 'employee') $reqs = array_values(array_filter($reqs, fn($r) => ($r['owner'] ?? '') === sg_me()['id']));
@@ -293,7 +297,8 @@ $NAV = [ // key => [label, icon, required permission, group]
   'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'req', 'العمل'],
   'ctr' => ['العقود', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', 'ctr', 'العمل'],
   'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3', 'pay', 'العمل'],
-  'co' => ['الشركات والعملاء', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العمل'],
+  'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العمل'],
+  'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
   'docs' => ['الأوراق الرسمية', 'M6 3h9l4 4v14H6zM9 14l2 2 4-4', 'docs', 'التشغيل'],
   'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
@@ -525,6 +530,7 @@ if (!$auth): ?>
  if (can('req')) foreach (sd_states() as $sqid => $sst) foreach ($sst['changes'] ?? [] as $chg) if ($chg['state'] === 'open') $todo[] = ['wr', 'طلب تعديل من العميل', $chg['name'], mb_substr($chg['text'], 0, 80), strip_tags(ard(substr($chg['at'], 0, 10))), '', '?q=' . $sqid . '#flow', 'مراجعة الطلب'];
  if (can('ctr')) foreach (sd_contracts() as $sc) if ($sc['state'] === 'uploaded') $todo[] = ['pr', 'عقد موقع بانتظار الاعتماد', $sc['req']['name'] ?? '', $sc['no'], '', '', '?p=ctr&c=' . $sc['id'], 'مراجعة العقد'];
  if (can('ts', 'approve')) { $tsP = []; foreach (ts_all() as $tr) if (empty($tr['approved']) && $tr['date'] < $today) $tsP[$tr['date']] = ($tsP[$tr['date']] ?? 0) + 1; ksort($tsP); if ($tsP) $todo[] = ['wr', 'تايم شيت بانتظار الاعتماد', array_sum($tsP) . ' سجل في ' . count($tsP) . ' يوم', 'أقدمها يوم ' . array_key_first($tsP), strip_tags(ard(array_key_first($tsP))), '', '?p=ts&d=' . array_key_first($tsP), 'مراجعة واعتماد']; }
+ foreach ($reqs as $r) if (!empty($r['fu']) && $r['fu'] <= $today && !in_array($r['status'], CRM_CLOSED, true)) $todo[] = [$r['fu'] < $today ? 'dg' : 'wr', 'متابعة مستحقة', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['fnote'] ?? '') ?: (($r['equipment'] ?? '') . (!empty($r['owner']) ? ' · ' . crm_user_name($r['owner']) : '')), 'موعدها ' . strip_tags(ard($r['fu'])), $r['fu'] < $today ? 'dg' : '', '?q=' . $r['id'] . '#crm', 'فتح الطلب'];
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
@@ -686,15 +692,16 @@ if (!$auth): ?>
 <section class="card"><h2>بيانات الطلب <span class="mu"><?= ard(substr($R['ts'], 0, 10)) ?> · <?= e(SOURCES[$R['source']] ?? $R['source']) ?></span></h2>
 <dl class="facts" style="margin:0">
  <div><dt>العميل</dt><dd><?= e($R['name'] ?: '—') ?><small class="en"><?= e($R['phone'] ?? '') ?></small></dd></div>
- <div><dt>المعدة</dt><dd><?= e($R['equipment']) ?><?= ($R['qty'] ?? 1) > 1 ? ' × ' . e($R['qty']) : '' ?></dd></div>
- <div><dt>الموقع والبدء</dt><dd><?= e($R['city']) ?><?= !empty($R['site']) ? '<small>' . e($R['site']) . '</small>' : '' ?><?= !empty($R['start']) ? '<small>يبدأ ' . ard($R['start']) . '</small>' : '' ?></dd></div>
- <div><dt>المدة والتشغيل</dt><dd><?= e($R['period']) ?> · <?= e($R['operator']) ?><?php foreach (($R['cost'] ?? []) as $k => $w) if ($w !== 'na') echo '<small>' . e(SIGMA_COST[$k] ?? $k) . ': ' . ($w === 'sigma' ? 'على سجما' : 'على المستأجر') . '</small>'; ?></dd></div>
+ <div><dt>المعدة</dt><dd><?php if (!empty($R['items'])) { foreach ($R['items'] as $ri => $row) echo ($ri ? '<small>' : '') . e(qs_row_text($row)) . ($ri ? '</small>' : ''); } else echo e($R['equipment']) . (($R['qty'] ?? 1) > 1 ? ' × ' . e($R['qty']) : ''); ?></dd></div>
+ <div><dt>الموقع والبدء</dt><dd><?= e($R['city']) ?><?= !empty($R['site']) ? '<small>' . e($R['site']) . '</small>' : '' ?><?= !empty($R['start']) ? '<small>يبدأ ' . ard($R['start']) . '</small>' : '' ?><?= !empty($R['end']) ? '<small>الانتهاء المتوقع ' . ard($R['end']) . '</small>' : '' ?></dd></div>
+ <div><dt>المدة والتشغيل</dt><dd><?= e($R['period']) ?> · <?= e($R['operator']) ?><?= !empty($R['hours']) ? '<small>' . (int)$R['hours'] . ' ساعة تشغيل يومياً</small>' : '' ?><?= !empty($R['shifts']) ? '<small>' . ((int)$R['shifts'] === 2 ? 'ورديتان' : 'وردية واحدة') . '</small>' : '' ?><?php foreach (($R['cost'] ?? []) as $k => $w) if ($w !== 'na') echo '<small>' . e(SIGMA_COST[$k] ?? $k) . ': ' . ($w === 'sigma' ? 'على سجما' : 'على المستأجر') . '</small>'; ?></dd></div>
 </dl><?= !empty($R['note']) ? '<p class="note" style="margin-top:14px"><b>ملاحظات العميل:</b> ' . e($R['note']) . '</p>' : '' ?></section>
+<?php if (is_file(__DIR__ . '/mod/reqcrm.part.php')) require __DIR__ . '/mod/reqcrm.part.php'; ?>
 <form class="card q" method="post" id="qform"><h2>بنود عرض السعر <span class="mu">الأسعار قبل الضريبة. البند الذي على المستأجر يظهر بدون سعر</span></h2>
 <input type="hidden" name="act" value="quote_save"><input type="hidden" name="csrf" value="<?= $csrf ?>"><input type="hidden" name="id" value="<?= e($qid) ?>">
 <div class="tbl" style="box-shadow:none"><table id="qt"><tr><th>البند</th><th>التفاصيل</th><th>العدد</th><th>المدة/الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>على</th><th>الإجمالي</th><th></th></tr>
 <?php foreach (array_merge($Q['items'], [['label' => '', 'detail' => '', 'qty' => 1, 'units' => 1, 'unit' => '', 'price' => 0, 'who' => 'sigma']]) as $i => $it): ?>
-<tr><td><input name="it[<?= $i ?>][label]" value="<?= e($it['label']) ?>" placeholder="بند إضافي"></td><td><input name="it[<?= $i ?>][detail]" value="<?= e($it['detail']) ?>"></td>
+<tr><td><input name="it[<?= $i ?>][label]" value="<?= e($it['label']) ?>" placeholder="بند إضافي"><input type="hidden" name="it[<?= $i ?>][k]" value="<?= e($it['k'] ?? '') ?>"></td><td><input name="it[<?= $i ?>][detail]" value="<?= e($it['detail']) ?>"></td>
 <td><input name="it[<?= $i ?>][qty]" type="number" step="any" min="0" value="<?= e(qs_num($it['qty'])) ?>" style="width:70px"></td><td><input name="it[<?= $i ?>][units]" type="number" step="any" min="0" value="<?= e(qs_num($it['units'])) ?>" style="width:80px"></td>
 <td><input name="it[<?= $i ?>][unit]" value="<?= e($it['unit']) ?>" style="width:80px"></td><td><input name="it[<?= $i ?>][price]" type="number" step="0.01" min="0" value="<?= e(qs_num($it['price'])) ?>" style="width:110px"></td>
 <td><select name="it[<?= $i ?>][who]"><option value="sigma"<?= $it['who'] === 'sigma' ? ' selected' : '' ?>>سجما</option><option value="renter"<?= $it['who'] === 'renter' ? ' selected' : '' ?>>المستأجر</option><option value="in"<?= $it['who'] === 'in' ? ' selected' : '' ?>>ضمن البند السابق</option></select></td>
@@ -769,7 +776,7 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 </tbody></table></div>
 <section class="card" id="add"><h2>إضافة طلب من واتساب أو البريد أو الهاتف</h2>
 <form class="form" method="post"><?= $hid('add') ?>
- <label>المصدر<select name="source"><?php foreach (SOURCES as $k => $l) if ($k !== 'website') echo "<option value=\"$k\">$l</option>"; ?></select></label>
+ <label>المصدر<select name="source"><?php foreach (SOURCES as $k => $l) if (!in_array($k, ['website', 'emp_link', 'emp'], true)) echo "<option value=\"$k\">$l</option>"; ?></select></label>
  <label>التاريخ<input type="date" name="date" value="<?= $today ?>"></label>
  <label>الاسم أو الجهة<input name="name"></label><label>الجوال<input name="phone" dir="ltr"></label>
  <label>المعدة<input name="equipment" list="eqs"></label><label>الموقع<input name="city"></label>
@@ -781,11 +788,15 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 </main>
 
 <?php elseif ($page === 'rates'): $RT = sigma_rates(); ?>
-<header class="top"><div class="tt"><h1>الأسعار الافتراضية وشروط العروض</h1><p>تُستخدم لتعبئة أول نسخة من كل عرض سعر تلقائياً، وتقدر تعدّلها داخل كل عرض. الأسعار بالريال وقبل الضريبة.</p></div></header>
+<header class="top"><div class="tt"><h1>الأسعار الافتراضية وشروط العروض</h1><p>تُستخدم لتعبئة أول نسخة من كل عرض سعر تلقائياً، وتقدر تعدّلها داخل كل عرض. الأسعار بالريال وقبل الضريبة. كل مدة تأخذ سعر عمودها فقط: لو الشهري صفر يبقى صفراً في العرض ولا يُؤخذ سعر اليومي مكانه. «حسب مدة المشروع» تُسعّر بالسعر الشهري.</p></div></header>
 <main class="body"><?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <form class="card" method="post"><?= $hid('rates') ?>
 <div class="tbl" style="box-shadow:none"><table><tr><th>المعدة</th><th>إيجار يومي</th><th>أسبوعي</th><th>شهري</th><th>مشغّل يومي</th><th>أسبوعي</th><th>شهري</th></tr>
 <?php foreach (SIGMA_EQ as $m => $nm): ?><tr><td><?= e($nm) ?></td><?php foreach (['day', 'week', 'month', 'op_day', 'op_week', 'op_month'] as $k): ?><td><input name="eq[<?= e($m) ?>][<?= $k ?>]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['eq'][$m][$k] ?? 0)) ?>" style="width:100px"></td><?php endforeach; ?></tr><?php endforeach; ?>
+</table></div>
+<h3 class="sub">ملحقات الحفار</h3><p class="mu" style="margin:0 0 8px">يختارها العميل في طلب عرض السعر (الدقاق أو الباكت أو الاثنين)، وتظهر بنداً مستقلاً في العرض والعقد. السعر صفر يعني أنك تحدده داخل العرض.</p>
+<div class="tbl" style="box-shadow:none"><table><tr><th>الملحق</th><th>يومي</th><th>أسبوعي</th><th>شهري</th></tr>
+<?php foreach (SIGMA_ATT as $a => $an): ?><tr><td><?= e($an) ?></td><?php foreach (['day', 'week', 'month'] as $k): ?><td><input name="att[<?= $a ?>][<?= $k ?>]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['att'][$a][$k] ?? 0)) ?>" style="width:100px"></td><?php endforeach; ?></tr><?php endforeach; ?>
 </table></div>
 <h3 class="sub">التكاليف الإضافية (عندما تكون على سجما)</h3><p class="mu" style="margin:0 0 8px">التحميل والنقل ذهاباً وإياباً وديزل المعدة دائماً على المستأجر.</p>
 <div class="form"><label>سكن المشغّل (لليوم)<input name="extra[housing]" type="number" step="0.01" min="0" value="<?= e(qs_num($RT['extra']['housing'])) ?>"></label>

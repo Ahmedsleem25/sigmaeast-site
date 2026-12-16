@@ -1,0 +1,95 @@
+<?php
+// Clients: three levels (new request, verified company, approved client), reading the commercial registration from Wathq with a manual fallback, and duplicate checks.
+if (!defined('SIGMA_DATA')) exit;
+$cls = crm_clients(); $users = sg_users(); $ro = sg_previewing();
+$cAdd = can('co', 'add') && !$ro; $cEd = can('co', 'edit') && !$ro; $cDel = can('co', 'delete') && !$ro; $isAdmin = sg_is_admin() && !$ro;
+$C = $cls[preg_replace('/[^a-f0-9]/', '', $_GET['c'] ?? '')] ?? null;
+$lf = array_key_exists($_GET['l'] ?? '', CRM_LEVELS) ? $_GET['l'] : '';
+$qs = trim((string)($_GET['s'] ?? ''));
+$allReq = crm_all_requests();
+$reqsOf = fn($c) => array_values(array_filter($allReq, fn($x) => in_array($x['id'], $c['reqs'] ?? [], true) || ($x['client'] ?? '') === $c['id']));
+$wcfg = crm_wathq_cfg(); $wready = crm_wathq_ready();
+$clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) {
+  $c = $c + ['kind' => 'company', 'name' => '', 'unified' => '', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'cname' => '', 'crole' => '', 'phone' => '', 'email' => '', 'note' => '', 'level' => 'new', 'owner' => ''];
+  if ($wqc) $c = array_merge($c, array_filter(['name' => $wqc['name'], 'unified' => preg_match('/^7\d{9}$/', $wqc['unified']) ? $wqc['unified'] : '', 'cr' => $wqc['cr'], 'city' => $wqc['city']]), ['level' => 'verified']);
+  ob_start(); ?>
+<form method="post"><?= $hid('cl_save') ?><?php if (!$isNew) echo '<input type="hidden" name="cid" value="' . e($c['id']) . '">'; if ($wqc) echo '<input type="hidden" name="wq_num" value="' . e($wqc['num']) . '">'; ?>
+<div class="form">
+ <label>النوع<select name="kind"><option value="company">شركة أو مؤسسة</option><option value="person"<?= $c['kind'] === 'person' ? ' selected' : '' ?>>فرد</option></select></label>
+ <label class="w2">الاسم كما في السجل التجاري<input name="name" required maxlength="160" value="<?= e($c['name']) ?>"></label>
+ <label>المستوى<select name="level"><?php foreach (CRM_LEVELS as $k => $l) echo '<option value="' . $k . '"' . ($c['level'] === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
+ <label>الرقم الموحد<input name="unified" dir="ltr" inputmode="numeric" maxlength="10" placeholder="7XXXXXXXXX" value="<?= e($c['unified']) ?>"></label>
+ <label>رقم السجل التجاري<input name="cr" dir="ltr" inputmode="numeric" maxlength="10" value="<?= e($c['cr']) ?>"></label>
+ <label>الرقم الضريبي<input name="vat" dir="ltr" inputmode="numeric" maxlength="15" value="<?= e($c['vat']) ?>"></label>
+ <label>العنوان الوطني المختصر<input name="nat" dir="ltr" maxlength="8" placeholder="ABCD1234" value="<?= e($c['nat']) ?>"></label>
+ <label>المدينة<input name="city" maxlength="80" value="<?= e($c['city']) ?>"></label>
+ <label>مسؤول التواصل<input name="cname" maxlength="80" value="<?= e($c['cname']) ?>"></label>
+ <label>صفته<input name="crole" maxlength="60" value="<?= e($c['crole']) ?>"></label>
+ <label>جوال المسؤول<input name="phone" dir="ltr" inputmode="tel" value="<?= e($c['phone'] ? '0' . substr($c['phone'], 3) : '') ?>"></label>
+ <label>البريد<input name="email" type="email" dir="ltr" value="<?= e($c['email']) ?>"></label>
+ <?php if ($isAdmin): ?><label>مسجل باسم<select name="owner"><option value="">بدون موظف</option><?php foreach ($users as $u) if (($u['status'] ?? '') === 'active') echo '<option value="' . e($u['id']) . '"' . ($c['owner'] === $u['id'] ? ' selected' : '') . '>' . e($u['name'] . (!empty($u['emp']) ? ' (' . $u['emp'] . ')' : '')) . '</option>'; ?></select></label><?php endif; ?>
+ <label class="w2">ملاحظة<input name="note" maxlength="400" value="<?= e($c['note']) ?>"></label>
+ <label class="w2">سبب سجل منفصل (فقط إذا ظهر تنبيه بوجود نفس الشركة)<input name="reason" maxlength="200"></label>
+</div><p class="acts" style="margin:12px 0 0"><button><?= $isNew ? ($wqc ? 'حفظ كعميل موثق' : 'إضافة العميل') : 'حفظ' ?></button><?php if (!$isNew) echo ' <a class="btn gh" href="?p=cl">رجوع للقائمة</a>'; ?></p></form>
+<?php return ob_get_clean(); };
+$wqCard = function ($card, $from, $at) { ob_start(); ?>
+<dl class="facts" style="margin:0">
+ <div><dt>الاسم</dt><dd><?= e($card['name'] ?: '—') ?><?= $card['type'] ? '<small>' . e($card['type']) . '</small>' : '' ?></dd></div>
+ <div><dt>الأرقام</dt><dd><?= $card['unified'] ? 'الموحد <span class="num">' . e($card['unified']) . '</span>' : '—' ?><?= $card['cr'] ? '<small>السجل <span class="num">' . e($card['cr']) . '</span></small>' : '' ?></dd></div>
+ <div><dt>الحالة</dt><dd><?= e($card['status'] ?: '—') ?><?= $card['expiry'] ? '<small>تاريخ التأكيد أو الانتهاء ' . e($card['expiry']) . '</small>' : '' ?></dd></div>
+ <div><dt>النشاط والمدينة</dt><dd><?= e($card['activity'] ?: '—') ?><?= $card['city'] ? '<small>' . e($card['city']) . '</small>' : '' ?></dd></div>
+ <?php if ($card['parties']): ?><div><dt>الملاك والمديرون</dt><dd><?= e(implode('، ', array_slice($card['parties'], 0, 6))) ?></dd></div><?php endif; ?>
+</dl><p class="mu" style="margin:8px 0 0;font-size:12.5px"><?= $from === 'cache' ? 'من نسخة محفوظة بتاريخ ' : 'من واثق بتاريخ ' ?><?= e(substr($at, 0, 10)) ?></p>
+<?php return ob_get_clean(); };
+?>
+<?php if ($C): $rq = $reqsOf($C); ?>
+<header class="top"><div class="tt"><a class="crumb" href="?p=cl">→ العملاء والتحقق</a><h1><?= e($C['name']) ?></h1><p><span class="pill <?= CRM_LEVEL_C[$C['level']] ?>"><?= CRM_LEVELS[$C['level']] ?></span><?= !empty($C['owner']) ? ' <span class="mu">· مسجل باسم ' . e(crm_user_name($C['owner'])) . '</span>' : '' ?><?= !empty($C['verified_at']) ? ' <span class="mu">· وُثق ' . strip_tags(ard(substr($C['verified_at'], 0, 10))) . ' بواسطة ' . e($C['verified_by'] ?? '') . '</span>' : '' ?></p></div></header>
+<main class="body">
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
+<?php if (!empty($C['wathq'])): ?><section class="card"><h2>بيانات السجل من واثق</h2><?= $wqCard($C['wathq'], 'wathq', $C['wathq']['at'] ?? '') ?></section><?php endif; ?>
+<section class="card"><h2>الطلبات <span class="mu"><?= count($rq) ?></span></h2><?php if (!$rq) echo '<p class="mu">لا توجد طلبات مرتبطة بعد. اربط الطلب من صفحته.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>الطلب</th><th>المعدة</th><th>المسؤول</th><th>التاريخ</th></tr></thead><tbody>
+<?php foreach (array_reverse($rq) as $x) echo '<tr><td><a href="?q=' . e($x['id']) . '" class="num">' . e($x['no'] ?? $x['id']) . '</a> <span class="pill">' . e(crm_req_status($x['id'])) . '</span></td><td>' . e($x['equipment'] ?? '') . '</td><td>' . (!empty($x['owner']) ? e(crm_user_name($x['owner'])) : '<span class="mu">بدون</span>') . '</td><td>' . ard(substr($x['ts'], 0, 10)) . '</td></tr>'; ?>
+</tbody></table></div><?php } ?></section>
+<?php if ($cEd): ?><section class="card"><h2>بيانات العميل</h2><?= $clForm($C, false) ?></section><?php endif; ?>
+<?php if (!empty($C['dup_reason'])) echo '<p class="note">سُجل منفصلاً رغم تشابه البيانات: ' . e($C['dup_reason']) . '</p>'; ?>
+<?php if ($cDel): ?><section class="card"><h2>حذف العميل</h2><div class="bar" style="margin:0;justify-content:space-between"><p class="mu" style="margin:0">يحذف سجل العميل فقط، والطلبات والعروض تبقى.</p>
+<form method="post" onsubmit="return confirm('حذف العميل؟')"><?= $hid('cl_del') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><button class="dg sm">حذف العميل</button></form></div></section><?php endif; ?>
+</main>
+<?php else:
+  $shown = array_filter($cls, function ($c) use ($lf, $qs) {
+    if ($lf !== '' && $c['level'] !== $lf) return false;
+    if ($qs === '') return true; $n = crm_norm_name($qs); $d = crm_digits($qs);
+    return ($n !== '' && mb_strpos(crm_norm_name($c['name']), $n) !== false) || ($d !== '' && strlen($d) >= 4 && (strpos($c['unified'] . $c['cr'] . $c['vat'] . $c['phone'], $d) !== false));
+  });
+  uasort($shown, fn($a, $b) => strcmp($b['upd'] ?? $b['created'], $a['upd'] ?? $a['created'])); ?>
+<header class="top"><div class="tt"><h1>العملاء والتحقق</h1><p>كل عميل يمر بثلاث مراحل: طلب جديد غير موثق، ثم شركة موثقة بعد قراءة السجل، ثم عميل معتمد للتعامل.</p></div><?php if ($cAdd): ?><a class="btn" href="#new">+ إضافة عميل</a><?php endif; ?></header>
+<main class="body">
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
+<?php if ($cAdd): ?><section class="card" id="wq"><h2>قراءة سجل تجاري <span class="pill <?= $wready ? 'ok' : 'wr' ?>"><?= $wready ? 'الربط مع واثق مفعّل' : 'واثق غير مفعّل: إدخال يدوي' ?></span></h2>
+<form method="post" class="form"><?= $hid('cl_wathq') ?><label>الرقم الموحد أو رقم السجل<input name="num" dir="ltr" inputmode="numeric" maxlength="10" required placeholder="7XXXXXXXXX" value="<?= e($wq['num'] ?? '') ?>"></label>
+ <label style="display:flex;gap:6px;align-items:center;font-weight:400;align-self:end"><input type="checkbox" name="force" value="1" style="width:auto"> تجاهل النسخة المحفوظة</label><div class="acts" style="align-self:end"><button class="s">قراءة السجل</button></div></form>
+<p class="mu" style="margin:8px 0 0;font-size:13px">القراءة تتم من الخادم، والمفتاح لا يظهر في المتصفح. النتيجة تُحفظ 7 أيام لتقليل الاستعلامات. إذا لم يكن الربط مفعّلاً، اكتب البيانات من السجل في النموذج تحت، ويبقى الطلب ماشي.</p>
+<?php if (!empty($wq['ok'])): $dd = crm_client_dupes(['unified' => $wq['card']['unified'], 'cr' => $wq['card']['cr'] ?: $wq['num'], 'name' => $wq['card']['name']], $cls); ?>
+<h3 class="sub">نتيجة السجل</h3><?= $wqCard($wq['card'], $wq['from'], $wq['at']) ?>
+<?php if ($dd): ?><p class="msg e" style="margin-top:12px">يوجد عميل مسجل يشبه هذه الشركة: <?php $i = 0; foreach ($dd as $cid => $d) { if ($i++) echo '، '; echo '<a href="?p=cl&c=' . e($cid) . '">' . e($d['c']['name']) . '</a>'; } ?>. افتحه ووثّقه بدلاً من إضافة سجل جديد.</p><?php endif; ?>
+<h3 class="sub">حفظ كعميل موثق</h3><?= $clForm([], true, $wq['card']) ?>
+<?php endif; ?></section><?php endif; ?>
+<div class="bar" style="margin:0"><nav class="tabs" aria-label="مستوى العميل"><a href="?p=cl"<?= $lf === '' ? ' aria-current="page"' : '' ?>>الكل <span class="num"><?= count($cls) ?></span></a><?php foreach (CRM_LEVELS as $k => $l) echo '<a href="?p=cl&l=' . $k . '"' . ($lf === $k ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . count(array_filter($cls, fn($c) => $c['level'] === $k)) . '</span></a>'; ?></nav>
+<form method="get" style="display:flex;gap:8px"><input type="hidden" name="p" value="cl"><?php if ($lf) echo '<input type="hidden" name="l" value="' . e($lf) . '">'; ?><input name="s" value="<?= e($qs) ?>" placeholder="اسم أو رقم موحد أو جوال"><button class="s sm">بحث</button></form></div>
+<section class="card"><?php if (!$shown) echo '<p class="empty">' . ($cls ? 'لا توجد نتائج.' : 'لا يوجد عملاء بعد. أنشئ العميل من صفحة الطلب، أو اقرأ السجل التجاري، أو أضفه يدوياً.') . '</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>العميل</th><th>الأرقام</th><th>مسجل باسم</th><th>الطلبات</th><th>آخر تحديث</th></tr></thead><tbody>
+<?php foreach ($shown as $c): $n = count($reqsOf($c)); ?><tr><td><a href="?p=cl&c=<?= e($c['id']) ?>"><b><?= e($c['name']) ?></b></a><span class="l2"><span class="pill <?= CRM_LEVEL_C[$c['level']] ?>"><?= CRM_LEVELS[$c['level']] ?></span><?= $c['kind'] === 'person' ? ' <span class="pill plain">فرد</span>' : '' ?></span></td>
+<td class="num"><?= e($c['unified'] ?: ($c['cr'] ?: '—')) ?></td><td><?= !empty($c['owner']) ? e(crm_user_name($c['owner'])) : '<span class="mu">بدون</span>' ?></td><td class="num"><?= $n ?></td><td><?= ard(substr($c['upd'] ?? $c['created'], 0, 10)) ?></td></tr>
+<?php endforeach; ?></tbody></table></div><?php } ?></section>
+<?php if ($cAdd): ?><section class="card" id="new"><h2>إضافة عميل يدوياً</h2><?= $clForm([], true) ?></section><?php endif; ?>
+<?php if ($isAdmin): ?><section class="card"><h2>إعدادات الربط مع واثق <span class="mu">للأدمن الرئيسي فقط</span></h2>
+<p class="note">لم نشترك في واثق بعد. بعد الاشتراك، انسخ عنوان خدمة السجل التجاري ومفتاح الربط من حسابك في واثق. المفتاح يُحفظ على الخادم فقط ولا يظهر هنا بعد الحفظ.</p>
+<form method="post" class="form" style="margin-top:12px" autocomplete="off"><?= $hid('wq_set') ?>
+ <label class="w2">عنوان خدمة السجل التجاري<input name="url" dir="ltr" placeholder="https://api.wathq.sa/..." value="<?= e($wcfg['url']) ?>"></label>
+ <label>مفتاح الربط<input name="key" type="password" dir="ltr" autocomplete="new-password" placeholder="<?= $wcfg['key'] !== '' ? 'محفوظ ومخفي، اتركه فارغاً لإبقائه' : 'غير محفوظ' ?>"></label>
+ <label style="display:flex;gap:6px;align-items:center;font-weight:400;align-self:end"><input type="checkbox" name="on" value="1" style="width:auto"<?= $wcfg['on'] ? ' checked' : '' ?>> تفعيل الربط</label>
+ <label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" name="clear" value="1" style="width:auto"> حذف المفتاح المحفوظ</label>
+ <div class="acts" style="grid-column:1/-1"><button class="s">حفظ إعدادات واثق</button></div></form></section><?php endif; ?>
+</main>
+<?php endif; ?>

@@ -91,7 +91,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
 if (in_array($act, ['lk_start', 'lk_move', 'lk_end'], true)) {
   $links = ts_links(); $eq = fl_eq(); $dr = fl_drivers();
   $did = preg_replace('/[^a-f0-9]/', '', $_POST['drv'] ?? ''); $eid = preg_replace('/[^a-f0-9]/', '', $_POST['eq'] ?? '');
-  $at = ts_dt($_POST['at'] ?? ''); $shift = array_key_exists($_POST['shift'] ?? '', TS_SHIFTS) ? (string)$_POST['shift'] : '';
+  $at = ts_dt($_POST['at'] ?? ''); $shift = array_key_exists($_POST['shift'] ?? '', TS_SHIFTS) ? (string)($_POST['shift'] ?? '') : '';
   $open = $did ? ts_open_link($did, $links) : null;
   if (!isset($dr[$did])) $msg = 'اختر السائق.';
   elseif (!$at) $msg = 'اكتب التاريخ والساعة.';

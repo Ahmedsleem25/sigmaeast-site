@@ -25,8 +25,14 @@ const SIGMA_EQ = [
   'SPS60-C6' => 'فرادة أسفلت SHANTUI SPS60-C6', 'SCM2000C-10R' => 'ماكينة كشط أسفلت SANY SCM2000C-10R',
 ];
 const SIGMA_COST = ['transport' => 'التحميل والنقل ذهاباً وإياباً', 'housing' => 'سكن المشغّل', 'food' => 'إعاشة المشغّل', 'diesel' => 'ديزل المعدة'];
-const SIGMA_UNITS = ['day' => 'يوم', 'week' => 'أسبوع', 'month' => 'شهر'];
-const SIGMA_UNIT_DAYS = ['day' => 1, 'week' => 7, 'month' => 30];
+const SIGMA_UNITS = ['day' => 'يوم', 'week' => 'أسبوع', 'month' => 'شهر', 'project' => 'حسب مدة المشروع'];
+const SIGMA_UNIT_DAYS = ['day' => 1, 'week' => 7, 'month' => 30, 'project' => 30];
+// excavator attachments: each has its own price in the admin rates page
+const SIGMA_ATT = ['breaker' => 'الدقاق (الهامر)', 'bucket' => 'الباكت'];
+const SIGMA_ATT_MODELS = ['SE220'];
+// asphalt crew requested from the website: paver + double steel roller + pneumatic tyre roller
+const SIGMA_CREW = ['SSP90C-8C', 'STR100C-8C', 'SPR160C-8'];
+const SIGMA_CREW_LABEL = 'طقم أسفلت كامل';
 
 // random server secret, created once, never in the repository
 function sigma_secret() {
@@ -54,5 +60,6 @@ function sigma_rates() {
   $r = sigma_json('rates.json', []);
   $r += ['eq' => [], 'extra' => [], 'vat' => 15, 'validity' => 7, 'pay' => 'تحويل بنكي', 'inst' => [['كامل المبلغ', 100]], 'terms' => ''];
   $r['extra'] += ['transport' => 0, 'housing' => 0, 'food' => 0, 'diesel' => 0];
+  $r += ['att' => []]; foreach (SIGMA_ATT as $k => $_) $r['att'][$k] = ($r['att'][$k] ?? []) + ['day' => 0, 'week' => 0, 'month' => 0];
   return $r;
 }
