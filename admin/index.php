@@ -595,6 +595,7 @@ html[data-theme=dark] body{color-scheme:dark}html[data-theme=dark] .kpi>span{col
 html[data-theme=dark] .msg{background:var(--oks);color:var(--ink)}html[data-theme=dark] .msg.e{background:var(--dgs)}html[data-theme=dark] .pill{filter:brightness(.92) saturate(1.1)}html[data-theme=dark] a{color:#8fb4ff}html[data-theme=dark] .nav a,html[data-theme=dark] .btn,html[data-theme=dark] .ng a{color:inherit}html[data-theme=dark] .btn:not(.s):not(.gh):not(.dg){color:#fff}
 html[data-theme=dark] img.logo,html[data-theme=dark] .brand img{background:#fff}html[data-theme=dark] tr:hover td{background:#16223a}}
 .thm{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--navy);border:1px solid var(--ln);background:var(--sf);padding:0;min-height:0;cursor:pointer}.thm:hover{border-color:var(--ln2);background:var(--sf2)}.thm .i-sun{display:none}html[data-theme=dark] .thm .i-sun{display:block}html[data-theme=dark] .thm .i-moon{display:none}
+.brand{flex-direction:column;align-items:stretch;gap:6px;text-align:center}.brand img{display:block;width:100%;height:auto;max-height:120px;object-fit:contain;background:#fff;border-radius:10px;padding:8px 12px;box-sizing:border-box}.brand small{font-size:12.5px}
 </style></head><body>
 <?php
 $wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><span class="wkd-mark"><b>WKD</b><i>WORKS</i></span></a></span>';
@@ -676,7 +677,7 @@ if (!$auth): ?>
 ?>
 <div class="app">
 <aside class="side">
- <div class="brand"><img src="../logo.webp" alt="سجما"><div><b>سجما المعمارية</b><small>لوحة الإدارة</small></div></div>
+ <div class="brand"><img src="../logo-lg.webp" alt="سجما المعمارية للمقاولات العامة" width="694" height="408"><small>لوحة الإدارة</small></div>
  <nav class="nav" aria-label="القائمة الرئيسية"><?php // seven sections; the open one is the current page's, and hovering or focusing a section opens its pages
  $nvG = []; foreach ($NAV as $k => $n) if ($k !== 'find' && $k !== 'sales') $nvG[$n[3]][$k] = $n; $nvI = 0;
  $nvA = function ($k, $l, $d) use ($page, $lateC, $expiring) { return '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; };

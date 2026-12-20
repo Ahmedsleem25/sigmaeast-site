@@ -148,7 +148,7 @@ if ($ma === 'print' && preg_match('/^qy:(inv|rcpt|crn):/', $mo)) { $PD = $doc($m
     $row = fn($l, $v) => $v === '' ? '' : '<tr><th>' . $l . '</th><td>' . $v . '</td></tr>';
     $title = ['inv' => 'فاتورة مبيعات', 'rcpt' => 'سند قبض', 'crn' => 'إشعار دائن'][$pk];
     echo '<main class="body qyp"><p class="noprint acts" style="margin:0 0 14px"><button type="button" onclick="window.print()">طباعة أو حفظ PDF</button> <a class="btn gh" href="' . e($here($mo, ['a' => 'view'])) . '#o">رجوع</a></p>';
-    echo '<article class="qps"><header class="qph"><div><b>' . e($co['co_ar']) . '</b><small class="en">' . e($co['co_en']) . '</small><small>السجل التجاري <span class="en">' . e($co['cr']) . '</span> · الرقم الضريبي <span class="en">' . e($co['tax']) . '</span></small><small>' . e($co['addr_ar']) . '</small></div><img src="../logo.webp" alt=""></header>';
+    echo '<article class="qps"><header class="qph"><div><b>' . e($co['co_ar']) . '</b><small class="en">' . e($co['co_en']) . '</small><small>السجل التجاري <span class="en">' . e($co['cr']) . '</span> · الرقم الضريبي <span class="en">' . e($co['tax']) . '</span></small><small>' . e($co['addr_ar']) . '</small></div><img src="../logo-lg.webp" alt=""></header>';
     echo '<h1>' . $title . ' <span class="en">' . e($pr['ref']) . '</span></h1><table class="qpt">';
     echo $row('العميل', e($pc)) . $row('تاريخ الإصدار', ard($pr['date'] ?? '')) . ($pk === 'inv' ? $row('تاريخ الاستحقاق', ard($pr['due_on'] ?? '')) . $row('رقم العقد', $pcn !== '' ? '<span class="en">' . e($pcn) . '</span>' : '') : '') . $row('الوصف', e(html_entity_decode((string)($pr['desc'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
     echo '</table><table class="qpt qpm">';
