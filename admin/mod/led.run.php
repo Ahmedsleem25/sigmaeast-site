@@ -19,10 +19,10 @@ if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save', 'led_acc_del'],
         foreach (['date', 'from', 'to', 'amount', 'type', 'note'] as $k) if ((string)$old[$k] !== (string)$m[$k]) $ch[$k] = $old[$k];
         if (!$ch) $msg = 'مفيش حاجة اتغيرت.';
         else { $D2['mv'][$id] = array_merge($old, $m); $D2['mv'][$id]['hist'][] = ['at' => date('c'), 'by' => $ldWho, 'why' => $why, 'old' => $ch];
-          $LD = $D2; led_put($LD); sg_audit('تعديل حركة حساب', $nm($m['from']) . ' ← ' . $nm($m['to']) . ' · ' . number_format($m['amount'], 2), 'السبب: ' . $why);
+          $LD = $D2; led_put($LD); $nm = fn($aid) => $D2['acc'][$aid]['name'] ?? ''; sg_audit('تعديل حركة حساب', $nm($m['from']) . ' ← ' . $nm($m['to']) . ' · ' . number_format($m['amount'], 2), 'السبب: ' . $why);
           $msg = 'تم تعديل الحركة. القيم اللي قبل التعديل محفوظة في سجلها.'; }
       } else {
-        $nid = led_id(); $D2['mv'][$nid] = $m + ['id' => $nid, 'at' => date('c'), 'by' => $ldWho, 'hist' => []]; $LD = $D2; led_put($LD);
+        $nid = led_id(); $D2['mv'][$nid] = $m + ['id' => $nid, 'at' => date('c'), 'by' => $ldWho, 'hist' => []]; $LD = $D2; led_put($LD); $nm = fn($aid) => $D2['acc'][$aid]['name'] ?? '';
         sg_audit('تسجيل حركة حساب', $nm($m['from']) . ' ← ' . $nm($m['to']), number_format($m['amount'], 2) . ' ريال · ' . LED_TYPES[$m['type']] . ' · ' . $m['date']);
         $msg = 'تم تسجيل ' . LED_TYPES[$m['type']] . ' ' . number_format($m['amount'], 2) . ' ريال من ' . $nm($m['from']) . ' إلى ' . $nm($m['to']) . '.';
       }
@@ -43,6 +43,8 @@ if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save', 'led_acc_del'],
     $edit = $id !== '' && isset($LD['acc'][$id]);
     $a = ['name' => sigma_clean($_POST['name'] ?? '', 80), 'kind' => isset(LED_KINDS[$_POST['kind'] ?? '']) ? $_POST['kind'] : 'person', 'open' => led_amount($_POST['open'] ?? '0') ?? null, 'open_on' => led_day($_POST['open_on'] ?? ''), 'note' => sigma_clean($_POST['note'] ?? '', 200)];
     if (trim((string)($_POST['open'] ?? '')) === '') $a['open'] = 0.0;
+    // the carried balance is typed as an amount and «له» or «عليه» (Ahmed, 20 Dec 2026); «له» (the company owes him) is kept below zero
+    if ($a['open'] !== null && isset($_POST['side'])) { $a['open'] = abs((float)$a['open']); if ($_POST['side'] === 'lah') $a['open'] = -$a['open']; }
     $dupe = array_filter($LD['acc'], fn($x, $k) => $k !== $id && mb_strtolower(trim($x['name'])) === mb_strtolower($a['name']), ARRAY_FILTER_USE_BOTH);
     if ($a['name'] === '') $msg = 'اكتب اسم الحساب.';
     elseif ($dupe) $msg = 'فيه حساب بنفس الاسم.';

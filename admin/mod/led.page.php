@@ -13,18 +13,20 @@ $accs = $LD['acc']; uasort($accs, fn($x, $y) => strcmp($x['name'], $y['name']));
 $qs = ($lfr !== '' ? '&fr=' . $lfr : '') . ($lto !== '' ? '&to=' . $lto : '');
 $live = led_live($LD); $mon = substr($today, 0, 7);
 $monN = count(array_filter($live, fn($m) => substr($m['date'], 0, 7) === $mon));
-$custOpen = 0.0; foreach ($accs as $id => $a) if (($a['kind'] ?? 'person') === 'person' && $SUM[$id]['bal'] > 0.009) $custOpen += $SUM[$id]['bal'];
+$custOpen = 0.0; $owed = 0.0; foreach ($accs as $id => $a) if (($a['kind'] ?? 'person') === 'person') { if ($SUM[$id]['bal'] > 0.009) $custOpen += $SUM[$id]['bal']; elseif ($SUM[$id]['bal'] < -0.009) $owed -= $SUM[$id]['bal']; }
 $mvForm = function ($m) use ($hid, $accs, $today, $ro) { $isNew = !$m; $m = $m ?: ['date' => $today, 'from' => '', 'to' => '', 'amount' => '', 'type' => 'custody', 'note' => ''];
   $opt = fn($sel) => '<option value="">— اختار حساب أو اكتب اسم جديد تحت —</option>' . implode('', array_map(fn($a) => '<option value="' . e($a['id']) . '"' . ($a['id'] === $sel ? ' selected' : '') . '>' . e($a['name']) . '</option>', $accs));
   $o = '<form method="post">' . $hid('led_mv_save') . ($isNew ? '' : '<input type="hidden" name="id" value="' . e($m['id']) . '">') . '<div class="form w4">';
   $o .= '<label>التاريخ<input type="date" name="date" required value="' . e($m['date']) . '"></label>';
-  $o .= '<label>من<select name="from">' . $opt($m['from']) . '</select><input name="from_name" maxlength="80" placeholder="أو اكتب اسم حساب جديد" list="ledn"></label>';
-  $o .= '<label>إلى<select name="to">' . $opt($m['to']) . '</select><input name="to_name" maxlength="80" placeholder="أو اكتب اسم حساب جديد" list="ledn"></label>';
+  $o .= '<label>من (اللي دفع)<select name="from">' . $opt($m['from']) . '</select><input name="from_name" maxlength="80" placeholder="أو اكتب اسم حساب جديد" list="ledn"></label>';
+  $o .= '<label>إلى (اللي استلم)<select name="to">' . $opt($m['to']) . '</select><input name="to_name" maxlength="80" placeholder="أو اكتب اسم حساب جديد" list="ledn"></label>';
   $o .= '<label>المبلغ (ريال)<input name="amount" required inputmode="decimal" dir="ltr" value="' . e($m['amount'] === '' ? '' : number_format((float)$m['amount'], 2, '.', '')) . '" placeholder="0.00"></label>';
   $o .= '<label>النوع<select name="type">' . implode('', array_map(fn($k, $l) => '<option value="' . $k . '"' . ($k === $m['type'] ? ' selected' : '') . '>' . $l . '</option>', array_keys(LED_TYPES), LED_TYPES)) . '</select></label>';
   $o .= '<label class="w2">ملاحظة<input name="note" maxlength="200" value="' . e($m['note']) . '" placeholder="مثال: عهدة ديزل لموقع الرياض"></label>';
   if (!$isNew) $o .= '<label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200"></label>';
   return $o . '</div><p class="acts" style="margin:12px 0 0"><button' . ($ro ? ' disabled' : '') . '>' . ($isNew ? 'تسجيل الحركة' : 'حفظ التعديل') . '</button>' . ($isNew ? '' : ' <a class="btn gh" href="?p=led">إلغاء</a>') . '</p></form>'; };
+$ms = fn($v, $k = 'person') => led_money_side($v, $k);
+$sideSel = function ($open) { $l = (float)$open < 0; return '<label>له ولا عليه؟<select name="side"><option value="lah"' . ($l ? ' selected' : '') . '>له: الشركة مديونة له</option><option value="alayh"' . (!$l ? ' selected' : '') . '>عليه: معاه فلوس للشركة (عهدة أو سلفة)</option></select></label>'; };
 $tyCell = fn($arr) => implode('<br>', array_map(fn($k, $v) => e(LED_TYPES[$k] ?? $k) . ' <b class="num">' . number_format($v, 2) . '</b>', array_keys($arr), $arr)) ?: '<span class="mu">—</span>';
 ?>
 <header class="top"><div class="tt"><?php if ($A): ?><a class="crumb" href="?p=led<?= $qs ?>">→ الحسابات والعهد</a><?php endif; ?><h1><?= $A ? e($A['name']) : 'الحسابات والعهد' ?></h1>
@@ -34,41 +36,43 @@ $tyCell = fn($arr) => implode('<br>', array_map(fn($k, $v) => e(LED_TYPES[$k] ??
 <?php if ($msg) echo '<p class="msg' . ($okm($msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <datalist id="ledn"><?php foreach ($accs as $a) echo '<option value="' . e($a['name']) . '">'; ?></datalist>
 <?php if ($A): $ST = led_statement($LD, $la, $lfr, $lto); $S = $SUM[$la]; ?>
-<div class="kpis"><div class="kpi"><span>الرصيد المرحّل<?= $lfr ? ' قبل ' . strip_tags(ard($lfr)) : '' ?></span><b><?= number_format($ST['start'], 2) ?></b><small>ريال</small></div>
-<div class="kpi ok"><span>داخل في الفترة</span><b><?= number_format(array_sum($S['in']), 2) ?></b><small>ريال</small></div>
-<div class="kpi dg"><span>خارج في الفترة</span><b><?= number_format(array_sum($S['out']), 2) ?></b><small>ريال</small></div>
-<div class="kpi wr"><span>الرصيد<?= $lto ? ' في ' . strip_tags(ard($lto)) : ' الحالي' ?></span><b><?= number_format($ST['end'], 2) ?></b><small>ريال</small></div></div>
-<section class="card"><h2>الإجمالي حسب النوع <span class="mu"><?= $qs ? 'في الفترة' : 'كل الفترات' ?></span></h2><div class="g g2"><div><h3 class="hm3">داخل للحساب</h3><?= $tyCell($S['in']) ?></div><div><h3 class="hm3">خارج من الحساب</h3><?= $tyCell($S['out']) ?></div></div></section>
-<section class="card"><h2>كشف الحساب <span class="mu"><?= count($ST['rows']) ?> حركة</span></h2><div class="tbl"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>النوع</th><th>داخل</th><th>خارج</th><th>الرصيد</th><th></th></tr></thead><tbody>
-<tr><td colspan="5"><b>الرصيد المرحّل</b></td><td><b class="num"><?= number_format($ST['start'], 2) ?></b></td><td></td></tr>
-<?php foreach ($ST['rows'] as $m) echo '<tr><td>' . ard($m['date']) . '</td><td>' . ($m['in'] ? 'من ' . e($nm($m['from'])) : 'إلى ' . e($nm($m['to']))) . ($m['note'] !== '' ? '<span class="l2 mu">' . e($m['note']) . '</span>' : '') . '</td><td>' . e(LED_TYPES[$m['type']] ?? '') . '</td><td class="num">' . ($m['in'] ? number_format($m['amount'], 2) : '') . '</td><td class="num">' . (!$m['in'] ? number_format($m['amount'], 2) : '') . '</td><td><b class="num">' . number_format($m['run'], 2) . '</b></td><td>' . ($ro ? '' : '<a class="btn gh sm" href="?p=led&e=' . e($m['id']) . '#mve">تعديل</a>') . '</td></tr>'; ?>
+<?php $K = $A['kind'] ?? 'person'; ?><div class="kpis"><div class="kpi"><span>الرصيد المرحّل<?= $lfr ? ' قبل ' . strip_tags(ard($lfr)) : '' ?></span><b style="font-size:inherit"><?= $ms($ST['start'], $K) ?></b><small>ريال</small></div>
+<div class="kpi"><span>استلم في الفترة</span><b><?= number_format(array_sum($S['in']), 2) ?></b><small>ريال · بيزوّد «عليه»</small></div>
+<div class="kpi"><span>دفع في الفترة</span><b><?= number_format(array_sum($S['out']), 2) ?></b><small>ريال · بيزوّد «له»</small></div>
+<div class="kpi wr"><span>الرصيد<?= $lto ? ' في ' . strip_tags(ard($lto)) : ' الحالي' ?></span><b style="font-size:inherit"><?= $ms($ST['end'], $K) ?></b><small>ريال</small></div></div>
+<p class="mu" style="font-size:13px;margin:0 0 12px">«عليه» يعني معاه فلوس للشركة (عهدة أو سلفة). «له» يعني الشركة مديونة له. أي فلوس يستلمها بتزوّد اللي عليه، وأي فلوس يدفعها من جيبه بتزوّد اللي له.</p>
+<section class="card"><h2>الإجمالي حسب النوع <span class="mu"><?= $qs ? 'في الفترة' : 'كل الفترات' ?></span></h2><div class="g g2"><div><h3 class="hm3">استلم</h3><?= $tyCell($S['in']) ?></div><div><h3 class="hm3">دفع</h3><?= $tyCell($S['out']) ?></div></div></section>
+<section class="card"><h2>كشف الحساب <span class="mu"><?= count($ST['rows']) ?> حركة</span></h2><div class="tbl"><table><thead><tr><th>التاريخ</th><th>الحركة</th><th>النوع</th><th>استلم</th><th>دفع</th><th>الرصيد بعدها</th><th></th></tr></thead><tbody>
+<tr><td colspan="5"><b>الرصيد المرحّل</b><?= !empty($A['open_on']) && !$lfr ? '<span class="l2 mu">بتاريخ ' . strip_tags(ard($A['open_on'])) . '</span>' : '' ?></td><td><?= $ms($ST['start'], $K) ?></td><td></td></tr>
+<?php foreach ($ST['rows'] as $m) echo '<tr><td>' . ard($m['date']) . '</td><td>' . ($m['in'] ? 'من ' . e($nm($m['from'])) : 'إلى ' . e($nm($m['to']))) . ($m['note'] !== '' ? '<span class="l2 mu">' . e($m['note']) . '</span>' : '') . '</td><td>' . e(LED_TYPES[$m['type']] ?? '') . '</td><td class="num">' . ($m['in'] ? number_format($m['amount'], 2) : '') . '</td><td class="num">' . (!$m['in'] ? number_format($m['amount'], 2) : '') . '</td><td>' . $ms($m['run'], $K) . '</td><td>' . ($ro ? '' : '<a class="btn gh sm" href="?p=led&e=' . e($m['id']) . '#mve">تعديل</a>') . '</td></tr>'; ?>
 </tbody></table></div></section>
 <section class="card" id="acf"><h2>بيانات الحساب</h2><form method="post"><?= $hid('led_acc_save') ?><input type="hidden" name="id" value="<?= e($la) ?>"><div class="form w4">
 <label>الاسم<input name="name" required maxlength="80" value="<?= e($A['name']) ?>"></label><label>النوع<select name="kind"><?php foreach (LED_KINDS as $k => $l) echo '<option value="' . $k . '"' . (($A['kind'] ?? '') === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
-<label>الرصيد المرحّل (ريال)<input name="open" inputmode="decimal" dir="ltr" value="<?= e(number_format((float)$A['open'], 2, '.', '')) ?>"></label><label>مرحّل بتاريخ<input type="date" name="open_on" value="<?= e($A['open_on'] ?? '') ?>"></label>
+<label>الرصيد المرحّل (ريال)<input name="open" inputmode="decimal" dir="ltr" value="<?= e(number_format(abs((float)$A['open']), 2, '.', '')) ?>"></label><?= $sideSel($A['open']) ?><label>مرحّل بتاريخ<input type="date" name="open_on" value="<?= e($A['open_on'] ?? '') ?>"></label>
 <label class="w2">ملاحظة<input name="note" maxlength="200" value="<?= e($A['note'] ?? '') ?>"></label><label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200"></label></div>
 <p class="acts" style="margin:12px 0 0"><button<?= $ro ? ' disabled' : '' ?>>حفظ</button></p></form>
 <details style="margin-top:12px"><summary class="btn dg sm" style="display:inline-flex">حذف الحساب</summary><form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><?= $hid('led_acc_del') ?><input type="hidden" name="id" value="<?= e($la) ?>"><label style="flex:1;min-width:220px">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label><button class="dg"<?= $ro ? ' disabled' : '' ?>>حذف</button></form><p class="mu" style="font-size:13px;margin:6px 0 0">الحساب بيتحذف لما مايبقاش عليه حركات.</p></details></section>
 <?php else: ?>
 <div class="kpis"><div class="kpi"><span>الحسابات</span><b><?= count($accs) ?></b><small>أشخاص وصناديق وبنوك</small></div>
-<div class="kpi wr"><span>عهد مفتوحة عند الأشخاص</span><b><?= number_format($custOpen, 2) ?></b><small>ريال · رصيد موجب</small></div>
+<div class="kpi wr"><span>عليهم (عهد وسلف عند الأشخاص)</span><b><?= number_format($custOpen, 2) ?></b><small>ريال</small></div>
+<div class="kpi ok"><span>ليهم (الشركة مديونة لهم)</span><b><?= number_format($owed, 2) ?></b><small>ريال</small></div>
 <div class="kpi"><span>حركات الشهر</span><b><?= $monN ?></b><small><?= strip_tags(ard($today)) ?></small></div></div>
 <?php if ($E): ?><section class="card" id="mve"><h2>تعديل حركة <span class="mu"><?= e($nm($E['from'])) ?> ← <?= e($nm($E['to'])) ?></span></h2><?= $mvForm($E) ?>
 <form method="post" style="margin-top:14px;border-top:1px solid var(--ln);padding-top:12px"><?= $hid('led_mv_del') ?><input type="hidden" name="id" value="<?= e($E['id']) ?>"><div class="form w4"><label class="w2">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts" style="margin:10px 0 0"><button class="dg"<?= $ro ? ' disabled' : '' ?>>حذف الحركة</button></p></form>
 <?php if (!empty($E['hist'])) { echo '<details class="qh"><summary class="pill pr">عُدّلت ' . count($E['hist']) . '×</summary><ul>'; foreach (array_reverse($E['hist']) as $h) echo '<li><small class="mu">' . ard(substr($h['at'], 0, 10)) . ' · ' . e($h['by']) . '</small> · السبب: ' . e($h['why']) . '</li>'; echo '</ul></details>'; } ?></section><?php endif; ?>
-<section class="card" id="mv"><h2>تسجيل حركة <span class="mu">من، إلى، مبلغ، نوع</span></h2><?= $mvForm(null) ?><p class="mu" style="margin:8px 0 0;font-size:13px">اسم مكتوب مش موجود في الحسابات بيتضاف حساب جديد برصيد مرحّل صفر، وتقدر تعدّله من صفحته.</p></section>
+<section class="card" id="mv"><h2>تسجيل حركة <span class="mu">من، إلى، مبلغ، نوع</span></h2><?= $mvForm(null) ?><p class="mu" style="margin:8px 0 0;font-size:13px">«من» = اللي دفع الفلوس، و«إلى» = اللي استلمها. مثال: ناصر دفع لأحمد 300 من فلوسه ← من ناصر إلى أحمد. اللي لأحمد يقل 300، وناصر يبقى ليه 300. اسم مكتوب مش موجود بيتضاف حساب جديد برصيد مرحّل صفر.</p></section>
 <section class="card"><h2>الحسابات <span class="mu"><?= $qs ? 'الإجمالي في الفترة' : 'كل الفترات' ?></span></h2><?php if (!$accs) echo '<p class="mu">لسه مفيش حسابات. سجّل أول حركة فوق، أو أضف حساب تحت.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>الحساب</th><th>الرصيد المرحّل</th><th>عهدة</th><th>راتب</th><th>سلفة</th><th>الرصيد الحالي</th></tr></thead><tbody>
 <?php foreach ($accs as $id => $a) { $S = $SUM[$id]; $tt = fn($t) => (($S['in'][$t] ?? 0) - ($S['out'][$t] ?? 0)); $cell = fn($v) => abs($v) > 0.009 ? '<span class="num' . ($v < 0 ? ' dg' : '') . '">' . number_format($v, 2) . '</span>' : '<span class="mu">—</span>';
-  echo '<tr><td><a href="?p=led&a=' . e($id) . $qs . '"><b>' . e($a['name']) . '</b></a><span class="l2 mu">' . e(LED_KINDS[$a['kind'] ?? 'person'] ?? '') . '</span></td><td class="num">' . number_format((float)$a['open'], 2) . '</td><td>' . $cell($tt('custody')) . '</td><td>' . $cell($tt('salary')) . '</td><td>' . $cell($tt('advance')) . '</td><td><b class="num' . ($S['bal'] < 0 ? ' dg' : '') . '">' . number_format($S['bal'], 2) . '</b></td></tr>'; } ?>
-</tbody></table></div><p class="mu" style="margin:8px 0 0;font-size:13px">العهدة والراتب والسلفة هنا = الداخل للحساب ناقص الخارج منه من النوع ده.</p><?php } ?></section>
+  echo '<tr><td><a href="?p=led&a=' . e($id) . $qs . '"><b>' . e($a['name']) . '</b></a><span class="l2 mu">' . e(LED_KINDS[$a['kind'] ?? 'person'] ?? '') . '</span></td><td>' . $ms($a['open'], $a['kind'] ?? 'person') . '</td><td>' . $cell($tt('custody')) . '</td><td>' . $cell($tt('salary')) . '</td><td>' . $cell($tt('advance')) . '</td><td>' . $ms($S['bal'], $a['kind'] ?? 'person') . '</td></tr>'; } ?>
+</tbody></table></div><p class="mu" style="margin:8px 0 0;font-size:13px">«عليه» يعني معاه فلوس للشركة، و«له» يعني الشركة مديونة له. العهدة والراتب والسلفة هنا = اللي استلمه ناقص اللي دفعه من النوع ده.</p><?php } ?></section>
 <section class="card"><h2>آخر الحركات</h2><?php $lst = array_filter($live, fn($m) => ($lfr === '' || $m['date'] >= $lfr) && ($lto === '' || $m['date'] <= $lto)); uasort($lst, fn($x, $y) => strcmp($y['date'] . $y['at'], $x['date'] . $x['at']));
  if (!$lst) echo '<p class="mu">مفيش حركات في الفترة دي.</p>'; else { ?><div class="tbl"><table><thead><tr><th>التاريخ</th><th>من</th><th>إلى</th><th>النوع</th><th>المبلغ (ريال)</th><th></th></tr></thead><tbody>
 <?php foreach (array_slice($lst, 0, 60) as $m) echo '<tr><td>' . ard($m['date']) . '</td><td>' . e($nm($m['from'])) . '</td><td>' . e($nm($m['to'])) . ($m['note'] !== '' ? '<span class="l2 mu">' . e($m['note']) . '</span>' : '') . '</td><td>' . e(LED_TYPES[$m['type']] ?? '') . '</td><td><b class="num">' . number_format($m['amount'], 2) . '</b></td><td>' . ($ro ? '' : '<a class="btn gh sm" href="?p=led&e=' . e($m['id']) . '#mve">تعديل أو حذف</a>') . '</td></tr>'; ?>
 </tbody></table></div><?php } ?></section>
 <section class="card" id="acn"><h2>إضافة حساب</h2><form method="post"><?= $hid('led_acc_save') ?><div class="form w4">
 <label>الاسم<input name="name" required maxlength="80" placeholder="مثال: عهدة حسن"></label><label>النوع<select name="kind"><?php foreach (LED_KINDS as $k => $l) echo '<option value="' . $k . '">' . $l . '</option>'; ?></select></label>
-<label>الرصيد المرحّل (ريال)<input name="open" inputmode="decimal" dir="ltr" placeholder="0.00"></label><label>مرحّل بتاريخ<input type="date" name="open_on"></label><label class="w2">ملاحظة<input name="note" maxlength="200"></label></div>
+<label>الرصيد المرحّل (ريال)<input name="open" inputmode="decimal" dir="ltr" placeholder="0.00"></label><?= $sideSel(1) ?><label>مرحّل بتاريخ<input type="date" name="open_on"></label><label class="w2">ملاحظة<input name="note" maxlength="200"></label></div>
 <p class="acts" style="margin:12px 0 0"><button<?= $ro ? ' disabled' : '' ?>>إضافة الحساب</button></p></form></section>
 <?php endif; ?>
 </main>

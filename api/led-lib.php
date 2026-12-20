@@ -11,6 +11,13 @@ function led_put($d) { sigma_json_put(LED_FILE, ['acc' => $d['acc'], 'mv' => $d[
 function led_id() { return bin2hex(random_bytes(5)); }
 function led_amount($v) { $v = str_replace([',', '٬', ' '], '', strtr((string)$v, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9','٫'=>'.'])); return is_numeric($v) ? round((float)$v, 2) : null; }
 function led_day($v) { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) ? $v : ''; }
+// «له / عليه» (Ahmed, 20 Dec 2026). A balance is what the account holds: for a person, more than zero means he holds the company's money
+// (custody, an advance) and owes it: «عليه»; less than zero means the company owes him: «له». A box or a bank just holds money.
+function led_side($bal, $kind = 'person') { $b = round((float)$bal, 2); if (abs($b) < 0.005) return ['', 'mu'];
+  if (($kind ?? 'person') !== 'person') return [$b > 0 ? 'رصيد' : 'سالب', $b > 0 ? 'ok' : 'dg'];
+  return $b > 0 ? ['عليه', 'wr'] : ['له', 'ok']; }
+function led_money_side($bal, $kind = 'person') { [$w, $c] = led_side($bal, $kind);
+  return '<b class="num">' . number_format(abs((float)$bal), 2) . '</b>' . ($w !== '' ? ' <span class="pill ' . $c . '">' . $w . '</span>' : ''); }
 function led_live($d) { return array_filter($d['mv'], fn($m) => empty($m['del'])); }
 // the account with this name, or a new one (a name typed in «من» or «إلى» that is not an account yet becomes one)
 function led_acc_by_name(&$d, $name, $who) {
