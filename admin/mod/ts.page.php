@@ -4,7 +4,7 @@ $eq = fl_eq(); $dr = fl_drivers(); $crews = fl_crews(); $all = ts_all(); $links 
 uasort($eq, fn($a, $b) => strcmp($a['code'], $b['code'])); uasort($dr, fn($a, $b) => strcmp($a['code'], $b['code']));
 $cAdd = can('ts', 'add') && !$ro; $cEd = can('ts', 'edit') && !$ro; $cDel = can('ts', 'delete') && !$ro; $cOk = can('ts', 'approve') && !$ro;
 $myDrv = ts_my_driver(); // null = not a driver account; '' = driver account with no matching driver record
-$v = in_array($_GET['v'] ?? '', ['month', 'links'], true) ? $_GET['v'] : 'day';
+$v = in_array($_GET['v'] ?? '', ['month', 'links', 'blank'], true) ? $_GET['v'] : 'day';
 $d = ts_date($_GET['d'] ?? '') ?: $today; $ym = preg_match('/^\d{4}-\d{2}$/', $_GET['m'] ?? '') ? $_GET['m'] : substr($d, 0, 7);
 $fDrv = preg_replace('/[^a-f0-9]/', '', $_GET['drv'] ?? ''); $fEq = preg_replace('/[^a-f0-9]/', '', $_GET['eq'] ?? '');
 if ($myDrv !== null) { $v = $v === 'links' ? 'links' : 'month'; $fDrv = $myDrv; $fEq = ''; $cAdd = $cEd = $cDel = $cOk = false; }
@@ -23,8 +23,9 @@ $std = ts_std();
 $where = function ($r) use ($ctrs) { $c = $r['ctr'] !== '' ? ($ctrs[$r['ctr']]['no'] ?? '') : ''; return e($r['site'] ?: '—') . ($c ? '<br><small class="mu en">' . e($c) . '</small>' : ''); };
 $tabs = function ($cur) use ($d, $ym, $myDrv) { $T = $myDrv !== null ? ['month' => 'تايم شيتي', 'links' => 'معدتي'] : ['day' => 'اليوم', 'month' => 'مجموع الشهر', 'links' => 'ربط السائقين بالمعدات'];
   $h = '<nav class="tabs" aria-label="عرض التايم شيت">'; foreach ($T as $k => $l) $h .= '<a href="?p=ts&v=' . $k . '&d=' . $d . '&m=' . $ym . '"' . ($k === $cur ? ' aria-current="page"' : '') . '>' . $l . '</a>'; return $h . '</nav>'; };
+if ($v === 'blank') { include __DIR__ . '/tsb.part.php'; return; }
 ?>
-<header class="top"><div class="tt"><h1>التايم شيت</h1><p>ساعات كل معدة يومياً، مع سائقها إن وُجد. مجموع اليوم والشهر يُحسب تلقائياً، والتعارض في نفس الوقت ممنوع.</p></div><?php if ($cAdd && $v === 'day') echo '<a class="btn" href="#add">تسجيل اليوم</a>'; ?></header>
+<header class="top"><div class="tt"><h1>التايم شيت</h1><p>ساعات كل معدة يومياً، مع سائقها إن وُجد. مجموع اليوم والشهر يُحسب تلقائياً، والتعارض في نفس الوقت ممنوع.</p></div><?php if ($cAdd && $v === 'day') echo '<a class="btn" href="#add">تسجيل اليوم</a>'; ?><?php if ($myDrv === null) echo '<a class="btn gh" href="?p=ts&amp;v=blank&amp;m=' . e($ym) . ($fEq !== '' ? '&amp;eq=' . e($fEq) : '') . '">طباعة تايم شيت فاضي</a>'; ?></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="bar"><?= $tabs($v) ?></div>
