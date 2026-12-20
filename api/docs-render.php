@@ -132,6 +132,7 @@ function sd_render_contract($c, $l) {
 <?= sd_totals_html($Tt, $q['vat'], $T) ?>
 <?= sd_pay_html($q, $Tt, $T, $l) ?>
 <?php if (($c['tv'] ?? 1) >= 2) echo '<h2>' . $T['indep_t'] . '</h2><p class="indep">' . $T['indep'] . '</p>'; ?>
+<?php if (($c['tv'] ?? 1) >= 3) echo '<h2>' . $T['ts_t'] . '</h2><p class="indep">' . $T['ts'] . '</p>'; // Ahmed, 20 Dec 2026: approved timesheet clause, contracts issued from now on ?>
 <h2><?= $T['c_terms'] ?></h2>
 <ul class="l"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach ($T['terms'] as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>
 <?php $more = trim(($q['terms'] ?? '') . "\n" . sd_settings()['extra_terms']); if ($more !== '') echo '<h2>' . $T['more'] . '</h2><div class="terms">' . e($more) . '</div>'; ?>
