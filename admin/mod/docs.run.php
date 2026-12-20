@@ -22,7 +22,7 @@ if ($act === 'q_issue') {
     $ver = ['v' => count($vs) + 1, 'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'q' => $q, 'T' => $T,
       'req' => ['no' => $R['no'] ?? strtoupper($id), 'ts' => $R['ts'] ?? '', 'name' => $R['name'] ?? '', 'phone' => $R['phone'] ?? '', 'city' => $R['city'] ?? '', 'site' => $R['site'] ?? '', 'map' => $R['map'] ?? '',
         'start' => $R['start'] ?? '', 'period' => $R['period'] ?? '', 'equipment' => $R['equipment'] ?? '', 'operator' => $R['operator'] ?? '', 'cost' => $R['cost'] ?? []],
-      'targets' => $targets, 'docs' => sd_checklist($targets, $op, $eq, $crews), 'dst' => $dst, 'op' => $op, 'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig')];
+      'targets' => $targets, 'docs' => sd_checklist($targets, $op, $eq, $crews), 'dst' => $dst, 'op' => $op, 'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'tv' => 2]; // tv 2: payment independence clause
     $ver['q']['date'] = date('Y-m-d');
     $ver['hash'] = sd_hash([$ver['v'], $ver['lang'], $ver['q'], $ver['T'], $ver['req'], $ver['docs'], $ver['dst'], $ver['seal'], $ver['sig']]);
     $vs[] = $ver; $all[$id] = $vs; sigma_json_put('qver.json', $all);
@@ -80,7 +80,7 @@ if ($act === 'c_issue') {
     $housing = $hw === 'sigma' ? ['على سجما', 'On Sigma'] : ($hw === 'na' || !$ver['op'] ? ['لا ينطبق (بدون مشغّل)', 'Not applicable (without operator)'] : ['على المستأجر', 'On the renter']);
     $c = ['id' => $cid, 'no' => 'SC-' . date('Y') . '-' . str_pad((string)($n + 1), 4, '0', STR_PAD_LEFT), 'qid' => $id, 'qno' => $ver['req']['no'], 'qv' => $ver['v'], 'acc_at' => $st['accepted']['at'], 'acc_name' => $st['accepted']['name'],
       'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'req' => $ver['req'], 'q' => $ver['q'], 'T' => $ver['T'], 'eqs' => $ver['docs'], 'housing' => $housing, 'delivery' => $st['delivery'] ?? '',
-      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => []];
+      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => [], 'tv' => 2];
     $c['hash'] = sd_hash([$c['no'], $c['qno'], $c['qv'], $c['lang'], $c['q'], $c['T'], $c['eqs'], $c['housing'], $c['delivery'], $c['seal'], $c['sig']]);
     $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
     sg_audit('إصدار عقد', $c['no'], 'مرتبط بعرض ' . $c['qno'] . ' نسخة ' . $c['qv'] . ' · ' . qs_money($c['T']['total']));
