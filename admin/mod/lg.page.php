@@ -93,17 +93,21 @@ $qeHist = function ($r, $k) { if (empty($r['hist'])) return ''; $o = '<details c
   return $o . '</ul></details>'; }; ?>
 <?php if ($qeRec): $r = $qeRec; $k = $qeK; ?>
 <section class="card" id="qed"><h2>تعديل <?= QY_KINDS[$k] ?> <b class="en"><?= e($r['ref']) ?></b> <span class="mu"><?= e($qcn($r['code'] ?? '')) ?></span></h2>
-<p class="mu" style="margin-top:0">رقم المستند ما بيتغيرش. القيم اللي قبل التعديل بتتحفظ في سجل التعديلات، وبنحتفظ بنسخة من ملف قيود قبل أول تعديل في اليوم، ورفع ملف قيود بعد كده مش هيغيّر اللي عدّلته.</p>
-<form method="post"><?= $hid('qy_edit') ?><input type="hidden" name="kind" value="<?= $k ?>"><input type="hidden" name="ref" value="<?= e($r['ref']) ?>">
+<p class="mu" style="margin-top:0">تقدر تعدّل أي خانة، الرقم كمان. القيم اللي قبل التعديل بتتحفظ في سجل التعديلات، وبنحتفظ بنسخة من ملف قيود قبل أول تعديل في اليوم، ورفع ملف قيود بعد كده مش هيغيّر اللي عدّلته.</p>
+<form method="post"><?= $hid('qy_edit') ?><input type="hidden" name="kind" value="<?= $k ?>"><input type="hidden" name="oref" value="<?= e($r['ref']) ?>">
 <div class="form w4">
 <?php foreach (QY_EDIT[$k] as $f => $lbl): $v = $r[$f] ?? '';
   if ($f === 'draft') echo '<label class="ck"><input type="checkbox" name="draft" value="1"' . (!empty($v) ? ' checked' : '') . '> مسودة (ما بتتحسبش)</label>';
+  elseif ($f === 'ref') echo '<label>' . $lbl . '<input name="ref" required maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" value="' . e($v) . '"></label>';
+  elseif ($f === 'notax') echo '<label>' . $lbl . ' (ريال)<input name="notax" inputmode="decimal" dir="ltr" value="' . e(number_format((float)$v, 2, '.', '')) . '"><small class="mu">الجزء اللي مفيش عليه ضريبة، لو موجود</small></label>';
   elseif ($f === 'desc') echo '<label class="w2">' . $lbl . '<input name="desc" maxlength="300" value="' . e($v) . '"></label>';
   elseif (in_array($f, ['date', 'due_on', 'ret_on'], true)) echo '<label>' . $lbl . '<input type="date" name="' . $f . '" value="' . e($v) . '"' . ($f === 'date' ? ' required' : '') . '></label>';
   else echo '<label>' . $lbl . ' (ريال)<input name="' . $f . '" required inputmode="decimal" dir="ltr" value="' . e(is_numeric($v) ? number_format((float)$v, 2, '.', '') : $v) . '"></label>';
 endforeach; ?>
  <label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200" placeholder="مثال: العميل دفع باقي الفاتورة بتحويل"></label>
-</div><p class="acts" style="margin:12px 0 0"><button>حفظ التعديل</button> <a class="btn gh" href="?p=lg<?= $q ?>#qy">إلغاء</a></p></form>
+</div><?php if (isset(QY_EDIT[$k]['vat'])): ?><p class="mu" style="margin:10px 0 0;font-size:13px">الإجمالي = الخاضع للضريبة + غير الخاضع + الضريبة. <button type="button" class="btn gh sm" id="qvat">احسب الضريبة 15% والإجمالي</button></p>
+<script>document.getElementById('qvat').onclick=function(){const f=this.closest('form'),n=x=>parseFloat((f[x].value||'0').replace(/,/g,''))||0,v=Math.round(n('net')*15)/100;f.vat.value=v.toFixed(2);f.total.value=(n('net')+n('notax')+v).toFixed(2)};</script><?php endif; ?>
+<p class="acts" style="margin:12px 0 0"><button>حفظ التعديل</button> <a class="btn gh" href="?p=lg<?= $q ?>#qy">إلغاء</a></p></form>
 <?= $qeHist($r, $k) ?></section>
 <?php endif; ?>
 <?php $qst = in_array($_GET['st'] ?? '', ['late', 'run', 'done'], true) ? $_GET['st'] : '';

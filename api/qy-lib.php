@@ -75,21 +75,21 @@ function qy_import($P, $who, &$cls, $file = '') {
     $gap = round($tot - $paid - $due, 2); $draft = mb_strpos($st, 'مسود') !== false;
     $rec = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($i['desc'] ?? '', 300), 'net' => qy_num($i['net'] ?? ''), 'vat' => qy_num($i['vat'] ?? ''), 'total' => $tot, 'paid' => $paid, 'due' => $due,
       'ret' => !$draft && $gap > 0.5 ? $gap : 0.0, 'status' => $st, 'draft' => $draft, 'due_on' => qy_add($day, '+1 month'), 'ret_on' => qy_add($day, '+1 year'), 'at' => $now];
-    if (!empty($d['inv'][$ref]['edited'])) { $n['kept']++; continue; } // edited by hand in the admin: the upload leaves it as it is
+    if (!empty($d['inv'][$ref]['edited']) || isset($d['renamed']['inv'][$ref])) { $n['kept']++; continue; } // edited by hand in the admin: the upload leaves it as it is
     $n[isset($d['inv'][$ref]) ? 'inv_upd' : 'inv_new']++; $d['inv'][$ref] = $rec;
   }
   foreach ($P['rcpt'] as $r) {
     $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
     if (mb_strpos($r['type'] ?? '', 'قبض') === false) continue; // «صرف» is money paid to suppliers, not customer money
     if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
-    if (!empty($d['rcpt'][$ref]['edited'])) { $n['kept']++; continue; }
+    if (!empty($d['rcpt'][$ref]['edited']) || isset($d['renamed']['rcpt'][$ref])) { $n['kept']++; continue; }
     $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
     $d['rcpt'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'party' => sigma_clean(qy_party($r['party'] ?? ''), 160), 'desc' => sigma_clean($r['desc'] ?? '', 300), 'amount' => qy_num($r['amount'] ?? ''), 'unalloc' => qy_num($r['unalloc'] ?? ''), 'at' => $now]; $n['rcpt']++;
   }
   foreach ($P['crn'] as $r) {
     $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
     if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
-    if (!empty($d['crn'][$ref]['edited'])) { $n['kept']++; continue; }
+    if (!empty($d['crn'][$ref]['edited']) || isset($d['renamed']['crn'][$ref])) { $n['kept']++; continue; }
     $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
     $d['crn'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($r['desc'] ?? '', 300), 'net' => qy_num($r['net'] ?? ''), 'vat' => qy_num($r['vat'] ?? ''), 'total' => qy_num($r['total'] ?? ''), 'due' => qy_num($r['due'] ?? ''), 'status' => sigma_clean($r['status'] ?? '', 30), 'at' => $now]; $n['crn']++;
   }
@@ -110,13 +110,14 @@ function qy_sum($d, $cid = '') {
 function qy_cids($d) { $o = []; foreach ($d['inv'] as $i) if (empty($i['draft']) && ($c = qy_cid($d, $i['code'])) !== '') $o[$c] = 1; return $o; }
 
 // Editing a Qoyod invoice, receipt or credit note by hand (Ahmed, 16 Dec 2026): main admin only, with a reason.
-// The number (ref) never changes. Every change keeps the old values in the record's own history, a copy of qoyod.json is kept before
+// Since 20 Dec 2026 every field can be edited, the number too (Ahmed: «علي كل عنصر ... او رقم الفاتوره او السند»), and an invoice or credit note
+// can carry a part that is not subject to VAT. Every change keeps the old values in the record's own history, a copy of qoyod.json is kept before
 // the first edit of the day, and an edited record is marked so a later Qoyod upload leaves it as it is.
 const QY_KINDS = ['inv' => 'فاتورة', 'rcpt' => 'سند قبض', 'crn' => 'إشعار دائن'];
 const QY_EDIT = [
-  'inv' => ['date' => 'التاريخ', 'desc' => 'الوصف', 'net' => 'قبل الضريبة', 'vat' => 'الضريبة', 'total' => 'الإجمالي', 'paid' => 'المدفوع', 'due' => 'المستحق', 'ret' => 'حجز جودة الأعمال', 'due_on' => 'يستحق في', 'ret_on' => 'الحجز يستحق في', 'draft' => 'مسودة'],
-  'rcpt' => ['date' => 'التاريخ', 'desc' => 'الوصف', 'amount' => 'المبلغ'],
-  'crn' => ['date' => 'التاريخ', 'desc' => 'الوصف', 'net' => 'قبل الضريبة', 'vat' => 'الضريبة', 'total' => 'الإجمالي', 'due' => 'المستحق'],
+  'inv' => ['ref' => 'رقم الفاتورة', 'date' => 'التاريخ', 'desc' => 'الوصف', 'net' => 'قبل الضريبة (الخاضع للضريبة)', 'notax' => 'غير خاضع للضريبة', 'vat' => 'الضريبة', 'total' => 'الإجمالي', 'paid' => 'المدفوع', 'due' => 'المستحق', 'ret' => 'حجز جودة الأعمال', 'due_on' => 'يستحق في', 'ret_on' => 'الحجز يستحق في', 'draft' => 'مسودة'],
+  'rcpt' => ['ref' => 'رقم السند', 'date' => 'التاريخ', 'desc' => 'الوصف', 'amount' => 'المبلغ'],
+  'crn' => ['ref' => 'رقم الإشعار', 'date' => 'التاريخ', 'desc' => 'الوصف', 'net' => 'قبل الضريبة (الخاضع للضريبة)', 'notax' => 'غير خاضع للضريبة', 'vat' => 'الضريبة', 'total' => 'الإجمالي', 'due' => 'المستحق'],
 ];
 function qy_backup_today() { $f = 'backup-qoyod-before-edit-' . date('Ymd') . '.json'; if (!file_exists(SIGMA_DATA . '/' . $f) && file_exists(SIGMA_DATA . '/' . QY_FILE)) copy(SIGMA_DATA . '/' . QY_FILE, SIGMA_DATA . '/' . $f); return $f; }
 // returns [record, changed fields] or [null, error]
@@ -126,9 +127,11 @@ function qy_edit_apply($rec, $kind, $in, $who, $why) {
   foreach (QY_EDIT[$kind] as $k => $lbl) {
     if ($k === 'draft') { $v = !empty($in['draft']); }
     elseif ($k === 'desc') { $v = sigma_clean($in[$k] ?? '', 300); }
+    elseif ($k === 'ref') { $v = strtoupper(trim((string)($in['ref'] ?? ''))); if ($v === '') $v = $rec['ref']; if (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $v)) return [null, '«' . $lbl . '» يكون حروف إنجليزي وأرقام وشرطة بس.']; }
+    elseif ($k === 'notax' && trim((string)($in[$k] ?? '')) === '') { $v = 0.0; }
     elseif (in_array($k, ['date', 'due_on', 'ret_on'], true)) { $v = qy_day($in[$k] ?? ''); if ($v === '' && ($k === 'date' || trim((string)($in[$k] ?? '')) !== '')) return [null, 'التاريخ «' . $lbl . '» مش صحيح.']; }
     else { $raw = trim((string)($in[$k] ?? '')); $n = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null); if ($n === null || $n < 0) return [null, 'اكتب «' . $lbl . '» بالأرقام.']; $v = round((float)$n, 2); }
-    $cur = $rec[$k] ?? ($k === 'draft' ? false : '');
+    $cur = $rec[$k] ?? ($k === 'draft' ? false : ($k === 'notax' ? 0.0 : ''));
     $same = is_float($v) ? abs((float)$cur - $v) < 0.005 : $cur === $v;
     if (!$same) { $old[$k] = $cur; $new[$k] = $v; }
   }
@@ -138,4 +141,17 @@ function qy_edit_apply($rec, $kind, $in, $who, $why) {
   $rec = array_merge($rec, $new); $rec['edited'] = 1;
   $rec['hist'] = (array)($rec['hist'] ?? []); $rec['hist'][] = ['at' => date('c'), 'by' => $who, 'why' => sigma_clean($why, 200), 'old' => $old, 'new' => $new];
   return [$rec, array_keys($new)];
+}
+
+// a new number for a Qoyod document: the record moves to the new number, contract links follow, and the old number is remembered so a later
+// Qoyod upload (which still carries the old number) does not bring it back as a second document. Returns [data, ''] or [null, error].
+function qy_rename($d, $kind, $old, $new) {
+  if ($old === $new) return [$d, ''];
+  if (isset($d[$kind][$new])) return [null, 'الرقم ' . $new . ' مستخدم لمستند تاني.'];
+  $rec = $d[$kind][$old]; $rec['ref'] = $new; unset($d[$kind][$old]); $d[$kind][$new] = $rec;
+  $d['renamed'] = (array)($d['renamed'] ?? []); $d['renamed'][$kind] = (array)($d['renamed'][$kind] ?? []);
+  foreach ($d['renamed'][$kind] as $from => $to) if ($to === $old) $d['renamed'][$kind][$from] = $new;
+  unset($d['renamed'][$kind][$new]); $d['renamed'][$kind][$old] = $new;
+  if ($kind === 'inv') foreach ((array)($d['ctr'] ?? []) as $id => $c) { $i = array_search($old, $c['refs'], true); if ($i !== false) $d['ctr'][$id]['refs'][$i] = $new; }
+  return [$d, ''];
 }

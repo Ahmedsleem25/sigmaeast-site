@@ -24,14 +24,18 @@ if ($act === 'qy_import' && sg_is_admin()) {
 // Editing one Qoyod invoice, receipt or credit note by hand: main admin only, with a reason; the number stays, old values stay in its history.
 if ($act === 'qy_edit' && sg_is_admin()) {
   require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
-  $kind = (string)($_POST['kind'] ?? ''); $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_POST['ref'] ?? '')));
+  $kind = (string)($_POST['kind'] ?? ''); $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_POST['oref'] ?? ($_POST['ref'] ?? ''))));
   $QD = qy_all();
   if (!isset(QY_EDIT[$kind]) || !isset($QD[$kind][$ref])) $msg = 'المستند غير موجود.';
   else {
     [$rec, $ch] = qy_edit_apply($QD[$kind][$ref], $kind, $_POST, sg_me()['name'] ?? $who, $_POST['why'] ?? '');
     if (!$rec) $msg = $ch;
     else {
-      qy_backup_today(); $QD[$kind][$ref] = $rec; qy_put($QD);
+      $nref = $rec['ref']; $rec['ref'] = $ref; $QD[$kind][$ref] = $rec; $QD2 = $QD;
+      if ($nref !== $ref) { [$QD2, $rerr] = qy_rename($QD, $kind, $ref, $nref); if (!$QD2) $msg = $rerr; }
+    }
+    if ($rec && $QD2) {
+      qy_backup_today(); $QD = $QD2; qy_put($QD); $ref = $nref;
       $lb = array_map(fn($k) => QY_EDIT[$kind][$k] ?? $k, $ch);
       sg_audit('تعديل ' . QY_KINDS[$kind] . ' من قيود', $ref, implode('، ', $lb) . ' · السبب: ' . sigma_clean($_POST['why'] ?? '', 200));
       $msg = 'تم تعديل ' . QY_KINDS[$kind] . ' ' . $ref . ': ' . implode('، ', $lb) . '. القيم اللي قبل التعديل محفوظة في سجل التعديلات.';

@@ -78,10 +78,25 @@ function fin_board($reqs, $pay, $today) {
     $r['days'] = $r['since'] !== '' ? (int)round((strtotime($today) - strtotime($r['since'])) / 86400) : 0;
     $T['value'] += $r['value']; $T['paid'] += $r['paid']; $T['rem'] += $r['rem']; $T['late'] += $r['late']; $T['lateC'] += $r['late'] > 0 ? 1 : 0; $T['n'] += $r['n'] + $r['ln'] + $r['qn']; $T['ret'] += $r['ret'];
   } unset($r);
+  // dated money in (col) and dated billing (bill), so the home dashboard can filter collections by client and by period (Ahmed, 20 Dec 2026).
+  // Read-only: built from the same records as the totals above, nothing is written.
+  $col = []; $bill = [];
+  $c1 = function (&$L, $k, $d, $a, $w) { $d = substr((string)$d, 0, 10); if ($a == 0 || !preg_match('/^\d{4}-\d{2}-\d{2}$/', $d)) return; $L[] = ['key' => $k, 'd' => $d, 'a' => round((float)$a, 2), 'w' => $w]; };
+  foreach ($byRid as $rid => $b) { if ($rid === '') continue; $k = $keyOf($rid); $no = $rq[$rid]['no'] ?? strtoupper($rid);
+    foreach ($b['rows'] as $p) if ($p['st'] === 'paid') $c1($col, $k, $p['paid'], $p['amount'] - (float)($p['refund']['amt'] ?? 0), 'دفعة «' . $p['label'] . '» · طلب ' . $no);
+    foreach ($b['inv'] as $i) { foreach ($i['pays'] ?? [] as $p) $c1($col, $k, $p['date'] ?? '', $p['amount'] ?? 0, 'سداد فاتورة ' . ($i['no'] ?: '')); foreach ($i['refunds'] ?? [] as $p) $c1($col, $k, $p['date'] ?? '', -(float)($p['amount'] ?? 0), 'استرداد فاتورة ' . ($i['no'] ?: ''));
+      $c1($bill, $k, $i['issued_at'] ?? ($i['at'] ?? ''), $i['T']['total'], 'فاتورة ' . ($i['no'] ?: '') . ' · ' . inv_plabel($i['month'])); }
+    if ($b['ctr']) $c1($bill, $k, $b['ctr']['at'] ?? '', $b['ctr']['T']['total'], 'عقد ' . $b['ctr']['no']);
+    elseif ($b['inst'] > 0) foreach ($b['rows'] as $p) $c1($bill, $k, $p['due'] !== '' ? $p['due'] : ($rq[$rid]['ts'] ?? ''), $p['amount'], 'دفعة «' . $p['label'] . '» · طلب ' . $no); }
+  foreach ($qy['inv'] as $i) { if (!empty($i['draft'])) continue; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue; $c1($bill, 'c:' . $cid, $i['date'], $i['total'], 'فاتورة قيود ' . $i['ref'] . ($qyNo[$i['ref']] ?? '')); }
+  foreach ((array)($qy['rcpt'] ?? []) as $r) { $cid = $qy['cus'][$r['code'] ?? '']['cid'] ?? ''; if (!isset($cls[$cid]) || !isset($rows['c:' . $cid])) continue; $c1($col, 'c:' . $cid, $r['date'], $r['amount'], 'سند قبض قيود ' . $r['ref']); }
+  foreach ($lg['ctr'] as $c) if (isset($cls[$c['cid']]) && !isset($qyC[$c['cid']])) $c1($bill, 'c:' . $c['cid'], ($c['from'] ?? '') ?: ($c['at'] ?? ''), $c['total'], 'عقد ' . (($c['no'] ?? '') !== '' ? $c['no'] : mb_substr($c['eq'] ?? '', 0, 30)));
+  foreach ($lg['pay'] as $p) if (isset($cls[$p['cid']]) && !isset($qyC[$p['cid']])) $c1($col, 'c:' . $p['cid'], $p['date'] ?? '', $p['amount'], 'دفعة مُدخلة يدوياً');
+  usort($col, fn($x, $y) => strcmp($y['d'], $x['d'])); usort($bill, fn($x, $y) => strcmp($y['d'], $x['d']));
   $rows = array_filter($rows, fn($r) => $r['value'] > 0 || $r['paid'] > 0);
   uasort($rows, fn($a, $b) => [$b['days'], $b['rem'], $a['name']] <=> [$a['days'], $a['rem'], $b['name']]);
   usort($late, fn($a, $b) => $b['days'] <=> $a['days']);
   usort($next, fn($a, $b) => [$a['on'], -$a['amount']] <=> [$b['on'], -$b['amount']]);
   $T['n30'] = 0.0; foreach ($next as $x) if ($x['days'] <= 30) $T['n30'] += $x['amount'];
-  return ['rows' => $rows, 'late' => $late, 'next' => $next, 'T' => $T];
+  return ['rows' => $rows, 'late' => $late, 'next' => $next, 'T' => $T, 'col' => $col, 'bill' => $bill];
 }

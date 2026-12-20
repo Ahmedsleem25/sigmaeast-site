@@ -308,33 +308,35 @@ if ($auth) {
 }
 // page chrome
 $page = isset($_GET['q']) ? 'req' : (isset($_GET['rates']) ? 'rates' : preg_replace('/[^a-z]/', '', $_GET['p'] ?? 'home'));
-$NAV = [ // key => [label, icon, required permission, group]
-  'home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'home', 'العمل'],
+$NAV = [ // key => [label, icon, required permission, group]; groups follow Ahmed's seven sections (20 Dec 2026)
+  'home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'home', 'الرئيسية'],
   'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'req', 'العمل'],
   'ctr' => ['العقود', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', 'ctr', 'العمل'],
-  'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3', 'pay', 'العمل'],
-  'inv' => ['الفواتير الشهرية', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'inv', 'العمل'],
-  'fin' => ['الملخص المالي', 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'admin', 'العمل'],
-  'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العمل'],
-  'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العمل'],
-  'lg' => ['الفواتير والسندات', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
   'idle' => ['المعدات الفاضية', 'M4 7h16v10H4zM8 11h8M12 7V4', 'eq', 'التشغيل'],
   'docs' => ['الأوراق الرسمية', 'M6 3h9l4 4v14H6zM9 14l2 2 4-4', 'docs', 'التشغيل'],
   'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
   'ts' => ['التايم شيت', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'ts', 'التشغيل'],
   'drv' => ['السائقون والمشغلون', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6', 'eq', 'التشغيل'],
-  'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'الفريق'],
+  'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3', 'pay', 'الحسابات'],
+  'inv' => ['الفواتير الشهرية', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'inv', 'الحسابات'],
+  'fin' => ['الملخص المالي', 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'admin', 'الحسابات'],
+  'lg' => ['الفواتير والسندات', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'الحسابات'],
+  'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العملاء والفريق'],
+  'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العملاء والفريق'],
+  'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'العملاء والفريق'],
   'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'rep', 'التقارير'],
   'rates' => ['الأسعار والشروط', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01', 'set', 'الإعدادات'],
   'stamp' => ['الختم والتوقيع وبيانات التحقق', 'M8 3h8v6l3 3v3H5v-3l3-3zM5 19h14', 'admin', 'الإعدادات'],
   'usr' => ['المستخدمون والصلاحيات', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6M19 8v4M17 10h4', 'usr', 'الإعدادات'],
   'log' => ['سجل النشاط', 'M4 6h16M4 12h16M4 18h10', 'usr', 'الإعدادات'],
-  'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2', 'admin', 'الإعدادات']];
+  'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2', 'admin', 'الإعدادات'],
+  'find' => ['البحث', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 'any', '']];
 // hide pages that are not built yet, and pages the user may not see (the server refuses them too)
-foreach ($NAV as $k => $n) if (!in_array($k, ['home', 'req', 'pay', 'co', 'vis', 'rates', 'acc'], true) && !is_file(__DIR__ . "/mod/$k.page.php")) unset($NAV[$k]);
+foreach ($NAV as $k => $n) if (!in_array($k, ['home', 'req', 'pay', 'co', 'vis', 'rates', 'acc', 'find'], true) && !is_file(__DIR__ . "/mod/$k.page.php")) unset($NAV[$k]);
 function sg_page_ok($perm) {
   if ($perm === 'admin') return sg_is_admin();
+  if ($perm === 'any') return true;
   if ($perm === 'home') return can('req') || can('pay');
   foreach (explode('|', $perm) as $p) if (can($p)) return true;
   return false;
@@ -361,7 +363,7 @@ const DEV_AR = ['mobile' => 'جوال', 'desktop' => 'كمبيوتر', 'tablet' 
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600&family=Noto+Naskh+Arabic:wght@600;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f5f7;--side:#141517;--side-act:#26282c;--side-ln:#34373c;--side-tx:#d4d6da;--side-mu:#8d9096;--sf:#fff;--sf2:#f8fafc;--ln:#e3e7ee;--ln-s:#edf1f6;--ln2:#cbd3de;--ink:#141517;--ink2:#334155;--mu:#64748b;--brand:#ee7b30;--pr:#c2541a;--prh:#a8471a;--prs:#fff4ec;--chip:#e9edf3;--dg:#b42318;--dgs:#fdecea;--ok:#1f7a4a;--oks:#e6f4ec;--wrs:#fbf1de;--wr:#8a5a00;--r:14px;--sh:0 1px 2px #0f1b2d0a}
+:root{--bg:#eef1f6;--side:#0f2340;--side-act:#1c3560;--side-ln:#26406a;--side-tx:#dbe3ef;--side-mu:#93a3bd;--navy:#13294b;--navy2:#1d3a66;--sf:#fff;--sf2:#f8fafc;--ln:#e3e7ee;--ln-s:#edf1f6;--ln2:#cbd3de;--ink:#141517;--ink2:#334155;--mu:#64748b;--brand:#ee7b30;--pr:#c2541a;--prh:#a8471a;--prs:#fff4ec;--chip:#e9edf3;--dg:#b42318;--dgs:#fdecea;--ok:#1f7a4a;--oks:#e6f4ec;--wrs:#fbf1de;--wr:#8a5a00;--r:14px;--sh:0 1px 2px #0f1b2d0a}
 *{box-sizing:border-box}html,body{margin:0}body{font:14.5px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
 .num,.en{font-family:"IBM Plex Sans","IBM Plex Sans Arabic",sans-serif;direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
 h1{font:700 28px/1.35 "Noto Naskh Arabic","IBM Plex Sans Arabic",serif;margin:0;color:var(--ink)}
@@ -375,7 +377,7 @@ a{color:var(--pr);text-underline-offset:3px}.mu{color:var(--mu)}small{font-size:
 .brand img{height:40px;width:auto;background:#fff;border-radius:8px;padding:4px 6px}.brand b{display:block;color:#fff;font-size:14.5px;line-height:1.3}.brand small{color:var(--side-mu);font-size:12px}
 .nav-h{color:var(--side-mu);font-size:11.5px;letter-spacing:.3px;margin:16px 12px 6px}
 .nav a{display:flex;align-items:center;gap:10px;color:var(--side-tx);text-decoration:none;padding:9px 12px;border-radius:8px;margin-bottom:2px;font-size:14px}
-.nav a svg{opacity:.75;flex:none}.nav a:hover{background:#16253b;color:#fff}.nav a[aria-current]{background:var(--side-act);color:#fff;font-weight:600;box-shadow:inset -3px 0 0 var(--brand)}.nav a[aria-current] svg{opacity:1;color:var(--brand)}
+.nav a svg{opacity:.75;flex:none}.nav a:hover{background:#1a3157;color:#fff}.nav a[aria-current]{background:var(--side-act);color:#fff;font-weight:600;box-shadow:inset -3px 0 0 var(--brand)}.nav a[aria-current] svg{opacity:1;color:var(--brand)}
 .nav a .cnt{margin-inline-start:auto;background:var(--dg);color:#fff;font:600 11.5px/1.6 "IBM Plex Sans";border-radius:999px;padding:0 7px;min-width:20px;text-align:center}.nav a .cnt.wr{background:#b7791f}
 .side-f{margin-top:auto;border-top:1px solid var(--side-ln);padding:14px 6px 0;display:grid;gap:12px}
 .who{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--side-mu);min-width:0}.who .av{width:32px;height:32px;border-radius:50%;background:var(--side-act);color:#fff;display:grid;place-items:center;font:600 13px "IBM Plex Sans";flex:none;text-transform:uppercase}
@@ -430,6 +432,26 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .ch .b-dg{fill:#e07a6e}.ch g.ck{cursor:pointer}.ch g.ck.on .b-dg,.ch g.ck:hover .b-dg{fill:var(--dg)}.ch g.ck:hover .b{fill:#e8b4ad}
 .lnk{background:none;border:0;padding:0 4px;color:var(--pr);font:inherit;font-size:12px;cursor:pointer}.lnk:hover{text-decoration:underline}
 @media(max-width:900px){.hm-ch{grid-template-columns:minmax(0,1fr)}}
+/* Ahmed's design (20 Dec 2026): navy, Power BI-like bento, Sigma orange for what matters most, red for late, green for collected. No motion. */
+.nav .ng{margin-top:4px}.ngh{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:var(--side-tx);padding:9px 12px;border-radius:8px;font:500 14px "IBM Plex Sans Arabic";cursor:pointer;min-height:0;text-align:start}
+.ngh:hover{background:#1a3157;color:#fff}.ngh svg{opacity:.8;flex:none}.ngh i{margin-inline-start:auto;width:7px;height:7px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);opacity:.6}
+.ng .ns{display:none;padding:2px 0 6px;margin-inline-start:14px;border-inline-start:1px solid var(--side-ln)}.ng .ns a{font-size:13.5px;padding:7px 12px}
+.ng.on .ns,.ng:hover .ns,.ng:focus-within .ns{display:block}.ng.on>.ngh,.ng:hover>.ngh{color:#fff}.ng.on>.ngh i{transform:rotate(225deg)}
+.gbar{display:flex;align-items:center;gap:12px;padding:12px 40px;background:var(--sf);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
+.gs{flex:1;max-width:620px}.gs label{display:flex;align-items:center;gap:8px;border:1px solid var(--ln2);border-radius:10px;padding:0 12px;background:var(--sf2);color:var(--mu)}
+.gs input{border:0;background:transparent;font:inherit;flex:1;min-height:38px;padding:0;outline:0;color:var(--ink)}.gs label:focus-within{border-color:var(--navy2);box-shadow:0 0 0 3px #1d3a6626}
+.bell{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--navy);border:1px solid var(--ln);background:var(--sf)}.bell:hover{border-color:var(--ln2)}
+.bell b{position:absolute;top:-6px;inset-inline-end:-6px;background:var(--brand);color:#fff;font:600 11px/18px "IBM Plex Sans";min-width:18px;height:18px;border-radius:9px;padding:0 5px;text-align:center}.bell.dg b{background:var(--dg)}
+.fab{position:fixed;bottom:22px;inset-inline-start:22px;z-index:20}.fab summary{list-style:none;display:flex;align-items:center;gap:8px;background:var(--brand);color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px #0f234033}
+.fab summary::-webkit-details-marker{display:none}.fab[open] summary{background:var(--navy)}.fabm{position:absolute;bottom:56px;inset-inline-start:0;background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px #0f234026;min-width:230px;padding:6px}
+.fabm a{display:block;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none}.fabm a:hover{background:var(--sf2);color:var(--navy)}
+.card>h2,.tile>h2{color:var(--navy)}.kpi,.tile{border-top:3px solid var(--navy)}.kpi.ok,.tile.ok{border-top-color:var(--ok)}.kpi.dg,.tile.dg{border-top-color:var(--dg)}.kpi.wr,.tile.wr,.kpi.pr,.t-hero{border-top-color:var(--brand)}
+.kpi.wr b,.tile.wr>b{color:var(--pr)}.kpi.wr span::before,.tile.wr .tl::before{background:var(--brand)}
+.att{border-top:3px solid var(--brand)}.att .todo{margin-bottom:0}.att>h2{background:var(--prs);border-radius:var(--r) var(--r) 0 0}.att .todo li.more{display:none}.att.all .todo li.more{display:flex}
+.hm-ch figure.w2{grid-column:1/-1}.ch .b-ok{fill:#3f9a6b}.num.dg{color:var(--dg)}.hm-pd{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.hm-pd [hidden]{display:none}.fnd .lr{margin:-6px 0}
+@media(max-width:900px){.side .nav{display:block;overflow:visible}.nav .ng:hover:not(.on) .ns,.nav .ng:focus-within:not(.on) .ns{display:none}.gbar{position:static}}
+@media(max-width:700px){.gbar{padding:10px 14px}.fab span{display:none}.fab summary{padding:14px}}
+
 .qx{margin-top:14px;border-top:1px solid var(--ln);padding-top:10px}.qx>summary{cursor:pointer;font-weight:600;padding:6px 0}.qh{display:inline-block;margin-inline-start:6px;vertical-align:middle}.qh>summary{cursor:pointer;list-style:none}.qh ul{margin:8px 0 0;padding-inline-start:18px;font-size:13px;text-align:start;min-width:220px}.qh li{margin-bottom:8px}
 .qcc{border:1px solid var(--ln);border-radius:12px;padding:12px;margin-top:12px}.qch{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:8px}.qch b.num{font-size:17px}.qcn{flex:1 1 260px}.qcn input{width:100%}.qch small{flex-basis:100%}.qcw{color:var(--wr,#b45309);font-weight:600}.qc select{max-width:260px}.qcs{position:sticky;bottom:0;z-index:2}
 .g{display:grid;gap:20px}.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g21{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
@@ -551,23 +573,7 @@ if (!$auth): ?>
  </div></section>
 </div>
 <?php else: ?>
-<div class="app">
-<aside class="side">
- <div class="brand"><img src="../logo.webp" alt="سجما"><div><b>سجما المعمارية</b><small>لوحة الإدارة</small></div></div>
- <nav class="nav" aria-label="القائمة الرئيسية"><?php $lastG = '';
- foreach ($NAV as $k => [$l, $d, $_p, $g]) { if ($g !== $lastG) { echo '<div class="nav-h">' . $g . '</div>'; $lastG = $g; }
-  echo '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; } ?></nav>
- <div class="side-f">
-  <div class="who"><span class="av"><?= e(mb_substr(sg_me()['name'] ?? $who, 0, 1)) ?></span><span><?= e(SG_ROLES[sg_me()['role'] ?? ''] ?? 'داخل باسم') ?><b><?= e(sg_me()['name'] ?? $who) ?></b></span></div>
-  <form method="post"><?= $hid('logout') ?><button>تسجيل الخروج</button></form>
-  <?= $wkd ?>
- </div>
-</aside>
-<div class="main">
-<?php if (sg_previewing()): ?><div class="preview"><span>معاينة: أنت ترى اللوحة كما يراها <b><?= e($_SESSION['as']['label']) ?></b>. الحفظ متوقف في المعاينة.</span><form method="post"><?= $hid('as_off') ?><button class="sm">إنهاء المعاينة</button></form></div><?php endif; ?>
-<?php if (!$NAV): ?><main class="body"><?php if ($msg) echo '<p class="msg e">' . e($msg) . '</p>'; ?><div class="card empty">لم تُمنح لحسابك صلاحيات بعد. تواصل مع الأدمن الرئيسي.</div></main>
-<?php elseif ($page === 'home'): $g30 = $geoCount($since(29));
- $AR_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+<?php // the to-do list feeds the home screen, the alerts bell on every page and the «يحتاج انتباهك اليوم» box (Ahmed, 20 Dec 2026)
  $todo = [];
  $fleetOn = can('eq') || can('docs');
  if ($fleetOn) { $flEq = fl_eq(); $flSt = array_count_values(array_column($flEq, 'status')); $flAl = fl_alerts(); $flEqAll = $flEq; $flDr = fl_drivers();
@@ -589,6 +595,38 @@ if (!$auth): ?>
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
+?>
+<div class="app">
+<aside class="side">
+ <div class="brand"><img src="../logo.webp" alt="سجما"><div><b>سجما المعمارية</b><small>لوحة الإدارة</small></div></div>
+ <nav class="nav" aria-label="القائمة الرئيسية"><?php // seven sections; the open one is the current page's, and hovering or focusing a section opens its pages
+ $nvG = []; foreach ($NAV as $k => $n) if ($k !== 'find') $nvG[$n[3]][$k] = $n; $nvI = 0;
+ $nvA = function ($k, $l, $d) use ($page, $lateC, $expiring) { return '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; };
+ $nvIco = ['العمل' => 'M4 7h16v13H4zM9 7V4h6v3', 'التشغيل' => 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'الحسابات' => 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'العملاء والفريق' => 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', 'التقارير' => 'M4 4h16v16H4zM8 15v-3M12 15V9M16 15v-5', 'الإعدادات' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-6l-.5 2.5-1.5 1L5 7l-2 4 2 1v0l-2 1 2 4 2-.5 1.5 1L9 20h6l.5-2.5 1.5-1 2 .5 2-4z'];
+ foreach ($nvG as $g => $items) {
+  if (count($items) === 1 && $g === 'الرئيسية') { echo $nvA('home', $items['home'][0], $items['home'][1]); continue; }
+  $on = isset($items[$page]); $nvI++;
+  echo '<div class="ng' . ($on ? ' on' : '') . '"><button type="button" class="ngh" aria-expanded="' . ($on ? 'true' : 'false') . '" aria-controls="ng' . $nvI . '">' . ico($nvIco[$g] ?? 'M4 6h16M4 12h16M4 18h16', 18) . '<span>' . $g . '</span><i aria-hidden="true"></i></button><div class="ns" id="ng' . $nvI . '">';
+  foreach ($items as $k => [$l, $d]) echo $nvA($k, $l, $d);
+  echo '</div></div>'; } ?></nav>
+ <script>document.querySelectorAll('.ngh').forEach(b=>b.addEventListener('click',()=>{const g=b.parentNode,o=!g.classList.contains('on');g.classList.toggle('on',o);b.setAttribute('aria-expanded',o)}));</script>
+ <div class="side-f">
+  <div class="who"><span class="av"><?= e(mb_substr(sg_me()['name'] ?? $who, 0, 1)) ?></span><span><?= e(SG_ROLES[sg_me()['role'] ?? ''] ?? 'داخل باسم') ?><b><?= e(sg_me()['name'] ?? $who) ?></b></span></div>
+  <form method="post"><?= $hid('logout') ?><button>تسجيل الخروج</button></form>
+  <?= $wkd ?>
+ </div>
+</aside>
+<div class="main">
+<?php if ($NAV): $tdN = count($todo); $tdD = count(array_filter($todo, fn($t) => $t[0] === 'dg'));
+ $fab = array_filter(['req' => [can('req'), '?p=req#add', 'طلب أو عرض سعر جديد'], 'pay' => [can('pay'), '?p=pay&f=open', 'تسجيل دفعة من عميل'], 'ts' => [can('ts'), '?p=ts', 'تايم شيت اليوم'], 'lg' => [sg_is_admin(), '?p=lg#addp', 'دفعة أو عقد يدوي'], 'eq' => [can('eq'), '?p=eq', 'حالة معدة']], fn($x) => $x[0]); ?>
+<div class="gbar"><form class="gs" role="search" method="get" action="./"><input type="hidden" name="p" value="find"><label><span class="sr">ابحث في الأدمن</span><?= ico('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 17) ?><input type="search" name="s" value="<?= e($page === 'find' ? (string)($_GET['s'] ?? '') : '') ?>" placeholder="ابحث باسم عميل، رقم جوال، رقم عقد أو فاتورة، أو كود معدة" maxlength="80" autocomplete="off"></label></form>
+ <a class="bell<?= $tdD ? ' dg' : '' ?>" href="./#todo" title="التنبيهات"><?= ico('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', 19) ?><span class="sr">التنبيهات</span><?= $tdN ? '<b class="num">' . $tdN . '</b>' : '' ?></a></div>
+<?php if ($fab && !sg_previewing()): ?><details class="fab"><summary><?= ico('M12 5v14M5 12h14', 20) ?><span>تسجيل حركة</span></summary><div class="fabm"><?php foreach ($fab as [$_o, $u, $l]) echo '<a href="' . $u . '">' . $l . '</a>'; ?></div></details><?php endif; ?>
+<?php endif; ?>
+<?php if (sg_previewing()): ?><div class="preview"><span>معاينة: أنت ترى اللوحة كما يراها <b><?= e($_SESSION['as']['label']) ?></b>. الحفظ متوقف في المعاينة.</span><form method="post"><?= $hid('as_off') ?><button class="sm">إنهاء المعاينة</button></form></div><?php endif; ?>
+<?php if (!$NAV): ?><main class="body"><?php if ($msg) echo '<p class="msg e">' . e($msg) . '</p>'; ?><div class="card empty">لم تُمنح لحسابك صلاحيات بعد. تواصل مع الأدمن الرئيسي.</div></main>
+<?php elseif ($page === 'home'): $g30 = $geoCount($since(29));
+ $AR_D = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
  $hour = (int)date('G'); include __DIR__ . '/mod/home.part.php'; ?>
 
 <?php elseif ($page === 'pay'): $f = preg_replace('/[^a-z]/', '', $_GET['f'] ?? 'open');
