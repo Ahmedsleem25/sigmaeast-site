@@ -14,10 +14,10 @@ $T = $FB['T'];
 <header class="top"><div class="tt"><h1>الملخص المالي</h1><p>كل العملاء في مكان واحد: قيمة العقود والمدفوع والمتبقي والمتأخر ومن إمتى، من كل المصادر مع بعض. الصفحة بتعرض بس، والتعديل من صفحات الدفعات والفواتير وصفحة «الفواتير والسندات».</p></div></header>
 <main class="body">
 <div class="kpis">
- <div class="kpi"><span>إجمالي قيمة العقود</span><b><?= number_format($T['value']) ?></b><small>ريال · <?= $T['n'] ?> عقد وفاتورة</small></div>
- <div class="kpi ok"><span>المدفوع</span><b><?= number_format($T['paid']) ?></b><small>ريال</small></div>
- <a class="kpi wr" href="?p=fin&f=rem"><span>المتبقي</span><b><?= number_format($T['rem']) ?></b><small>ريال<?= $T['ret'] > 0.009 ? ' · منها حجز جودة ' . number_format($T['ret']) : '' ?></small></a>
- <a class="kpi dg" href="?p=fin&f=late"><span>المتأخر</span><b><?= number_format($T['late']) ?></b><small>ريال · <?= $T['lateC'] ?> عميل</small></a>
+ <div class="kpi"><span>إجمالي قيمة العقود</span><b><?= number_format($T['value'], 2) ?></b><small>ريال · <?= $T['n'] ?> عقد وفاتورة</small></div>
+ <div class="kpi ok"><span>المدفوع</span><b><?= number_format($T['paid'], 2) ?></b><small>ريال</small></div>
+ <a class="kpi wr" href="?p=fin&f=rem"><span>المتبقي</span><b><?= number_format($T['rem'], 2) ?></b><small>ريال<?= $T['ret'] > 0.009 ? ' · منها حجز جودة ' . number_format($T['ret'], 2) : '' ?></small></a>
+ <a class="kpi dg" href="?p=fin&f=late"><span>المتأخر</span><b><?= number_format($T['late'], 2) ?></b><small>ريال · <?= $T['lateC'] ?> عميل</small></a>
 </div>
 <section class="card"><h2>العملاء <span class="mu">الأكثر تأخيراً أولاً</span></h2>
 <div class="bar"><nav class="tabs" aria-label="تصفية العملاء"><?php foreach (['' => 'الكل', 'late' => 'متأخر', 'run' => 'شغّال', 'done' => 'منتهي'] as $k => $l) echo '<a href="?p=fin' . ($k !== '' ? '&f=' . $k : '') . '"' . ($k === $ff ? ' aria-current="page"' : '') . '>' . $l . ' <span class="num">' . $cntF($k) . '</span></a>'; ?></nav></div>

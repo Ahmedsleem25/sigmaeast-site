@@ -322,6 +322,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'inv' => ['الفواتير الشهرية', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'inv', 'الحسابات'],
   'fin' => ['الملخص المالي', 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'admin', 'الحسابات'],
   'lg' => ['الفواتير والسندات', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'الحسابات'],
+  'led' => ['الحسابات والعهد', 'M4 7h16v12H4zM4 11h16M15 15h2M7 4h10', 'admin', 'الحسابات'],
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العملاء والفريق'],
   'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العملاء والفريق'],
   'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'العملاء والفريق'],
@@ -347,7 +348,7 @@ if ($auth) {
 }
 if (!isset($NAV[$page])) $page = $NAV ? array_key_first($NAV) : 'home';
 function ico($d, $s = 20) { return '<svg width="' . $s . '" height="' . $s . '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' . $d . '"/></svg>'; }
-function money($v) { return '<span class="num">' . number_format((float)$v) . '</span>'; }
+function money($v) { return '<span class="num">' . number_format((float)$v, 2) . '</span>'; }
 function ard($d, $t = false) { if (!$d) return '—'; $ts = strtotime($d); if (!$ts) return e($d); $M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر']; return '<span class="dt">' . date('j', $ts) . ' ' . $M[date('n', $ts) - 1] . ' ' . date('Y', $ts) . ($t ? ' · <span class="num">' . date('H:i', $ts) . '</span>' : '') . '</span>'; }
 function barlist($arr, $label, $total, $max = 8, $empty = 'لا توجد بيانات بعد.') {
   if (!$arr) return '<p class="mu">' . $empty . '</p>';
@@ -357,6 +358,21 @@ function barlist($arr, $label, $total, $max = 8, $empty = 'لا توجد بيا�
 }
 const PAY_LABEL = ['late' => ['متأخرة', 'dg'], 'soon' => ['خلال 7 أيام', 'wr'], 'later' => ['قادمة', 'nt'], 'nodate' => ['بدون موعد', 'nt'], 'paid' => ['مدفوعة', 'ok']];
 const DEV_AR = ['mobile' => 'جوال', 'desktop' => 'كمبيوتر', 'tablet' => 'تابلت', '—' => 'غير معروف'];
+// Every date the page shows reads with the month's Arabic name (Ahmed, 20 Dec 2026: «اي تاريخ الشهر يكتب شهر مثال اكتوبر نوفمبر»).
+// Display only: text between tags is rewritten (2026-12-16 → 16 ديسمبر 2026, 2026-12 → ديسمبر 2026); form values, links, scripts and stored dates are not touched.
+function sg_ar_dates($html) {
+  $M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  $parts = preg_split('/(<[^>]*>)/', $html, -1, PREG_SPLIT_DELIM_CAPTURE); $skip = '';
+  foreach ($parts as $i => $p) {
+    if ($i % 2) { if ($skip === '' && preg_match('/^<(script|style|textarea)\b/i', $p, $m)) $skip = strtolower($m[1]); elseif ($skip !== '' && preg_match('/^<\/' . $skip . '\b/i', $p)) $skip = ''; continue; }
+    if ($skip !== '' || !preg_match('/\d{4}-\d{2}/', $p)) continue;
+    $p = preg_replace_callback('/(?<![\w\-\/.])(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}:\d{2})(?::\d{2})?)?(?![\w\-\/])/u', function ($m) use ($M) { $mo = (int)$m[2]; $d = (int)$m[3]; if ($mo < 1 || $mo > 12 || $d < 1 || $d > 31) return $m[0]; return $d . ' ' . $M[$mo - 1] . ' ' . $m[1] . (!empty($m[4]) ? ' · ' . $m[4] : ''); }, $p);
+    $p = preg_replace_callback('/(?<![\w\-\/.])(\d{4})-(\d{2})(?![\w\-\/])/u', function ($m) use ($M) { $mo = (int)$m[2]; return $mo >= 1 && $mo <= 12 && $m[1] >= 2000 && $m[1] <= 2100 ? $M[$mo - 1] . ' ' . $m[1] : $m[0]; }, $p);
+    $parts[$i] = $p;
+  }
+  return implode('', $parts);
+}
+ob_start('sg_ar_dates');
 ?><!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
 <title><?= $auth ? e($NAV[$page][0] ?? '') . ' | ' : '' ?>لوحة سجما</title>
@@ -579,21 +595,22 @@ if (!$auth): ?>
  if ($fleetOn) { $flEq = fl_eq(); $flSt = array_count_values(array_column($flEq, 'status')); $flAl = fl_alerts(); $flEqAll = $flEq; $flDr = fl_drivers();
   foreach ($flAl as $a) { $own = $a['owner'] === 'drv' ? ($flDr[$a['oid']] ?? null) : ($flEqAll[$a['oid']] ?? null); if (!$own) continue; $kl = fl_doc_label($a['owner'], $a['kind']);
    $todo[] = [$a['st'] === 'expired' ? 'dg' : 'wr', $a['st'] === 'expired' ? 'وثيقة معدة منتهية' : 'وثيقة تنتهي قريباً', $own['code'] . ' · ' . $own['name'], $kl, ($a['st'] === 'expired' ? 'انتهت ' : 'تنتهي ') . strip_tags(ard($a['exp'])), $a['st'] === 'expired' ? 'dg' : '', '?p=docs&o=' . $a['owner'] . ':' . $a['oid'], 'تحديث الورقة']; } }
- foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount']) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
+ foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount'], 2) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
  foreach ($expiring as $x) if ($x['exp'] < $today) $todo[] = ['dg', 'مستند منتهي', $x['co'], $x['title'], 'انتهى ' . strip_tags(ard($x['exp'])), 'dg', '?p=co&c=' . $x['c'], 'تجديد المستند'];
- foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount']) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];
+ foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount'], 2) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];
  if (can('req')) foreach (sd_states() as $sqid => $sst) foreach ($sst['changes'] ?? [] as $chg) if ($chg['state'] === 'open') $todo[] = ['wr', 'طلب تعديل من العميل', $chg['name'], mb_substr($chg['text'], 0, 80), strip_tags(ard(substr($chg['at'], 0, 10))), '', '?q=' . $sqid . '#flow', 'مراجعة الطلب'];
  if (can('co', 'edit')) { require_once __DIR__ . '/../api/cr-lib.php'; $crReqs = array_column($reqs, null, 'id'); foreach (cr_pending() as $crq => $crd) if (isset($crReqs[$crq])) $todo[] = ['wr', 'سجل تجاري بانتظار المراجعة', ($crReqs[$crq]['name'] ?? '') ?: 'عميل بدون اسم', ($crd['by'] === 'client' ? 'رفعه العميل' : 'رفعه ' . $crd['by']) . ' · ' . ($crReqs[$crq]['no'] ?? ''), strip_tags(ard(substr($crd['at'], 0, 10))), '', '?q=' . $crq . '#cr', 'مراجعة واعتماد'];
    $crCls = crm_clients(); foreach (cr_pending(CR_CL) as $crk => $crd) { $crc = $crd['cid'] ?? ''; if ($crc !== '' && !isset($crCls[$crc])) continue;
      $todo[] = ['wr', 'سجل تجاري بانتظار المراجعة', $crc !== '' ? $crCls[$crc]['name'] : 'عميل جديد', 'رفعه ' . $crd['by'] . ' من صفحة العملاء', strip_tags(ard(substr($crd['at'], 0, 10))), '', $crc !== '' ? '?p=cl&c=' . $crc . '#crc' : '?p=cl&crd=' . $crk, 'مراجعة واعتماد']; } }
  if (can('ctr')) foreach (sd_contracts() as $sc) if ($sc['state'] === 'uploaded') $todo[] = ['pr', 'عقد موقع بانتظار الاعتماد', $sc['req']['name'] ?? '', $sc['no'], '', '', '?p=ctr&c=' . $sc['id'], 'مراجعة العقد'];
- if (can('inv')) foreach (inv_all() as $iv) { if (inv_is_late($iv)) $todo[] = ['dg', 'فاتورة شهرية متأخرة', $iv['client'], $iv['no'] . ' · المتبقي ' . number_format($iv['T']['total'] - inv_paid_sum($iv)) . ' ريال', 'متأخرة ' . inv_late_days($iv) . ' يوم', 'dg', '?p=inv&i=' . $iv['id'], 'متابعة السداد'];
+ if (can('inv')) foreach (inv_all() as $iv) { if (inv_is_late($iv)) $todo[] = ['dg', 'فاتورة شهرية متأخرة', $iv['client'], $iv['no'] . ' · المتبقي ' . number_format($iv['T']['total'] - inv_paid_sum($iv), 2) . ' ريال', 'متأخرة ' . inv_late_days($iv) . ' يوم', 'dg', '?p=inv&i=' . $iv['id'], 'متابعة السداد'];
   elseif ($iv['state'] === 'draft' && $today >= inv_last_day($iv['month'])) $todo[] = ['wr', 'مسودة فاتورة جاهزة للإصدار', $iv['client'], $iv['cno'] . ' · ' . inv_plabel($iv['month']), 'تستحق ' . strip_tags(ard($iv['due'])), '', '?p=inv&i=' . $iv['id'], 'مراجعة وإصدار']; }
  if (can('ts', 'approve')) { $tsP = []; foreach (ts_all() as $tr) if (empty($tr['approved']) && $tr['date'] < $today) $tsP[$tr['date']] = ($tsP[$tr['date']] ?? 0) + 1; ksort($tsP); if ($tsP) $todo[] = ['wr', 'تايم شيت بانتظار الاعتماد', array_sum($tsP) . ' سجل في ' . count($tsP) . ' يوم', 'أقدمها يوم ' . array_key_first($tsP), strip_tags(ard(array_key_first($tsP))), '', '?p=ts&d=' . array_key_first($tsP), 'مراجعة واعتماد']; }
  foreach ($reqs as $r) if (!empty($r['fu']) && $r['fu'] <= $today && !in_array($r['status'], CRM_CLOSED, true)) $todo[] = [$r['fu'] < $today ? 'dg' : 'wr', 'متابعة مستحقة', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['fnote'] ?? '') ?: (($r['equipment'] ?? '') . (!empty($r['owner']) ? ' · ' . crm_user_name($r['owner']) : '')), 'موعدها ' . strip_tags(ard($r['fu'])), $r['fu'] < $today ? 'dg' : '', '?q=' . $r['id'] . '#crm', 'فتح الطلب'];
  if (can('eq')) foreach (fl_wait_list($reqs) as $wq) if ($wq['ready']) $todo[] = ['ok', 'فضيت معدة لطلب انتظار', ($wq['r']['name'] ?? '') ?: 'عميل بدون اسم', implode('، ', array_map(fn($k) => FL_SITE_CATS[$k][0] ?? $k, array_keys(array_filter($wq['cats'], fn($c) => $c['free'] > 0)))) . ' · طلب ' . ($wq['r']['no'] ?? ''), 'كلّم العميل الأول', '', '?p=idle#wait', 'قائمة الانتظار'];
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
+ if (sg_is_admin()) { require_once __DIR__ . '/../api/legal-lib.php'; $lgCl2 = crm_clients(); foreach (legal_open() as $lcid => $lr) if (isset($lgCl2[$lcid])) { $le0 = legal_last($lr); $todo[] = ['pr', 'قضية مفتوحة', $lgCl2[$lcid]['name'], LEGAL_ST[$lr['st']][0] . ($le0 ? ' · آخر حدث: ' . mb_substr($le0['text'], 0, 70) : ''), $le0 ? strip_tags(ard($le0['date'])) : '', '', '?p=cl&c=' . $lcid . '#legal', 'متابعة القضية']; } }
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
 ?>
 <div class="app">
@@ -618,7 +635,7 @@ if (!$auth): ?>
 </aside>
 <div class="main">
 <?php if ($NAV): $tdN = count($todo); $tdD = count(array_filter($todo, fn($t) => $t[0] === 'dg'));
- $fab = array_filter(['req' => [can('req'), '?p=req#add', 'طلب أو عرض سعر جديد'], 'pay' => [can('pay'), '?p=pay&f=open', 'تسجيل دفعة من عميل'], 'ts' => [can('ts'), '?p=ts', 'تايم شيت اليوم'], 'lg' => [sg_is_admin(), '?p=lg#addp', 'دفعة أو عقد يدوي'], 'eq' => [can('eq'), '?p=eq', 'حالة معدة']], fn($x) => $x[0]); ?>
+ $fab = array_filter(['req' => [can('req'), '?p=req#add', 'طلب أو عرض سعر جديد'], 'pay' => [can('pay'), '?p=pay&f=open', 'تسجيل دفعة من عميل'], 'ts' => [can('ts'), '?p=ts', 'تايم شيت اليوم'], 'led' => [sg_is_admin(), '?p=led#mv', 'حركة حساب أو عهدة'], 'lg' => [sg_is_admin(), '?p=lg#addp', 'دفعة أو عقد يدوي'], 'eq' => [can('eq'), '?p=eq', 'حالة معدة']], fn($x) => $x[0]); ?>
 <div class="gbar"><form class="gs" role="search" method="get" action="./"><input type="hidden" name="p" value="find"><label><span class="sr">ابحث في الأدمن</span><?= ico('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 17) ?><input type="search" name="s" value="<?= e($page === 'find' ? (string)($_GET['s'] ?? '') : '') ?>" placeholder="ابحث باسم عميل، رقم جوال، رقم عقد أو فاتورة، أو كود معدة" maxlength="80" autocomplete="off"></label></form>
  <a class="bell<?= $tdD ? ' dg' : '' ?>" href="./#todo" title="التنبيهات"><?= ico('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', 19) ?><span class="sr">التنبيهات</span><?= $tdN ? '<b class="num">' . $tdN . '</b>' : '' ?></a></div>
 <?php if ($fab && !sg_previewing()): ?><details class="fab"><summary><?= ico('M12 5v14M5 12h14', 20) ?><span>تسجيل حركة</span></summary><div class="fabm"><?php foreach ($fab as [$_o, $u, $l]) echo '<a href="' . $u . '">' . $l . '</a>'; ?></div></details><?php endif; ?>
@@ -642,9 +659,9 @@ if (!$auth): ?>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis">
- <a class="kpi dg" href="?p=pay&f=late"><span>المتأخر</span><b><?= number_format($lateSum) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
- <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum) ?></b><small>ريال</small></a>
- <a class="kpi ok" href="?p=pay&f=paid"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth + $lgMonP) ?></b><small>ريال<?= $lgMonP ? ' · منها ' . number_format($lgMonP) . ' من الدفعات المُدخلة يدوياً' : '' ?></small></a>
+ <a class="kpi dg" href="?p=pay&f=late"><span>المتأخر</span><b><?= number_format($lateSum, 2) ?></b><small>ريال · <?= count($lateC) ?> عميل</small></a>
+ <a class="kpi wr" href="?p=pay&f=soon"><span>مستحق خلال 7 أيام</span><b><?= number_format($soonSum, 2) ?></b><small>ريال</small></a>
+ <a class="kpi ok" href="?p=pay&f=paid"><span>محصّل هذا الشهر</span><b><?= number_format($paidMonth + $lgMonP, 2) ?></b><small>ريال<?= $lgMonP ? ' · منها ' . number_format($lgMonP, 2) . ' من الدفعات المُدخلة يدوياً' : '' ?></small></a>
  <a class="kpi" href="?p=pay&f=nodate"><span>دفعات بدون موعد</span><b><?= $noDate ?></b><small>حدّد مواعيدها من الجدول</small></a>
 </div>
 <?php if ($lateC): ?>
@@ -841,7 +858,7 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 <?php $cl = []; foreach (($r['cost'] ?? []) as $ck => $cw) if ($cw !== 'na') $cl[] = e(SIGMA_COST[$ck] ?? $ck) . ': ' . ($cw === 'sigma' ? 'على سجما' : 'على المستأجر'); if ($cl || !empty($r['note'])) echo '<p class="mu" style="margin:0 0 12px;font-size:13px">' . implode(' · ', $cl) . (!empty($r['note']) ? ($cl ? '<br>' : '') . 'ملاحظات العميل: ' . e($r['note']) : '') . '</p>'; ?>
 <form method="post" class="form"><?= $hid('status') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>">
 <label>الحالة<select name="status"><?php foreach (STATUSES as $s) echo '<option' . ($s === $r['status'] ? ' selected' : '') . '>' . $s . '</option>'; ?></select></label>
-<label>القيمة بالريال<input name="value" type="number" step="1" min="0" value="<?= e($r['value']) ?>"></label>
+<label>القيمة بالريال<input name="value" type="number" step="0.01" min="0" value="<?= e($r['value']) ?>"></label>
 <div class="acts" style="grid-column:span 2;align-self:end"><button class="sm">حفظ</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button></div></form></td></tr>
 <?php endforeach;  if (!$shownR) echo '<tr><td colspan="7" class="empty">' . ($reqs ? 'لا توجد طلبات بهذه الحالة.' : 'لا توجد طلبات بعد. طلبات نموذج الموقع تظهر هنا تلقائياً.') . '</td></tr>'; ?>
 </tbody></table></div>

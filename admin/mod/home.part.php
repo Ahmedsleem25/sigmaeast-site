@@ -81,11 +81,11 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
 <div class="kpis" aria-live="polite">
  <div class="kpi ok"><span>المحصّل في الفترة</span><b data-k="cl">0</b><small>ريال · <span data-k="cln">0</span> حركة · <span data-k="pl">كل الفترات</span></small></div>
  <div class="kpi"><span>المفوتر في الفترة</span><b data-k="bl">0</b><small>ريال · عقود وفواتير بتاريخها</small></div>
- <a class="kpi" href="?p=fin"><span>إجمالي العقود والفواتير</span><b data-k="v"><?= number_format($HT['value']) ?></b><small>ريال · <span data-k="c"><?= count($HF['rows']) ?></span> عميل</small></a>
- <div class="kpi ok"><span>المدفوع</span><b data-k="p"><?= number_format($HT['paid']) ?></b><small>ريال · <span data-k="pp"><?= $HT['value'] > 0 ? round($HT['paid'] / $HT['value'] * 100) : 0 ?>%</span> من الإجمالي</small></div>
- <a class="kpi wr" href="?p=fin&f=rem"><span>المتبقي</span><b data-k="r"><?= number_format($HT['rem']) ?></b><small>ريال<span data-k="rt"><?= $HT['ret'] > 0.009 ? ' · منها حجز جودة ' . number_format($HT['ret']) : '' ?></span></small></a>
- <a class="kpi dg" href="?p=fin&f=late"><span>المتأخر</span><b data-k="l"><?= number_format($HT['late']) ?></b><small>ريال · <span data-k="lc"><?= $HT['lateC'] ?></span> عميل</small></a>
- <div class="kpi pr"><span>مستحق في الفترة</span><b data-k="n"><?= number_format($HT['n30']) ?></b><small>ريال · <span data-k="nc">خلال 30 يوم</span></small></div>
+ <a class="kpi" href="?p=fin"><span>إجمالي العقود والفواتير</span><b data-k="v"><?= number_format($HT['value'], 2) ?></b><small>ريال · <span data-k="c"><?= count($HF['rows']) ?></span> عميل</small></a>
+ <div class="kpi ok"><span>المدفوع</span><b data-k="p"><?= number_format($HT['paid'], 2) ?></b><small>ريال · <span data-k="pp"><?= $HT['value'] > 0 ? round($HT['paid'] / $HT['value'] * 100) : 0 ?>%</span> من الإجمالي</small></div>
+ <a class="kpi wr" href="?p=fin&f=rem"><span>المتبقي</span><b data-k="r"><?= number_format($HT['rem'], 2) ?></b><small>ريال<span data-k="rt"><?= $HT['ret'] > 0.009 ? ' · منها حجز جودة ' . number_format($HT['ret'], 2) : '' ?></span></small></a>
+ <a class="kpi dg" href="?p=fin&f=late"><span>المتأخر</span><b data-k="l"><?= number_format($HT['late'], 2) ?></b><small>ريال · <span data-k="lc"><?= $HT['lateC'] ?></span> عميل</small></a>
+ <div class="kpi pr"><span>مستحق في الفترة</span><b data-k="n"><?= number_format($HT['n30'], 2) ?></b><small>ريال · <span data-k="nc">خلال 30 يوم</span></small></div>
 </div>
 <div class="hm-ch">
  <figure class="w2"><figcaption>التحصيل شهر بشهر <span class="mu" id="hmC4n"></span></figcaption><div id="hmC4"></div></figure>
@@ -105,7 +105,7 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
 (function(){
 const D=JSON.parse(document.getElementById('hmData').textContent),$=id=>document.getElementById(id);
 const M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-const f0=n=>Math.round(n).toLocaleString('en-US'),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f0=n=>(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dt=d=>{const p=d.split('-');return (+p[2])+' '+M[+p[1]-1]+' '+p[0]};
 const S={q:'',t:'',a:'',p:30,all:false,all2:false,all3:false,k:'',pm:'',fr:'',to:'',mo:'',yr:''};
 const pr=()=>S.pm==='range'?[S.fr||'0000-00-00',S.to||'9999-12-31']:S.pm==='month'&&S.mo?[S.mo+'-01',S.mo+'-31']:S.pm==='year'&&S.yr?[S.yr+'-01-01',S.yr+'-12-31']:null;
@@ -186,8 +186,8 @@ draw();
 <?php endif; if ($fleetOn): ?>
  <a class="tile" href="?p=idle"><span class="tl">المعدات المؤجرة / المتاحة</span><b><span class="num"><?= $flSt['rented'] ?? 0 ?></span> <i>/</i> <span class="num"><?= $flSt['available'] ?? 0 ?></span></b><small>من <span class="num"><?= count($flEq) ?></span> معدة · صيانة <span class="num"><?= $flSt['maintenance'] ?? 0 ?></span></small></a>
 <?php endif; if ($canPay || $canInv): ?>
- <a class="tile t-w<?= $overdue > 0 ? ' dg' : '' ?>" href="<?= $canPay ? '?p=pay&f=late' : '?p=inv' ?>"><span class="tl">المتأخرات</span><b><?= number_format($overdue) ?> <i>ريال</i></b><small><?= $overdue > 0 ? 'دفعات وفواتير متأخرة على <span class="num">' . $overdueN . '</span> ' . ($overdueN === 1 ? 'عميل أو فاتورة' : 'عملاء وفواتير') : 'لا توجد متأخرات' ?></small></a>
- <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected) ?> <i>ريال</i></b><small>المسجل كمدفوع منذ أول الشهر<?= $lgMon ? ' · منها <span class="num">' . number_format($lgMon) . '</span> من الدفعات المُدخلة يدوياً' : '' ?></small></a>
+ <a class="tile t-w<?= $overdue > 0 ? ' dg' : '' ?>" href="<?= $canPay ? '?p=pay&f=late' : '?p=inv' ?>"><span class="tl">المتأخرات</span><b><?= number_format($overdue, 2) ?> <i>ريال</i></b><small><?= $overdue > 0 ? 'دفعات وفواتير متأخرة على <span class="num">' . $overdueN . '</span> ' . ($overdueN === 1 ? 'عميل أو فاتورة' : 'عملاء وفواتير') : 'لا توجد متأخرات' ?></small></a>
+ <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected, 2) ?> <i>ريال</i></b><small>المسجل كمدفوع منذ أول الشهر<?= $lgMon ? ' · منها <span class="num">' . number_format($lgMon, 2) . '</span> من الدفعات المُدخلة يدوياً' : '' ?></small></a>
 <?php endif; ?>
 <?php if ($canReq): $mx = max(1, max($d14)); ?>
  <section class="tile t-chart"><h2>الطلبات آخر 14 يوماً <span class="mu"><span class="num"><?= $n14 ?></span> طلب<?php $c = $pct($n14, $p14); if ($c !== null) echo ' · ' . ($c >= 0 ? 'زيادة' : 'نقص') . ' <span class="num">' . abs($c) . '%</span> عن الأسبوعين السابقين'; ?></span></h2>
@@ -203,8 +203,8 @@ draw();
   <?php $grp = function ($title, $items, $empty, $all) { echo '<div class="al"><h3>' . $title . ' <span class="num">' . count($items) . '</span></h3>'; if (!$items) echo '<p class="mu">' . $empty . '</p>'; else { echo '<ul>'; foreach (array_slice($items, 0, 3) as [$k, $t, $w, $u]) echo '<li><a href="' . e($u) . '"><span class="dot ' . $k . '"></span><span class="x">' . e($t) . '</span><span class="w ' . $k . '">' . $w . '</span></a></li>'; echo '</ul>'; if (count($items) > 3 && $all) echo '<a class="more" href="' . e($all) . '">و' . (count($items) - 3) . ' غيرها</a>'; } echo '</div>'; };
   if ($fleetOn || can('co')) $grp('أوراق قرب الانتهاء', array_map(fn($a) => [$a[0] ? 'dg' : 'wr', $a[1], ($a[0] ? 'انتهت ' : 'تنتهي ') . strip_tags(ard($a[2])), $a[3]], $docAl), 'لا توجد أوراق تنتهي خلال 30 يوماً.', $fleetOn ? '?p=docs' : '?p=co');
   if ($canPay || $canInv) $grp('دفعات مستحقة خلال 72 ساعة', array_merge(
-    array_map(fn($r) => ['wr', $r['name'] . ' · ' . $r['label'], number_format($r['amount']) . ' ريال · ' . ($r['due'] === $today ? 'اليوم' : strip_tags(ard($r['due']))), '?p=pay&f=soon'], $due72),
-    array_map(fn($v) => ['wr', $v['client'] . ' · فاتورة ' . $v['no'], number_format($v['T']['total'] - inv_paid_sum($v)) . ' ريال · ' . ($v['due'] === $today ? 'اليوم' : strip_tags(ard($v['due']))), '?p=inv&i=' . $v['id']], $invDue)), 'لا توجد دفعات مستحقة خلال 72 ساعة.', $canPay ? '?p=pay&f=soon' : '?p=inv');
+    array_map(fn($r) => ['wr', $r['name'] . ' · ' . $r['label'], number_format($r['amount'], 2) . ' ريال · ' . ($r['due'] === $today ? 'اليوم' : strip_tags(ard($r['due']))), '?p=pay&f=soon'], $due72),
+    array_map(fn($v) => ['wr', $v['client'] . ' · فاتورة ' . $v['no'], number_format($v['T']['total'] - inv_paid_sum($v), 2) . ' ريال · ' . ($v['due'] === $today ? 'اليوم' : strip_tags(ard($v['due']))), '?p=inv&i=' . $v['id']], $invDue)), 'لا توجد دفعات مستحقة خلال 72 ساعة.', $canPay ? '?p=pay&f=soon' : '?p=inv');
   if ($canReq) $grp('طلبات بلا رد', array_map(fn($r) => [(time() - strtotime($r['ts'])) > 86400 ? 'dg' : 'wr', (($r['name'] ?? '') ?: 'عميل بدون اسم') . ' · ' . ($r['equipment'] ?? ''), $ago($r['ts']), '?q=' . $r['id']], $noReply), 'كل الطلبات الجديدة عليها عرض سعر.', '?p=req&s=' . rawurlencode('جديد')); ?>
  </section>
 <?php if ($canReq): ?>

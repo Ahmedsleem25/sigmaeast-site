@@ -28,7 +28,7 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
     elseif ($c['total'] === null || $c['total'] < 0) $msg = 'اكتب قيمة العقد بالأرقام.';
     elseif ($c['from'] && $c['to'] && $c['to'] < $c['from']) $msg = 'تاريخ النهاية قبل تاريخ البداية.';
     elseif ($c['no'] === '' && $c['eq'] === '') $msg = 'اكتب رقم العقد أو المعدات على الأقل، حتى يُعرف العقد.';
-    elseif ($edit && $c['total'] < lg_paid($D, $id)) $msg = 'قيمة العقد أقل من المحصّل المسجل عليه (' . number_format(lg_paid($D, $id)) . ' ريال).';
+    elseif ($edit && $c['total'] < lg_paid($D, $id)) $msg = 'قيمة العقد أقل من المحصّل المسجل عليه (' . number_format(lg_paid($D, $id), 2) . ' ريال).';
     else {
       if ($nc) {
         $cid = bin2hex(random_bytes(5));

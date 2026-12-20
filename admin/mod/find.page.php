@@ -21,9 +21,9 @@ if ($words) {
   if (can('req')) foreach ($reqs as $r) if ($hit($r['name'] ?? '', $r['phone'] ?? '', $r['no'] ?? '', $r['equipment'] ?? '', $r['city'] ?? '', $r['company'] ?? ''))
     $G['الطلبات وعروض الأسعار'][] = [(($r['name'] ?? '') ?: 'عميل بدون اسم') . ' · ' . ($r['no'] ?? ''), mb_substr($r['equipment'] ?? '', 0, 80) . ' · ' . ($r['status'] ?? ''), '?q=' . $r['id']];
   if (can('ctr')) foreach (sd_contracts() as $c) if ($hit($c['no'] ?? '', $c['qno'] ?? '', $c['req']['name'] ?? '', $c['req']['phone'] ?? ''))
-    $G['العقود'][] = [($c['no'] ?? '') . ' · ' . ($c['req']['name'] ?? ''), (SD_C_ST[$c['state']][0] ?? '') . ' · ' . number_format((float)($c['T']['total'] ?? 0)) . ' ريال', '?p=ctr&c=' . $c['id']];
+    $G['العقود'][] = [($c['no'] ?? '') . ' · ' . ($c['req']['name'] ?? ''), (SD_C_ST[$c['state']][0] ?? '') . ' · ' . number_format((float)($c['T']['total'] ?? 0), 2) . ' ريال', '?p=ctr&c=' . $c['id']];
   if (can('inv')) foreach (inv_all() as $i) if ($hit($i['no'] ?? '', $i['client'] ?? '', $i['cno'] ?? ''))
-    $G['الفواتير الشهرية'][] = [(($i['no'] ?? '') ?: 'مسودة') . ' · ' . ($i['client'] ?? ''), inv_plabel($i['month']) . ' · ' . number_format((float)$i['T']['total']) . ' ريال', '?p=inv&i=' . $i['id']];
+    $G['الفواتير الشهرية'][] = [(($i['no'] ?? '') ?: 'مسودة') . ' · ' . ($i['client'] ?? ''), inv_plabel($i['month']) . ' · ' . number_format((float)$i['T']['total'], 2) . ' ريال', '?p=inv&i=' . $i['id']];
   if (sg_is_admin()) {
     require_once __DIR__ . '/../../api/qy-lib.php'; require_once __DIR__ . '/../../api/legacy-lib.php'; $FQ = qy_all(); $fcl = crm_clients();
     $fcn = fn($code) => $fcl[qy_cid($FQ, $code)]['name'] ?? ($FQ['cus'][$code]['name'] ?? $code);

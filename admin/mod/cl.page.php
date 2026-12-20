@@ -9,6 +9,7 @@ $qs = trim((string)($_GET['s'] ?? ''));
 $allReq = crm_all_requests();
 $reqsOf = fn($c) => array_values(array_filter($allReq, fn($x) => in_array($x['id'], $c['reqs'] ?? [], true) || ($x['client'] ?? '') === $c['id']));
 $wcfg = crm_wathq_cfg(); $wready = crm_wathq_ready();
+$lgOn2 = sg_is_admin(); if ($lgOn2) require_once __DIR__ . '/../../api/legal-lib.php'; $LEG = $lgOn2 ? legal_all() : []; // legal action, main admin only (Ahmed, 20 Dec 2026)
 $clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) {
   $c = $c + ['kind' => 'company', 'name' => '', 'unified' => '', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'cname' => '', 'crole' => '', 'phone' => '', 'email' => '', 'note' => '', 'level' => 'new', 'owner' => ''];
   if ($wqc) $c = array_merge($c, array_filter(['name' => $wqc['name'], 'unified' => preg_match('/^7\d{9}$/', $wqc['unified']) ? $wqc['unified'] : '', 'cr' => $wqc['cr'], 'city' => $wqc['city']]), ['level' => 'verified']);
@@ -63,6 +64,15 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if (!empty($C['wathq'])): ?><section class="card"><h2>بيانات السجل من واثق</h2><?= $wqCard($C['wathq'], 'wathq', $C['wathq']['at'] ?? '') ?></section><?php endif; ?>
 <?= $crcBox($C['id'], $C) ?>
+<?php if ($lgOn2): $LR = $LEG[$C['id']] ?? ['st' => '', 'ev' => []]; $LRst = $LR['st'] ?? ''; $LRev = array_filter((array)($LR['ev'] ?? []), fn($x) => empty($x['del'])); usort($LRev, fn($a, $b) => strcmp($b['date'] . $b['at'], $a['date'] . $a['at'])); ?>
+<section class="card" id="legal"><h2>الإجراء القضائي <span class="mu"><?= $LRst !== '' ? '<span class="pill ' . LEGAL_ST[$LRst][1] . '">' . LEGAL_ST[$LRst][0] . '</span>' : 'مفيش إجراء' ?></span></h2>
+<?php if ($LRev) { $L0 = $LRev[0]; echo '<p style="margin:0 0 12px"><b>آخر حدث:</b> ' . ard($L0['date']) . ' · ' . e($L0['text']) . '</p>'; } ?>
+<?php if (!$ro): ?><form method="post"><?= $hid('legal_save') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><div class="form w4">
+<label>الحالة<select name="st"><option value="">مفيش إجراء</option><?php foreach (LEGAL_ST as $k => [$l]) echo '<option value="' . $k . '"' . ($k === $LRst ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
+<label>تاريخ الحدث<input type="date" name="date" value="<?= e($today) ?>"></label><label class="w2">الحدث<input name="text" maxlength="400" placeholder="مثال: جلسة أولى في المحكمة التجارية بالرياض"></label></div>
+<p class="acts" style="margin:12px 0 0"><button>حفظ</button></p></form><?php endif; ?>
+<?php if ($LRev): ?><h3 class="sub">سجل الأحداث</h3><ul class="lr"><?php foreach ($LRev as $ev) echo '<li><span class="x"><b>' . ard($ev['date']) . ($ev['st'] !== '' && isset(LEGAL_ST[$ev['st']]) ? ' · ' . LEGAL_ST[$ev['st']][0] : '') . '</b><span>' . e($ev['text']) . '</span></span><span class="w">' . e($ev['by']) . '</span>' . ($ro ? '' : '<details><summary class="btn gh sm">حذف</summary><form method="post" style="display:flex;gap:6px;margin-top:6px">' . $hid('legal_ev_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="eid" value="' . e($ev['id']) . '"><input name="why" required minlength="3" maxlength="200" placeholder="سبب الحذف"><button class="dg sm">حذف</button></form></details>') . '</li>'; ?></ul><?php endif; ?>
+</section><?php endif; ?>
 <?= $ptBox($C) ?>
 <?php if ($acOn): $A = $acc($C); if ($A['n'] || $A['ln'] || $A['paid']): ?>
 <section class="card" id="acc"><h2>حساب العميل <span class="mu">كل العقود والفواتير</span></h2>
@@ -124,7 +134,7 @@ elseif ($cAdd): ?><section class="card" id="crnew"><h2>إضافة عميل من 
 <form method="get" style="display:flex;gap:8px"><input type="hidden" name="p" value="cl"><?php if ($lf) echo '<input type="hidden" name="l" value="' . e($lf) . '">'; ?><input name="s" value="<?= e($qs) ?>" placeholder="اسم أو رقم موحد أو جوال"><button class="s sm">بحث</button></form></div>
 <section class="card"><?php if (!$shown) echo '<p class="empty">' . ($cls ? 'لا توجد نتائج.' : 'لا يوجد عملاء بعد. أنشئ العميل من صفحة الطلب، أو اقرأ السجل التجاري، أو أضفه يدوياً.') . '</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>العميل</th><th>الأرقام</th><th>مسجل باسم</th><th>الطلبات</th><?php if ($acOn) echo '<th>قيمة العقود</th><th>المحصّل</th>'; ?><th>آخر تحديث</th></tr></thead><tbody>
-<?php foreach ($shown as $c): $n = count($reqsOf($c)); ?><tr><td><a href="?p=cl&c=<?= e($c['id']) ?>"><b><?= e($c['name']) ?></b></a><span class="l2"><span class="pill <?= CRM_LEVEL_C[$c['level']] ?>"><?= CRM_LEVELS[$c['level']] ?></span><?= $c['kind'] === 'person' ? ' <span class="pill plain">فرد</span>' : '' ?></span></td>
+<?php foreach ($shown as $c): $n = count($reqsOf($c)); ?><tr><td><a href="?p=cl&c=<?= e($c['id']) ?>"><b><?= e($c['name']) ?></b></a><span class="l2"><span class="pill <?= CRM_LEVEL_C[$c['level']] ?>"><?= CRM_LEVELS[$c['level']] ?></span><?= $c['kind'] === 'person' ? ' <span class="pill plain">فرد</span>' : '' ?><?= !empty($LEG[$c['id']]['st']) && $LEG[$c['id']]['st'] !== 'closed' ? ' <span class="pill dg">قضية: ' . LEGAL_ST[$LEG[$c['id']]['st']][0] . '</span>' : '' ?></span></td>
 <td class="num"><?= e(($c['unified'] ?? '') ?: (($c['cr'] ?? '') ?: '—')) ?></td><td><?= !empty($c['owner']) ? e(crm_user_name($c['owner'])) : '<span class="mu">بدون</span>' ?></td><td class="num"><?= $n ?></td><?php if ($acOn) { $A = $acc($c); echo '<td class="num">' . ($A['value'] ? money($A['value']) : '<span class="mu">—</span>') . '</td><td class="num">' . ($A['paid'] ? money($A['paid']) : '<span class="mu">—</span>') . '</td>'; } ?><td><?= ard(substr($c['upd'] ?? $c['created'], 0, 10)) ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?></section>
 <?php if ($cAdd): ?><section class="card" id="new"><h2>إضافة عميل يدوياً</h2><?= $clForm([], true) ?></section><?php endif; ?>
