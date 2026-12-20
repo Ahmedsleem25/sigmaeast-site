@@ -158,6 +158,7 @@ $invN = 0; $invS = 0.0; foreach ($L as $x) if ($x['dir'] === 'bill' && in_array(
  <div class="kpi"><span>عدد الفواتير والعقود</span><b><?= $invN ?></b><small>&nbsp;</small></div>
  <div class="kpi ok"><span>مجموع كل الفواتير والعقود</span><b><?= number_format($invS, 2) ?></b><small>ريال</small></div>
 </div>
+<?php $gap = round(($open + $sB - $sC) - $R['rem'], 2); if ($mfr . $mto . $mt . $ms === '' && abs($gap) > 1) echo '<p class="msg e">الرصيد الختامي من كشف الحساب ' . ($gap > 0 ? 'أكبر' : 'أقل') . ' من المتبقي على الفواتير بـ ' . number_format(abs($gap), 2) . ' ريال. الفرق ده غالباً حجز جودة أعمال، أو سند قبض أو إشعار دائن اتسجل على الفاتورة ومش موجود كمستند. راجع تبويب «كشف الحساب».</p>'; ?>
 <?php $ag = $AG[$mc] ?? []; if ($ag): ?>
 <section class="card"><h2>أعمار المتأخرات <span class="mu">من تاريخ الاستحقاق</span></h2><div class="kpis k4 agk"><?php foreach ($AGB as $b => $lb) echo '<div class="kpi' . ($b === '90+' ? ' dg' : ($b === '1-30' ? '' : ' wr')) . '"><span>' . $lb . '</span><b>' . number_format($ag[$b] ?? 0, 2) . '</b><small>ريال</small></div>'; ?></div></section>
 <?php endif;
