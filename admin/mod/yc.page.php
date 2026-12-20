@@ -1,6 +1,6 @@
 <?php
 // Year close (?p=yc), main admin only: the current year as it stands, each earlier year in its own read-only tab, and closing an ended year.
-// Every total opens «كل الفلوس» filtered to that year (and that client), where each line can be opened and edited in its place.
+// Every total opens «كل الحسابات» filtered to that year (and that client), where each line can be opened and edited in its place.
 if (!defined('SIGMA_DATA')) exit;
 require_once __DIR__ . '/../../api/yc-lib.php'; require_once __DIR__ . '/../../api/fin-lib.php'; require_once __DIR__ . '/../../api/led-lib.php';
 if (!sg_is_admin()) { echo '<main class="body"><p class="msg e">إقفال السنة للأدمن الرئيسي.</p></main>'; return; }
@@ -51,7 +51,7 @@ $delta = function ($k) use ($Y, $P, $y) { if (!$P || abs($P[$k]) < 0.005) return
 <?php foreach ($Y['rows'] as $r): ?><tr><td><?= $r['link'] ? '<a href="' . e($r['link']) . '">' . e($r['name']) . '</a>' : e($r['name']) ?></td>
 <td class="num"><?= $m($r['open']) ?></td><td class="num"><a href="<?= e($mlink($r['key'])) ?>"><?= $m($r['bill']) ?></a></td><td class="num"><a href="<?= e($mlink($r['key'])) ?>"><?= $m($r['col']) ?></a></td><td class="num"><b><?= $m($r['close']) ?></b></td></tr><?php endforeach; ?>
 </tbody><tfoot><tr><td><b>المجموع</b></td><td class="num"><?= $m($Y['T']['open']) ?></td><td class="num"><?= $m($Y['T']['bill']) ?></td><td class="num"><?= $m($Y['T']['col']) ?></td><td class="num"><b><?= $m($Y['T']['close']) ?></b></td></tr></tfoot></table></div>
-<p class="mu" style="font-size:13px;margin-bottom:0">رصيد أول السنة = كل الفواتير والعقود قبل <?= $y ?> ناقص كل التحصيل قبلها. الرصيد المرحل = رصيد أول السنة + فواتير السنة − تحصيل السنة. اضغط أي رقم يفتحلك تفاصيله في «كل الفلوس».</p><?php } ?></section>
+<p class="mu" style="font-size:13px;margin-bottom:0">رصيد أول السنة = كل الفواتير والعقود قبل <?= $y ?> ناقص كل التحصيل قبلها. الرصيد المرحل = رصيد أول السنة + فواتير السنة − تحصيل السنة. اضغط أي رقم يفتحلك تفاصيله في «كل الحسابات».</p><?php } ?></section>
 <?php if ($snap && !empty($snap['docs'])): ?><section class="card"><h2>المستندات اللي كانت مفتوحة وقت الإقفال</h2><div class="tbl"><table><thead><tr><th>البند</th><th>المبلغ</th><th>التاريخ</th></tr></thead><tbody>
 <?php foreach ($snap['docs'] as $x) echo '<tr><td>' . (($x['link'] ?? '') !== '' ? '<a href="' . e($x['link']) . '">' . e($x['what']) . '</a>' : e($x['what'])) . '</td><td class="num">' . $m($x['amount']) . '</td><td>' . ard($x['on'] ?? $x['since'] ?? '') . '</td></tr>'; ?>
 </tbody></table></div></section><?php endif; ?>

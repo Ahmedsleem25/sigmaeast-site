@@ -38,17 +38,28 @@ function inv_window($c) {
 function inv_line_model($label) { foreach (SIGMA_EQ as $k => $nm) if ($nm !== '' && mb_strpos((string)$label, $nm) !== false) return $k; return ''; }
 
 // draft lines for a contract and a month
+// Rental rules agreed with Ahmed on 20 Dec 2026 (pricing proposal, «مع اليات التاجير الي اتكلمنا فيها»), for contracts made from INV_RULES_FROM on;
+// older contracts keep the way they were billed when they were signed:
+// a month is 26 working days (a short month = monthly × days ÷ 26); in daily rent every day of the rental counts as a full day; hours above the
+// standard day (10) are overtime at daily ÷ 10 or monthly ÷ 260 an hour; a Friday worked in monthly rent is an extra day at monthly ÷ 26;
+// stoppage counts as working unless Sigma caused it (breakdown hours on the timesheet), which comes off at the same hourly rate;
+// the driver's extra half (overtime and Friday) is paid by the renter to the driver directly and is not on the invoice.
+const INV_RULES_FROM = '2026-12-20';
+function inv_rules_on($c) { return substr((string)($c['at'] ?? ''), 0, 10) >= INV_RULES_FROM; }
 function inv_build($c, $m, $tsAll = null, $eqAll = null) {
   $m1 = inv_first_day($m); $m2 = inv_last_day($m); $wk = inv_is_week($m); $dim = $wk ? 7 : (int)date('t', strtotime($m1));
   [$from, $to, $delivered] = inv_window($c);
   $s = max($m1, $from ?: '9999-12-31'); $e = min($m2, $to ?: $m2);
   $days = $from && $s <= $e ? (int)round((strtotime($e) - strtotime($s)) / 86400) + 1 : 0;
   // timesheet of this contract in the month: machine-days and hours per fleet model
-  $eqAll = $eqAll ?? fl_eq(); $md = []; $tsum = [];
+  $eqAll = $eqAll ?? fl_eq(); $md = []; $tsum = []; $hd = []; $dn = []; $fr = []; $rules = inv_rules_on($c); $std = function_exists('ts_std') ? ts_std() : 10; $X = [];
   foreach ($tsAll ?? ts_all() as $r) {
     if ($r['date'] < $m1 || $r['date'] > $m2 || ($r['qid'] ?? '') !== $c['qid']) continue;
     $model = $eqAll[$r['eq']]['model'] ?? ''; $md[$model][$r['eq'] . '|' . $r['date']] = 1; $md['*'][$r['eq'] . '|' . $r['date']] = 1;
     if (!empty($r['att'])) foreach ($r['att'] as $ak => $v) if ($v > 0) $md['att:' . $ak][$r['eq'] . '|' . $r['date']] = 1;
+    foreach (array_merge([$model, '*'], !empty($r['att']) ? array_map(fn($ak) => 'att:' . $ak, array_keys(array_filter($r['att'], fn($v) => $v > 0))) : []) as $mk) {
+      $hd[$mk][$r['eq'] . '|' . $r['date']] = ($hd[$mk][$r['eq'] . '|' . $r['date']] ?? 0) + (float)$r['hrs']; $dn[$mk] = ($dn[$mk] ?? 0) + (float)($r['down'] ?? 0);
+      if (date('N', strtotime($r['date'])) == 5) $fr[$mk][$r['eq'] . '|' . $r['date']] = 1; }
     $t = &$tsum[$r['eq']]; $t = $t ?? ['code' => $eqAll[$r['eq']]['code'] ?? '', 'days' => [], 'hrs' => 0, 'n' => 0, 'ok' => 0];
     $t['days'][$r['date']] = 1; $t['hrs'] += $r['hrs']; $t['n']++; if (!empty($r['approved'])) $t['ok']++; unset($t);
   }
@@ -61,7 +72,9 @@ function inv_build($c, $m, $tsAll = null, $eqAll = null) {
     if ($u === 'once') { $units = $first ? (float)$it['units'] : 0; $basis = $first ? 'بند يُحسب مرة واحدة في أول فاتورة' : 'حُسب في فاتورة سابقة'; }
     elseif (!$days) { $basis = $delivered ? 'لا أيام إيجار في هذه الفترة' : 'لم يُسجل محضر تسليم بعد'; }
     elseif ($u === 'month' && $wk) { $units = round($days / 30, 4); $basis = "تقديري: $days يوم ÷ 30"; }
+    elseif ($u === 'month' && $rules) { $units = $days >= $dim || $days >= 26 ? 1 : round($days / 26, 4); $basis = $units >= 1 ? 'شهر كامل' : "$days يوم ÷ 26 يوم عمل"; }
     elseif ($u === 'month') { $units = $days >= $dim ? 1 : round($days / $dim, 4); $basis = $days >= $dim ? 'شهر كامل' : "تقديري: $days يوم من $dim"; }
+    elseif ($u === 'day' && $rules && in_array($it['k'] ?? '', ['rent', 'op', 'att'], true)) { $units = $days; $basis = "$days يوم إيجار، وكل يوم في مدة الإيجار بيتحسب يوم كامل"; }
     elseif ($u === 'week') { $units = round($days / 7, 4); $basis = "$days يوم ÷ 7"; }
     else {
       $k = ($it['k'] ?? '') === 'att' ? 'att:' . (str_contains($it['label'], SIGMA_ATT['bucket']) ? 'bucket' : 'breaker') : (inv_line_model($it['label']) ?: '*');
@@ -70,7 +83,17 @@ function inv_build($c, $m, $tsAll = null, $eqAll = null) {
       else { $units = $days; $basis = "لا يوجد تايم شيت؛ $days يوم إيجار"; }
     }
     $L[] = ['label' => $it['label'], 'qty' => $qty, 'units' => $units, 'unit' => $it['unit'] ?? '', 'price' => (float)$it['price'], 'k' => $it['k'] ?? '', 'basis' => $basis, 'u' => $u];
+    // overtime, Sigma's stoppage and Fridays, from the timesheet of this machine model (rental rules above)
+    if ($rules && $days && in_array($u, ['month', 'day'], true) && in_array($it['k'] ?? '', ['rent', 'op', 'att'], true)) {
+      $mk = ($it['k'] ?? '') === 'att' ? 'att:' . (str_contains($it['label'], SIGMA_ATT['bucket']) ? 'bucket' : 'breaker') : (inv_line_model($it['label']) ?: '*');
+      $hr = (float)$it['price'] / ($u === 'month' ? 260 : 10); $hl = $u === 'month' ? 'الشهري ÷ 260' : 'اليومي ÷ 10';
+      $ot = round(ts_ot(array_values($hd[$mk] ?? []), $std) / $qty, 2); $dw = round(($dn[$mk] ?? 0) / $qty, 2); $fd = $u === 'month' ? round(count($fr[$mk] ?? []) / $qty, 4) : 0;
+      if ($ot > 0) $X[] = ['label' => 'ساعات إضافية · ' . $it['label'], 'qty' => $qty, 'units' => $ot, 'unit' => 'ساعة', 'price' => round($hr, 4), 'k' => 'ot', 'basis' => "فوق $std ساعة في اليوم من التايم شيت، والساعة = $hl" . (($it['k'] ?? '') === 'rent' ? '. نص ساعة السائق الزيادة على المستأجر للسائق مباشرة برة الفاتورة' : ''), 'u' => 'hour'];
+      if ($fd > 0) $X[] = ['label' => 'أيام جمعة · ' . $it['label'], 'qty' => $qty, 'units' => $fd, 'unit' => 'يوم', 'price' => round((float)$it['price'] / 26, 4), 'k' => 'fri', 'basis' => 'يوم الجمعة يوم كامل = الشهري ÷ 26' . (($it['k'] ?? '') === 'rent' ? '. نص يومية السائق على المستأجر للسائق مباشرة برة الفاتورة' : ''), 'u' => 'day'];
+      if ($dw > 0) $X[] = ['label' => 'خصم توقف بسبب سجما · ' . $it['label'], 'qty' => $qty, 'units' => $dw, 'unit' => 'ساعة', 'price' => -round($hr, 4), 'k' => 'down', 'basis' => 'ساعات عطل المعدة من التايم شيت، والساعة = ' . $hl . '. أي توقف تاني بيتحسب تشغيل', 'u' => 'hour'];
+    }
   }
+  $L = array_merge($L, $X);
   return ['lines' => $L, 'days' => $days, 'from' => $s, 'to' => $e, 'win' => [$from, $to], 'qsub' => round($qsub, 2), 'ts' => array_values(array_map(fn($t) => ['code' => $t['code'], 'days' => count($t['days']), 'hrs' => round($t['hrs'], 2), 'n' => $t['n'], 'ok' => $t['ok']], $tsum))];
 }
 // totals: the contract discount is shared in proportion to what this invoice bills

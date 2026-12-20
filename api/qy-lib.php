@@ -166,3 +166,67 @@ function qy_delete($d, $kind, $ref, $who, $why) {
   if ($kind === 'inv') foreach ((array)($d['ctr'] ?? []) as $id => $c) { $i = array_search($ref, $c['refs'], true); if ($i !== false) { array_splice($d['ctr'][$id]['refs'], $i, 1); } }
   return [$d, ''];
 }
+
+// Recording a payment on a Qoyod invoice from «كل الحسابات» (Ahmed, 20 Dec 2026: «اضغط علي رقم الفاتوره يجيب ازرار تسديد»): main admin only.
+// The invoice's paid goes up and its due (or its quality retention) goes down, with the old values in its history, and a receipt is added
+// beside the Qoyod receipts, marked as typed here and linked to the invoice. Both are marked edited so a later Qoyod upload leaves them as they are.
+// Returns [data, '', receipt number] or [null, error, ''].
+function qy_pay($d, $ref, $in, $who, $today) {
+  $i = $d['inv'][$ref] ?? null;
+  if (!$i) return [null, 'الفاتورة غير موجودة.', ''];
+  if (!empty($i['draft'])) return [null, 'الفاتورة مسودة، ما يتسجلش عليها سداد.', ''];
+  $from = ($in['from'] ?? 'due') === 'ret' ? 'ret' : 'due'; $left = round((float)($i[$from] ?? 0), 2);
+  $raw = trim((string)($in['amount'] ?? '')); $amt = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null);
+  $day = qy_day($in['date'] ?? '');
+  if ($left <= 0.009) return [null, $from === 'ret' ? 'مفيش حجز جودة متبقي على الفاتورة دي.' : 'الفاتورة دي مسددة بالكامل.', ''];
+  if ($amt === null || $amt <= 0) return [null, 'اكتب مبلغ السداد بالأرقام.', ''];
+  $amt = round((float)$amt, 2);
+  if ($amt > $left + 0.009) return [null, 'المبلغ أكبر من ' . ($from === 'ret' ? 'حجز الجودة المتبقي' : 'المستحق') . ' على الفاتورة (' . number_format($left, 2) . ' ريال).', ''];
+  if ($day === '' || $day > $today) return [null, 'اكتب تاريخ السداد، ولا يكون تاريخ قادم.', ''];
+  $no = strtoupper(trim((string)($in['rno'] ?? '')));
+  if ($no === '') { $n = 1; do { $no = 'SG-RV-' . str_pad((string)$n++, 4, '0', STR_PAD_LEFT); } while (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])); }
+  elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يكون حروف إنجليزي وأرقام وشرطة بس.', ''];
+  elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم قبل كده.', ''];
+  $note = sigma_clean($in['note'] ?? '', 200);
+  $old = ['paid' => $i['paid'], $from => $i[$from]]; $i['paid'] = round($i['paid'] + $amt, 2); $i[$from] = round($left - $amt, 2);
+  $i['edited'] = 1; $i['hist'] = (array)($i['hist'] ?? []);
+  $i['hist'][] = ['at' => date('c'), 'by' => $who, 'why' => 'سداد ' . number_format($amt, 2) . ' ريال بسند ' . $no . ($note !== '' ? ' · ' . $note : ''), 'old' => $old, 'new' => ['paid' => $i['paid'], $from => $i[$from]]];
+  $d['inv'][$ref] = $i;
+  $d['rcpt'][$no] = ['ref' => $no, 'date' => $day, 'code' => $i['code'], 'party' => $i['party'] ?? '', 'desc' => 'سداد فاتورة ' . $ref . ($from === 'ret' ? ' (حجز جودة الأعمال)' : '') . ($note !== '' ? ' · ' . $note : ''),
+    'amount' => $amt, 'unalloc' => 0.0, 'inv' => $ref, 'from' => $from, 'hand' => 1, 'edited' => 1, 'at' => date('c'), 'by' => $who];
+  return [$d, '', $no];
+}
+
+// One receipt spread over several invoices of the same client (Ahmed asked for the customer tools of Wafeq, Daftra, SMACC and Qoyod, 20 Dec 2026):
+// $alloc is [invoice number => amount]; each amount comes off the invoice's due first, then its quality retention. Same marks and history as qy_pay.
+// Returns [data, '', receipt number, total] or [null, error, '', 0].
+function qy_pay_many($d, $alloc, $in, $who, $today) {
+  $day = qy_day($in['date'] ?? ''); $A = []; $code = null; $sum = 0.0;
+  foreach ((array)$alloc as $ref => $raw) {
+    $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)$ref)); $raw = trim((string)$raw); if ($raw === '') continue;
+    $n = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null);
+    if ($n === null || $n < 0) return [null, 'اكتب المبلغ على الفاتورة ' . $ref . ' بالأرقام.', '', 0]; $n = round((float)$n, 2); if ($n <= 0) continue;
+    $i = $d['inv'][$ref] ?? null; if (!$i || !empty($i['draft'])) return [null, 'الفاتورة ' . $ref . ' غير موجودة.', '', 0];
+    if ($code !== null && $i['code'] !== $code) return [null, 'السند الواحد يكون لعميل واحد بس.', '', 0]; $code = $i['code'];
+    $left = round($i['due'] + $i['ret'], 2);
+    if ($n > $left + 0.009) return [null, 'المبلغ على الفاتورة ' . $ref . ' أكبر من المتبقي عليها (' . number_format($left, 2) . ' ريال).', '', 0];
+    $A[$ref] = $n; $sum += $n;
+  }
+  if (!$A) return [null, 'اكتب مبلغ على فاتورة واحدة على الأقل.', '', 0];
+  if ($day === '' || $day > $today) return [null, 'اكتب تاريخ السداد، ولا يكون تاريخ قادم.', '', 0];
+  $no = strtoupper(trim((string)($in['rno'] ?? '')));
+  if ($no === '') { $k = 1; do { $no = 'SG-RV-' . str_pad((string)$k++, 4, '0', STR_PAD_LEFT); } while (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])); }
+  elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يكون حروف إنجليزي وأرقام وشرطة بس.', '', 0];
+  elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم قبل كده.', '', 0];
+  $note = sigma_clean($in['note'] ?? '', 200); $party = '';
+  foreach ($A as $ref => $n) {
+    $i = $d['inv'][$ref]; $party = $i['party'] ?? ''; $old = ['paid' => $i['paid'], 'due' => $i['due'], 'ret' => $i['ret']];
+    $fromDue = min($n, $i['due']); $i['due'] = round($i['due'] - $fromDue, 2); $i['ret'] = round($i['ret'] - ($n - $fromDue), 2); $i['paid'] = round($i['paid'] + $n, 2);
+    $i['edited'] = 1; $i['hist'] = (array)($i['hist'] ?? []);
+    $i['hist'][] = ['at' => date('c'), 'by' => $who, 'why' => 'سداد ' . number_format($n, 2) . ' ريال بسند ' . $no . ($note !== '' ? ' · ' . $note : ''), 'old' => $old, 'new' => ['paid' => $i['paid'], 'due' => $i['due'], 'ret' => $i['ret']]];
+    $d['inv'][$ref] = $i;
+  }
+  $d['rcpt'][$no] = ['ref' => $no, 'date' => $day, 'code' => $code, 'party' => $party, 'desc' => 'سداد فواتير ' . implode('، ', array_keys($A)) . ($note !== '' ? ' · ' . $note : ''),
+    'amount' => round($sum, 2), 'unalloc' => 0.0, 'alloc' => $A, 'inv' => array_key_first($A), 'hand' => 1, 'edited' => 1, 'at' => date('c'), 'by' => $who];
+  return [$d, '', $no, round($sum, 2)];
+}

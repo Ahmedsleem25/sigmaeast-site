@@ -50,3 +50,22 @@ if ($act === 'qy_del' && sg_is_admin()) {
     if (!$ND) $msg = $err;
     else { qy_backup_today(); qy_put($ND); sg_audit('حذف ' . QY_KINDS[$kind] . ' من قيود', $ref, 'السبب: ' . sigma_clean($_POST['why'] ?? '', 200)); $msg = 'تم حذف ' . QY_KINDS[$kind] . ' ' . $ref . '. نسخته محفوظة في الملف، ورفع ملف قيود بعد كده مش هيرجّعه.'; } }
 }
+// a payment on a Qoyod invoice from «كل الحسابات»: main admin only (Ahmed, 20 Dec 2026)
+if ($act === 'qy_pay' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_POST['oref'] ?? '')));
+  [$ND, $err, $rno] = qy_pay(qy_all(), $ref, $_POST, sg_me()['name'] ?? $who, date('Y-m-d'));
+  if (!$ND) $msg = $err;
+  else { qy_backup_today(); qy_put($ND); $a = $ND['rcpt'][$rno]['amount'];
+    sg_audit('سداد فاتورة', $ref, number_format($a, 2) . ' ريال · سند ' . $rno . ' · ' . $ND['rcpt'][$rno]['date']);
+    $msg = 'تم تسجيل سداد ' . number_format($a, 2) . ' ريال على الفاتورة ' . $ref . ' بسند ' . $rno . '. المتبقي عليها دلوقتي ' . number_format($ND['inv'][$ref]['due'] + $ND['inv'][$ref]['ret'], 2) . ' ريال.'; }
+}
+// one receipt over several invoices of one client, from the client's accounts (main admin)
+if ($act === 'qy_pay_many' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  [$ND, $err, $rno, $sum] = qy_pay_many(qy_all(), (array)($_POST['alloc'] ?? []), $_POST, sg_me()['name'] ?? $who, date('Y-m-d'));
+  if (!$ND) $msg = $err;
+  else { qy_backup_today(); qy_put($ND); $al = $ND['rcpt'][$rno]['alloc'];
+    sg_audit('سند قبض على أكتر من فاتورة', $rno, number_format($sum, 2) . ' ريال · ' . implode('، ', array_map(fn($r, $a) => $r . ' ' . number_format($a, 2), array_keys($al), $al)));
+    $msg = 'تم تسجيل سند ' . $rno . ' بمبلغ ' . number_format($sum, 2) . ' ريال على ' . count($al) . ' فاتورة: ' . implode('، ', array_map(fn($r, $a) => $r . ' (' . number_format($a, 2) . ')', array_keys($al), $al)) . '.'; }
+}
