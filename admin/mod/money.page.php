@@ -5,9 +5,9 @@
 // number opens it in place with its buttons: record a payment, edit any field, delete with a reason. Each button posts to the action that
 // already owns that record, with the same checks, history and activity log; nothing here writes on its own.
 if (!defined('SIGMA_DATA')) exit;
-require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php'; require_once __DIR__ . '/../../api/fin-lib.php'; require_once __DIR__ . '/../../api/wf-lib.php';
-// new Wafeq sales come in first, when the main admin turned the automatic pull on (Wafeq is only read, never written)
-if ($act === '' && ($wfMsg = wf_auto_pull()) !== '' && !$msg) $msg = $wfMsg;
+require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php'; require_once __DIR__ . '/../../api/fin-lib.php'; require_once __DIR__ . '/../../api/qa-lib.php';
+// new Qoyod sales come in first, when the main admin turned the automatic pull on (Qoyod is only read, never written)
+if ($act === '' && ($qaMsg = qa_auto_pull()) !== '' && !$msg) $msg = $qaMsg;
 $MF = fin_board($reqs, $pay, $today);
 $MT = ['inv' => 'فاتورة', 'ctr' => 'عقد', 'inst' => 'دفعة مستحقة', 'crn' => 'إشعار دائن', 'rcpt' => 'سند قبض', 'pay' => 'تحصيل', 'ref' => 'استرداد'];
 // filters come from the address itself, so a save that touches $_GET (old contracts do) does not change what is shown
@@ -66,7 +66,7 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
   $box = fn($sum, $body, $op = false, $dg = false) => '<details class="ac"' . ($op ? ' open' : '') . '><summary class="btn ' . ($dg ? 'dg' : ($op ? 's' : 'gh')) . ' sm">' . $sum . '</summary><div class="acb">' . $body . '</div></details>';
   if ($p[0] === 'qy') {
     $k = $p[1];
-    if (($r['src'] ?? '') === 'wafeq') $o .= '<p class="mu sm0" style="margin:0">المستند ده نازل من وافق. أي تعديل أو سداد أو حذف هنا بيكون على الصفحة بس، ووافق ما بيتغيرش، والسحب الجاي من وافق مش هيرجّع تعديلك.</p>';
+    $o .= '<p class="mu sm0" style="margin:0">أي تعديل أو سداد أو حذف هنا بيكون على الصفحة بس، وقيود نفسه ما بيتغيرش، والسحب الجاي من قيود مش هيرجّع تعديلك.</p>';
     if ($k === 'inv') {
       $o .= '<div class="acs"><span>الإجمالي <b class="num">' . number_format($r['total'], 2) . '</b></span><span>المدفوع <b class="num">' . number_format($r['paid'], 2) . '</b></span><span>المستحق <b class="num">' . number_format($r['due'], 2) . '</b></span>'
         . ($r['ret'] > 0.009 ? '<span>حجز جودة الأعمال <b class="num">' . number_format($r['ret'], 2) . '</b></span>' : '') . '<span>يستحق في <b>' . ard($r['due_on'] ?? '') . '</b></span></div>';
