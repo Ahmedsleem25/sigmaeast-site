@@ -596,9 +596,10 @@ html[data-theme=dark] .msg{background:var(--oks);color:var(--ink)}html[data-them
 html[data-theme=dark] img.logo,html[data-theme=dark] .brand img{background:#fff}html[data-theme=dark] tr:hover td{background:#16223a}}
 .thm{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--navy);border:1px solid var(--ln);background:var(--sf);padding:0;min-height:0;cursor:pointer}.thm:hover{border-color:var(--ln2);background:var(--sf2)}.thm .i-sun{display:none}html[data-theme=dark] .thm .i-sun{display:block}html[data-theme=dark] .thm .i-moon{display:none}
 .brand{flex-direction:column;align-items:stretch;gap:6px;text-align:center}.brand img{display:block;width:100%;height:auto;max-height:120px;object-fit:contain;background:#fff;border-radius:10px;padding:8px 12px;box-sizing:border-box}.brand small{font-size:12.5px}
+.wkd-logo{display:block;height:14px;width:auto}
 </style></head><body>
 <?php
-$wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><span class="wkd-mark"><b>WKD</b><i>WORKS</i></span></a></span>';
+$wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><img class="wkd-logo" src="../wkd-works-reversed.svg" alt="WKD Works" width="104" height="14"></a></span>';
 $hid = fn($a) => '<input type="hidden" name="csrf" value="' . $csrf . '"><input type="hidden" name="act" value="' . $a . '">';
 if (!$auth): ?>
 <div class="auth">
