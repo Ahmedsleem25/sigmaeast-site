@@ -25,6 +25,7 @@ require_once __DIR__ . '/../api/inv-lib.php';
 require_once __DIR__ . '/../api/crm-lib.php';
 require_once __DIR__ . '/../api/docs-render.php';
 require_once __DIR__ . '/../api/ts-lib.php';
+require_once __DIR__ . '/../api/vis-lib.php';
 sg_gate_check();
 header('Cache-Control: no-store');
 $lockMin = sg_locked();
@@ -293,9 +294,11 @@ if ($auth) {
   usort($expiring, fn($a, $b) => strcmp($a['exp'], $b['exp']));
   // visitor places
   $geoCount = function ($from) use ($visits) {
-    $o = ['n' => 0, 'known' => 0, 'sa' => 0, 'rg' => [], 'ct' => [], 'cc' => [], 'dev' => [], 'page' => [], 'u' => []];
+    $o = ['n' => 0, 'known' => 0, 'sa' => 0, 'rg' => [], 'ct' => [], 'cc' => [], 'dev' => [], 'page' => [], 'u' => [], 'bot' => 0];
+    static $vb = null; $vb = $vb ?? vis_bots($visits); // visitors with more than 20 page views a day are left out as automated (final design file)
     foreach ($visits as $v) {
       if (substr($v['ts'], 0, 10) < $from) continue;
+      if (vis_is_bot($v, $vb)) { $o['bot']++; continue; }
       $o['n']++; $o['u'][$v['v']] = 1; $d = ($v['dev'] ?? '') ?: '—'; $o['dev'][$d] = ($o['dev'][$d] ?? 0) + 1;
       $pg = ($v['page'] ?? '/') ?: '/'; $o['page'][$pg] = ($o['page'][$pg] ?? 0) + 1;
       if (!array_key_exists('cc', $v)) continue;
@@ -328,6 +331,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العملاء والفريق'],
   'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العملاء والفريق'],
   'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'العملاء والفريق'],
+  'yc' => ['إقفال السنة', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4M9 15l2 2 4-4', 'admin', 'التقارير'],
   'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'rep', 'التقارير'],
   'rates' => ['الأسعار والشروط', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01', 'set', 'الإعدادات'],
   'stamp' => ['بيانات الشركة والختم والتوقيع', 'M8 3h8v6l3 3v3H5v-3l3-3zM5 19h14', 'admin', 'الإعدادات'],
@@ -503,7 +507,7 @@ th{background:var(--sf2);color:var(--mu);font-weight:600;font-size:12.5px;white-
 tbody tr:hover td,table tr:hover>td{background:#fbfcfd}tr:last-child>td{border-bottom:0}
 td .mu,td small{font-size:12.5px}td.act{white-space:nowrap;text-align:left}td.act>*{vertical-align:middle}td.act form{display:inline}
 tr.ed>td{background:var(--sf2)!important;padding:16px}tr[hidden]{display:none}
-.l2{display:block;font-size:12.5px;color:var(--mu);margin-top:1px}.dgt{color:var(--dg)}
+.l2{display:block;font-size:12.5px;color:var(--mu);margin-top:1px}.dgt{color:var(--dg)}.okt{color:var(--ok)}.fnl{display:flex;gap:8px;align-items:stretch;flex-wrap:wrap}.fnl-s{flex:1 1 140px;background:var(--sf2);border:1px solid var(--ln);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}.fnl-s span{color:var(--mu);font-size:13px}.fnl-s b{font-size:24px}.fnl-s small{color:var(--ink2);font-weight:600}.fnl-s em{font-style:normal;color:var(--mu);font-size:12px}.fnl-a{align-self:center;color:var(--mu)}
 .ldt{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.ldk{display:flex;flex-direction:column;gap:2px;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;background:var(--sf2);color:var(--ink);text-decoration:none}.ldk:hover{border-color:var(--navy,#13294b)}.ldk span{font-weight:600}.ldk b{font-size:19px}.ldk b.dg{color:var(--dg)}.ldk small{color:var(--mu);font-size:12px}
 /* pills */
 .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip);color:var(--ink2);white-space:nowrap;line-height:1.8}
@@ -733,6 +737,7 @@ foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
 <?php elseif ($page === 'vis'): $pd = in_array((int)($_GET['d'] ?? 30), [7, 30, 90, 365], true) ? (int)($_GET['d'] ?? 30) : 30; $G = $geoCount($since($pd - 1)); $topRg = array_key_first($G['rg']); ?>
 <header class="top"><div class="tt"><h1>الزوار ومناطقهم</h1><p>من أي دولة يدخل الزوار، وداخل السعودية من أي منطقة ومدينة. نحدد المكان وقت الزيارة ولا نحفظ عنوان IP.</p></div><nav class="tabs" aria-label="الفترة"><?php foreach ([7 => '7 أيام', 30 => '30 يوماً', 90 => '90 يوماً', 365 => 'سنة'] as $k => $l) echo '<a href="?p=vis&d=' . $k . '"' . ($k === $pd ? ' aria-current="page"' : '') . '>' . $l . '</a>'; ?></nav><a class="btn s" href="?act=csv&k=visits">تصدير CSV</a></header>
 <main class="body">
+<?php if ($msg) echo '<p class="msg' . (preg_match('/^تم/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis">
  <div class="kpi"><span>زيارات</span><b><?= $G['n'] ?></b></div>
  <div class="kpi"><span>زوار مختلفون</span><b><?= count($G['u']) ?></b></div>
@@ -740,6 +745,18 @@ foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
  <div class="kpi"><span>أكثر منطقة</span><b class="t"><?= $topRg !== null ? e(geo_region_ar($topRg)) : '—' ?></b></div>
 </div>
 <?php if ($G['n'] && $G['known'] < $G['n']) echo '<p class="note">' . ($G['n'] - $G['known']) . ' زيارة في هذه الفترة كانت قبل تفعيل تحديد المناطق، فهي محسوبة في الأرقام ومش ظاهرة في المناطق.</p>'; ?>
+<p class="note">نسب المناطق والمدن محسوبة من <?= $G['sa'] ?> زيارة من داخل السعودية معروف مكانها، ونسب الدول من <?= $G['known'] ?> زيارة معروف مكانها.<?= $G['bot'] ? ' واتشالت ' . $G['bot'] . ' زيارة آلية واضحة (زائر فتح أكتر من ' . VIS_BOT_DAY . ' صفحة في يوم واحد).' : '' ?></p>
+<?php $VF = vis_funnel($visits, $clicks, $reqs, $since($pd - 1)); ?>
+<section class="card" id="funnel"><h2>من زيارة لعقد</h2>
+<div class="fnl"><?php foreach ($VF['steps'] as $i => [$lb, $n, $basis, $rate]) echo ($i ? '<span class="fnl-a" aria-hidden="true">←</span>' : '') . '<div class="fnl-s"><span>' . e($lb) . '</span><b class="num">' . $n . '</b>' . ($rate !== null ? '<small>' . $rate . '% من اللي قبلها</small>' : '<small>&nbsp;</small>') . '<em>' . e($basis) . '</em></div>'; ?></div>
+<p class="mu" style="font-size:13px;margin-bottom:0">النسبة تحت كل مرحلة = عددها ÷ عدد المرحلة اللي قبلها في نفس الفترة. الطلبات تشمل كل الطلبات المسجلة، من الموقع أو اللي دخلتوها إنتم.</p></section>
+<?php $VL = vis_contact_clicks($clicks, $visits, $since($pd - 1)); ?>
+<section class="card" id="leads"><h2>نقرات تواصل محتاجة متابعة <span class="mu"><?= count(array_filter($VL, fn($x) => !$x['lead'])) ?> من غير طلب</span></h2>
+<?php if (!$VL) echo '<p class="empty">مفيش نقرات تواصل في الفترة دي.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>الوقت</th><th>النقرة</th><th>من فين في الموقع</th><th></th></tr></thead><tbody>
+<?php foreach ($VL as $x): $eqn = vis_item_eq($x['item'] ?? ''); ?><tr><td><?= ard(substr($x['ts'], 0, 10)) ?> <span class="num mu"><?= e(substr($x['ts'], 11, 5)) ?></span></td><td><?= e(VIS_CONTACT[$x['kind']]) ?></td><td><?= e($eqn ?: (($x['item'] ?? '') !== '' ? $x['item'] : '—')) ?></td>
+<td class="act"><?php if ($x['lead']): ?><a class="btn s sm" href="?q=<?= e($x['lead']['rid']) ?>">فتح الطلب</a><?php elseif (can('req', 'add') && !sg_previewing()): ?><form method="post" style="display:inline"><?= $hid('vis_lead') ?><input type="hidden" name="k" value="<?= e($x['key']) ?>"><button class="s sm">تسجيل كطلب</button></form><?php endif; ?></td></tr><?php endforeach; ?>
+</tbody></table></div><p class="mu" style="font-size:13px;margin-bottom:0">الموقع ما بيعرفش اسم ولا رقم اللي ضغط. «تسجيل كطلب» بيعمل طلب فيه المصدر والمعدة ووقت النقرة، وتكمّل الاسم والجوال لما يتواصل معاكم.</p><?php } ?></section>
 <div class="g g2">
  <section class="card"><h2>المناطق داخل السعودية</h2><?= barlist($G['rg'], 'geo_region_ar', $G['sa'], 13) ?></section>
  <section class="card"><h2>المدن داخل السعودية</h2><?= barlist($G['ct'], 'geo_city_ar', $G['sa'], 12) ?></section>
