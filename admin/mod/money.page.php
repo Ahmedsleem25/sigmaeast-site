@@ -17,6 +17,8 @@ $mt = isset($MT[$Q['t'] ?? '']) ? $Q['t'] : '';
 $day = fn($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) ? (string)$v : '';
 $mfr = $day($Q['fr'] ?? ''); $mto = $day($Q['to'] ?? ''); $ms = trim(sigma_clean((string)($Q['s'] ?? ''), 60));
 $mo = preg_replace('/[^A-Za-z0-9:\-]/', '', (string)($Q['o'] ?? ''));
+// what the row button asked for (Ahmed, 20 Dec 2026, like Qoyod: «تسديد عرض طباعه تعديل لكل فاتوره»): open the payment, only show, open the edit, or print
+$ma = in_array($Q['a'] ?? '', ['view', 'pay', 'edit', 'print'], true) ? $Q['a'] : '';
 $TABS = ['inv' => ['الفواتير والعقود', ['inv', 'ctr', 'inst']], 'crn' => ['الإشعارات والمرتجعات', ['crn', 'ref']], 'rcpt' => ['السندات والتحصيل', ['rcpt', 'pay']], 'all' => ['كشف الحساب', []]];
 $mtab = isset($TABS[$Q['tab'] ?? '']) ? $Q['tab'] : 'inv'; $mst = sigma_clean((string)($Q['st'] ?? ''), 30);
 $QD = qy_all(); $LG = lg_all(); $IA = inv_all();
@@ -58,7 +60,7 @@ $num2 = fn($v) => number_format((float)$v, 2, '.', '');
 $why = fn() => '<label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200" placeholder="مثال: تصحيح المبلغ حسب كشف البنك"></label>';
 $methods = function ($cur = 'bank') { $o = ''; foreach (LG_METHODS as $k => $l) $o .= '<option value="' . $k . '"' . ($k === $cur ? ' selected' : '') . '>' . $l . '</option>'; return $o; };
 // the buttons of one opened document
-$panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $LG) {
+$panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $LG, $ma, $QD) { $payOpen = !in_array($ma, ['edit', 'view'], true); $edOpen = $ma === 'edit';
   $D = $doc($x['src']); $r = $D['rec']; $act = $here($x['src']) . '#o'; $p = array_pad(explode(':', $x['src'], 3), 3, '');
   $open = $x['u'] !== '' ? '<a class="btn gh sm" href="' . e($x['u']) . '">فتح في صفحته</a>' : '';
   if (!$r) return '<p class="mu" style="margin:0">البند ده بيتعدل من صفحته. ' . $open . '</p>';
@@ -76,10 +78,10 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
           . '<label>المبلغ (ريال)<input name="amount" required inputmode="decimal" dir="ltr" value="' . $num2($r[$from]) . '"></label>'
           . '<label>تاريخ السداد<input type="date" name="date" required max="' . $today . '" value="' . $today . '"></label>'
           . ($r['due'] > 0.009 && $r['ret'] > 0.009 ? '<label>من<select name="from"><option value="due">المستحق (' . number_format($r['due'], 2) . ')</option><option value="ret">حجز جودة الأعمال (' . number_format($r['ret'], 2) . ')</option></select></label>' : '<input type="hidden" name="from" value="' . $from . '">')
-          . '<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="يتعمل لوحده لو سبته فاضي"></label>'
+          . '<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="' . e(qy_next_rv($QD)) . ' لوحده لو سبته فاضي"></label>'
           . '<label class="w2">ملاحظة<input name="note" maxlength="200" placeholder="مثال: تحويل بنكي"></label></div>'
           . '<p class="acts"><button>تسجيل السداد</button></p><p class="mu sm0">بيزوّد المدفوع على الفاتورة ويقلّل المتبقي، وبيضيف سند قبض مربوط بيها، والقيم اللي قبل كده بتتحفظ في سجلها.</p></form>';
-        $o .= $box('تسديد', $body, true);
+        $o .= $box('تسديد', $body, $payOpen);
       }
     }
     $body = $f('qy_edit') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4">';
@@ -91,7 +93,8 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
       else $body .= '<label>' . $lbl . ' (ريال)<input name="' . $fl . '"' . ($fl === 'notax' ? '' : ' required') . ' inputmode="decimal" dir="ltr" value="' . e(is_numeric($v) ? $num2($v) : ($fl === 'notax' ? '0.00' : $v)) . '"></label>';
     }
     $body .= $why() . '</div><p class="acts"><button>حفظ التعديل</button></p></form>';
-    $o .= $box('تعديل', $body);
+    $o .= $box('تعديل', $body, $edOpen);
+    $o .= '<div><a class="btn gh sm" target="_blank" rel="noopener" href="' . e($here($x['src'], ['a' => 'print'])) . '">طباعة ' . QY_KINDS[$k] . '</a></div>';
     $o .= $box('حذف', $f('qy_del') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف ' . QY_KINDS[$k] . ' ' . e($r['ref']) . '</button></p><p class="mu sm0">نسخته بتفضل محفوظة في الملف مع السبب.</p></form>', false, true);
     if (!empty($r['hist'])) { $hh = ''; foreach (array_reverse($r['hist']) as $h) $hh .= '<li><small class="mu">' . e(substr($h['at'], 0, 16)) . ' · ' . e($h['by']) . '</small> ' . e($h['why']) . '</li>'; $o .= $box('سجل التعديلات (' . count($r['hist']) . ')', '<ul class="ach">' . $hh . '</ul>'); }
   } elseif ($p[0] === 'lg' && $p[1] === 'ctr') {
@@ -99,12 +102,12 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
     $o .= '<div class="acs"><span>قيمة العقد <b class="num">' . number_format($r['total'], 2) . '</b></span><span>المحصّل <b class="num">' . number_format($paid, 2) . '</b></span><span>المتبقي <b class="num">' . number_format($D['rem'], 2) . '</b></span></div>';
     if ($D['rem'] > 0.009) $o .= $box('تسديد', $f('lg_pay_save') . '<input type="hidden" name="lc" value="' . e($r['id']) . '"><input type="hidden" name="cid" value="' . e($r['cid']) . '"><div class="form w4">'
       . '<label>المبلغ (ريال)<input name="amount" required inputmode="decimal" dir="ltr" value="' . $num2($D['rem']) . '"></label><label>تاريخ السداد<input type="date" name="date" required value="' . $today . '"></label>'
-      . '<label>طريقة الدفع<select name="method">' . $methods() . '</select></label><label>رقم السند أو المرجع<input name="ref" maxlength="80"></label><label class="w2">ملاحظة<input name="note" maxlength="300"></label></div><p class="acts"><button>تسجيل السداد</button></p></form>', true);
+      . '<label>طريقة الدفع<select name="method">' . $methods() . '</select></label><label>رقم السند أو المرجع<input name="ref" maxlength="80"></label><label class="w2">ملاحظة<input name="note" maxlength="300"></label></div><p class="acts"><button>تسجيل السداد</button></p></form>', $payOpen);
     $o .= $box('تعديل', $f('lg_ctr_save') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><input type="hidden" name="cid" value="' . e($r['cid']) . '"><div class="form w4">'
       . '<label>رقم العقد<input name="no" maxlength="40" value="' . e($r['no'] ?? '') . '"></label><label>تاريخ العقد<input type="date" name="date" value="' . e($r['date'] ?? '') . '"></label>'
       . '<label>من<input type="date" name="from" value="' . e($r['from'] ?? '') . '"></label><label>إلى<input type="date" name="to" value="' . e($r['to'] ?? '') . '"></label>'
       . '<label>القيمة (ريال)<input name="total" required inputmode="decimal" dir="ltr" value="' . $num2($r['total']) . '"></label><label class="w2">المعدات<input name="eq" maxlength="300" value="' . e($r['eq'] ?? '') . '"></label>'
-      . '<label>الموقع<input name="site" maxlength="160" value="' . e($r['site'] ?? '') . '"></label><label class="w2">ملاحظة<input name="note" maxlength="400" value="' . e($r['note'] ?? '') . '"></label></div><p class="acts"><button>حفظ التعديل</button></p></form>');
+      . '<label>الموقع<input name="site" maxlength="160" value="' . e($r['site'] ?? '') . '"></label><label class="w2">ملاحظة<input name="note" maxlength="400" value="' . e($r['note'] ?? '') . '"></label></div><p class="acts"><button>حفظ التعديل</button></p></form>', $edOpen);
     $o .= $box('حذف', $paid > 0.009 ? '<p class="mu sm0" style="margin:0">على العقد ده دفعات مسجلة. احذف دفعاته الأول من تبويب «السندات والتحصيل»، وبعدين احذف العقد.</p>'
       : $f('lg_ctr_del') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="reason" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف العقد</button></p></form>', false, true);
   } elseif ($p[0] === 'lg' && $p[1] === 'pay') {
@@ -117,7 +120,7 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
     $o .= '<div class="acs"><span>الإجمالي <b class="num">' . number_format($r['T']['total'], 2) . '</b></span><span>المدفوع <b class="num">' . number_format(inv_paid_sum($r), 2) . '</b></span><span>المتبقي <b class="num">' . number_format($D['rem'], 2) . '</b></span><span>يستحق في <b>' . ard($r['due'] ?? '') . '</b></span></div>';
     if (in_array($r['state'], ['issued', 'part'], true) && $D['rem'] > 0.009) $o .= $box('تسديد', $f('inv_pay') . '<input type="hidden" name="i" value="' . e($r['id']) . '"><div class="form w4">'
       . '<label>المبلغ (ريال)<input name="amount" required inputmode="decimal" dir="ltr" value="' . $num2($D['rem']) . '"></label><label>تاريخ السداد<input type="date" name="date" required max="' . $today . '" value="' . $today . '"></label>'
-      . '<label class="w2">رقم السند أو المرجع<input name="ref" maxlength="80"></label></div><p class="acts"><button>تسجيل السداد</button></p></form>', true);
+      . '<label class="w2">رقم السند أو المرجع<input name="ref" maxlength="80"></label></div><p class="acts"><button>تسجيل السداد</button></p></form>', $payOpen);
     $o .= '<div><a class="btn gh sm" href="?p=inv&i=' . e($r['id']) . '">تعديل الفاتورة (الرقم والتواريخ والبنود والأسعار والضريبة)</a></div>';
     if ($r['state'] !== 'void') $o .= $box('إلغاء الفاتورة', inv_paid_sum($r) > 0 ? '<p class="mu sm0" style="margin:0">على الفاتورة مبلغ محصّل. سجّل رده الأول من صفحتها، وبعدين ألغها.</p>'
       : $f('inv_void') . '<input type="hidden" name="i" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الإلغاء<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">إلغاء الفاتورة</button></p><p class="mu sm0">الفاتورة الصادرة بتتلغي بسبب مكتوب وبتفضل في سجلها، ما بتتمسحش.</p></form>', false, true);
@@ -135,10 +138,35 @@ $show = $mc !== '' ? $TL : array_slice($TL, 0, 400);
 if ($mo !== '' && !array_filter($show, fn($x) => $x['src'] === $mo)) foreach ($L as $x) if ($x['src'] === $mo) { $show[] = $x; break; }
 $CL = $mc !== '' && str_starts_with($mc, 'c:') ? (crm_clients()[substr($mc, 2)] ?? null) : null;
 $invN = 0; $invS = 0.0; foreach ($L as $x) if ($x['dir'] === 'bill' && in_array($x['t'], ['inv', 'ctr'], true)) { $invN++; $invS += $x['a']; }
+// «طباعة» beside a Qoyod invoice, receipt or credit note: one printable page with the company details from Settings. It is a follow-up copy;
+// the official tax invoice with its QR code stays the one in Qoyod.
+if ($ma === 'print' && preg_match('/^qy:(inv|rcpt|crn):/', $mo)) { $PD = $doc($mo); $pr = $PD['rec'];
+  if ($pr) { [, $pk] = explode(':', $mo, 3); $co = sd_co_all(); $pc = $QD['cus'][$pr['code']]['name'] ?? ($pr['party'] ?? '');
+    require_once __DIR__ . '/../../api/qc-lib.php'; $pcn = $pk === 'inv' ? (qc_of($QD)[$pr['ref']]['no'] ?? '') : '';
+    $m2 = fn($v) => number_format((float)$v, 2);
+    $row = fn($l, $v) => $v === '' ? '' : '<tr><th>' . $l . '</th><td>' . $v . '</td></tr>';
+    $title = ['inv' => 'فاتورة مبيعات', 'rcpt' => 'سند قبض', 'crn' => 'إشعار دائن'][$pk];
+    echo '<main class="body qyp"><p class="noprint acts" style="margin:0 0 14px"><button type="button" onclick="window.print()">طباعة أو حفظ PDF</button> <a class="btn gh" href="' . e($here($mo, ['a' => 'view'])) . '#o">رجوع</a></p>';
+    echo '<article class="qps"><header class="qph"><div><b>' . e($co['co_ar']) . '</b><small class="en">' . e($co['co_en']) . '</small><small>السجل التجاري <span class="en">' . e($co['cr']) . '</span> · الرقم الضريبي <span class="en">' . e($co['tax']) . '</span></small><small>' . e($co['addr_ar']) . '</small></div><img src="../logo.webp" alt=""></header>';
+    echo '<h1>' . $title . ' <span class="en">' . e($pr['ref']) . '</span></h1><table class="qpt">';
+    echo $row('العميل', e($pc)) . $row('تاريخ الإصدار', ard($pr['date'] ?? '')) . ($pk === 'inv' ? $row('تاريخ الاستحقاق', ard($pr['due_on'] ?? '')) . $row('رقم العقد', $pcn !== '' ? '<span class="en">' . e($pcn) . '</span>' : '') : '') . $row('الوصف', e(html_entity_decode((string)($pr['desc'] ?? ''), ENT_QUOTES | ENT_HTML5, 'UTF-8')));
+    echo '</table><table class="qpt qpm">';
+    if ($pk === 'rcpt') echo $row('المبلغ (ريال)', '<b class="num">' . $m2($pr['amount'] ?? 0) . '</b>');
+    else { echo $row('الإجمالي قبل الضريبة', '<span class="num">' . $m2($pr['net'] ?? 0) . '</span>') . $row('الضريبة', '<span class="num">' . $m2($pr['vat'] ?? 0) . '</span>') . $row('الإجمالي (ريال)', '<b class="num">' . $m2($pr['total'] ?? 0) . '</b>');
+      if ($pk === 'inv') echo $row('المدفوع', '<span class="num">' . $m2($pr['paid'] ?? 0) . '</span>') . (($pr['ret'] ?? 0) > 0.009 ? $row('حجز جودة الأعمال', '<span class="num">' . $m2($pr['ret']) . '</span>') : '') . $row('المتبقي', '<b class="num">' . $m2(($pr['due'] ?? 0) + ($pr['ret'] ?? 0)) . '</b>'); }
+    echo '</table>';
+    if ($pk === 'inv' && (($pr['due'] ?? 0) + ($pr['ret'] ?? 0)) > 0.009 && $co['iban'] !== '') echo '<p class="qpb">التحويل لحساب باسم الشركة: ' . e($co['acct']) . ' · ' . e($co['bank']) . ' · <span class="en">' . e($co['iban']) . '</span></p>';
+    echo '<p class="qpn">' . ($pk === 'inv' ? 'نسخة متابعة من لوحة سجما. الفاتورة الضريبية الرسمية برمز QR صادرة من قيود.' : 'نسخة من لوحة سجما.') . '</p></article></main>';
+    echo '<style>.qps{background:#fff;max-width:820px;margin:0 auto;padding:28px 32px;border:1px solid var(--line,#e5e7eb);border-radius:12px}.qph{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid #13263f;padding-bottom:14px}.qph div{display:flex;flex-direction:column;gap:3px}.qph b{font-size:19px;color:#13263f}.qph small{color:#555;font-size:12.5px}.qph img{height:64px}.qps h1{font-size:22px;color:#13263f;margin:20px 0 12px}.qpt{width:100%;border-collapse:collapse;margin:0 0 14px}.qpt th,.qpt td{text-align:start;padding:9px 10px;border-bottom:1px solid #eef0f3;font-size:14px;vertical-align:top}.qpt th{width:190px;color:#555;font-weight:500}.qpm{max-width:420px;margin-inline-start:auto}.qpb{background:#f6f8fb;padding:10px 12px;border-radius:8px;font-size:13.5px}.qpn{color:#777;font-size:12px;margin:18px 0 0}@media print{.side,.top,.noprint,.gbar{display:none!important}.qps{border:0;padding:0;max-width:none}body,.body{background:#fff}}</style>';
+    return; } }
 ?>
 <header class="top"><div class="tt"><h1>كل الحسابات<?= $R ? ' · ' . e($R['name']) : '' ?></h1><p>كل الفواتير والعقود والإشعارات والسندات في مكان واحد. اضغط على رقم أي مستند أو على 👁 عشان تسدده أو تعدّل أي رقم فيه، رقم السند كمان.</p></div><div class="acts noprint"><button type="button" class="btn gh sm" onclick="window.print()">طباعة / PDF</button><?= $R ? ' <a class="btn gh sm" href="?p=money">رجوع لكل العملاء</a>' : '' ?></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(تم|حُفظ|أُضيف|حُذف)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
+<?php if (($Q['new'] ?? '') === 'rv' && !$R): // «+» beside «سندات العملاء»: choose the client, then the receipt form opens on their open invoices
+$rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="card" id="rv"><h2>سند قبض جديد</h2><?php if (!$rvC) echo '<p class="mu" style="margin:0">مفيش عميل عليه فواتير مفتوحة.</p>'; else { ?>
+<form method="get" class="form" style="align-items:end"><input type="hidden" name="p" value="money"><input type="hidden" name="tab" value="rcpt"><input type="hidden" name="new" value="rv"><label class="w2">العميل<select name="c" required><option value="">اختار العميل</option><?php foreach ($rvC as $k => $r) echo '<option value="' . e($k) . '">' . e($r['name']) . ' · متبقي ' . number_format($r['rem'], 2) . '</option>'; ?></select></label><button>التالي</button></form>
+<p class="mu" style="font-size:13px;margin:8px 0 0">السند بياخد رقم الموقع اللي عليه الدور (<span class="en"><?= e(qy_next_rv($QD)) ?></span>)، منفصل عن ترقيم قيود.</p><?php } ?></section><?php endif; ?>
 <form method="get" class="card hm-f" style="margin:0"><input type="hidden" name="p" value="money"><?= $mtab !== 'inv' ? '<input type="hidden" name="tab" value="' . $mtab . '">' : '' ?>
  <label><span>العميل</span><select name="c" onchange="this.form.submit()"><option value="">كل العملاء</option><?php foreach ($cl as $k => $r) echo '<option value="' . e($k) . '"' . ($k === $mc ? ' selected' : '') . '>' . e($r['name']) . '</option>'; ?></select></label>
  <label><span>النوع</span><select name="t"><option value="">كل الأنواع</option><?php foreach ($MT as $k => $l) echo '<option value="' . $k . '"' . ($k === $mt ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
@@ -167,11 +195,13 @@ $invN = 0; $invS = 0.0; foreach ($L as $x) if ($x['dir'] === 'bill' && in_array(
 <?php endif;
 $OPN = []; if ($CL) foreach ($QD['inv'] as $i) if (empty($i['draft']) && ($QD['cus'][$i['code']]['cid'] ?? '') === $CL['id'] && $i['due'] + $i['ret'] > 0.009) $OPN[] = $i;
 usort($OPN, fn($a, $b) => strcmp($a['date'], $b['date']));
-if (count($OPN) > 1): ?>
-<details class="card ac acm noprint"><summary class="btn s sm">سند قبض على أكتر من فاتورة</summary><div class="acb">
+$newRv = ($Q['new'] ?? '') === 'rv';
+if ($newRv && !$OPN) echo '<p class="msg e" id="rv">مفيش فواتير مفتوحة على ' . e($R['name']) . ' يتعمل عليها سند قبض.</p>';
+if (count($OPN) > 1 || ($newRv && $OPN)): ?>
+<details class="card ac acm noprint" id="rv"<?= ($Q['new'] ?? '') === 'rv' ? ' open' : '' ?>><summary class="btn s sm">سند قبض على أكتر من فاتورة</summary><div class="acb">
 <form method="post" action="<?= e($here()) ?>"><?= $hid('qy_pay_many') ?>
 <div class="form w4"><label>المبلغ اللي اتدفع (ريال)<input id="mtot" inputmode="decimal" dir="ltr" placeholder="مثال: 50000"></label><label>تاريخ السداد<input type="date" name="date" required max="<?= $today ?>" value="<?= $today ?>"></label>
-<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="يتعمل لوحده لو سبته فاضي"></label><label>ملاحظة<input name="note" maxlength="200"></label></div>
+<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="<?= e(qy_next_rv($QD)) ?> لوحده لو سبته فاضي"></label><label>ملاحظة<input name="note" maxlength="200"></label></div>
 <p style="margin:10px 0"><button type="button" class="btn gh sm" id="mauto">وزّع على الأقدم الأول</button> <span class="mu" style="font-size:13px">أو اكتب المبلغ قدام كل فاتورة بإيدك.</span></p>
 <div class="tbl"><table><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>يستحق في</th><th>المتبقي (ريال)</th><th>المبلغ من السند</th></tr></thead><tbody>
 <?php foreach ($OPN as $i) echo '<tr><td class="en">' . e($i['ref']) . '</td><td>' . ard($i['date']) . '</td><td>' . ard($i['due_on'] ?? '') . '</td><td class="num">' . number_format($i['due'] + $i['ret'], 2) . '</td><td><input name="alloc[' . e($i['ref']) . ']" class="mal" data-max="' . $num2($i['due'] + $i['ret']) . '" inputmode="decimal" dir="ltr" style="width:130px"></td></tr>'; ?>
@@ -197,8 +227,21 @@ if (count($OPN) > 1): ?>
 <?php if ($stList): ?><form method="get" class="acf"><?php foreach (['p' => 'money', 'c' => $mc, 't' => $mt, 'fr' => $mfr, 'to' => $mto, 's' => $ms, 'tab' => $mtab === 'inv' ? '' : $mtab] as $k => $v) if ($v !== '') echo '<input type="hidden" name="' . $k . '" value="' . e($v) . '">'; ?>
 <select name="st" onchange="this.form.submit()" aria-label="الحالة"><option value="">الحالة: الكل</option><?php foreach (array_keys($stList) as $s0) echo '<option' . ($s0 === $mst ? ' selected' : '') . '>' . e($s0) . '</option>'; ?></select> <noscript><button class="btn gh sm">عرض</button></noscript></form><?php endif; ?>
 <?php if (!$TL) echo '<p class="mu">مفيش بنود هنا بالفلاتر دي.</p>'; else {
-$stmt = $mtab === 'all' && $R; $nc = 5 + ($R ? 0 : 1) + ($stmt ? 2 : 0) + ($mtab === 'all' && !$R ? 1 : 0); ?>
-<div class="tbl"><table class="acc"><thead><tr><th>المرجع</th><th>التاريخ</th><?= $R ? '' : '<th>العميل</th>' ?><?= $mtab === 'all' ? '<th>النوع</th>' : '' ?><?= $stmt ? '<th>مطلوب</th><th>محصّل</th><th>الرصيد</th>' : '<th>القيمة (ريال)</th>' ?><th>الحالة</th><th></th></tr></thead><tbody>
+$stmt = $mtab === 'all' && $R; $nc = 5 + ($R ? 0 : 1) + ($stmt ? 2 : 0) + ($mtab === 'all' && !$R ? 1 : 0) + ($mtab === 'inv' && !$stmt ? 1 : 0);
+// the buttons beside each row, like Qoyod's: show, pay, print, edit (each opens the same panel the number opens, at the step asked for)
+$SV = ['view' => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'pay' => '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',
+  'print' => '<path d="M7 9V3h10v6M7 17H4v-7h16v7h-3M7 14h10v7H7z"/>', 'edit' => '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>'];
+$SVL = ['view' => 'عرض', 'pay' => 'تسديد', 'print' => 'طباعة', 'edit' => 'تعديل'];
+$acts = function ($x, $D, $no) use ($here, $SV, $SVL) {
+  $ib = fn($k, $href, $blank = false) => '<a class="ib ib-' . $k . '" href="' . e($href) . '" title="' . $SVL[$k] . '" aria-label="' . $SVL[$k] . ' ' . e($no) . '"' . ($blank ? ' target="_blank" rel="noopener"' : '') . '><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' . $SV[$k] . '</svg></a>';
+  if ($x['src'] === '') return $x['u'] !== '' ? '<span class="ibs">' . $ib('view', $x['u']) . '</span>' : '';
+  $o = $ib('view', $here($x['src'], ['a' => 'view']) . '#o');
+  $canPay = $x['dir'] === 'bill' && ($D['rem'] ?? 0) > 0.009 && preg_match('/^(qy:inv|lg:ctr|ni):/', $x['src']) && empty($D['rec']['draft']);
+  if ($canPay) $o .= $ib('pay', $here($x['src'], ['a' => 'pay']) . '#o');
+  if (str_starts_with($x['src'], 'qy:')) $o .= $ib('print', $here($x['src'], ['a' => 'print']), true);
+  if ($D['rec']) $o .= $ib('edit', $here($x['src'], ['a' => 'edit']) . '#o');
+  return '<span class="ibs">' . $o . '</span>'; }; ?>
+<div class="tbl"><table class="acc"><thead><tr><th>المرجع</th><th>التاريخ</th><?= $R ? '' : '<th>العميل</th>' ?><?= $mtab === 'all' ? '<th>النوع</th>' : '' ?><?= $stmt ? '<th>مطلوب</th><th>محصّل</th><th>الرصيد</th>' : '<th>القيمة (ريال)</th>' . ($mtab === 'inv' ? '<th>الرصيد</th>' : '') ?><th>الحالة</th><th>الخيارات</th></tr></thead><tbody>
 <?php if ($stmt) echo '<tr class="opn"><td><b>رصيد أول المدة</b><span class="l2">' . ($mfr !== '' ? 'كل الحركات قبل ' . strip_tags(ard($mfr)) : 'من أول التعامل') . '</span></td><td>' . ($mfr !== '' ? ard($mfr) : '—') . '</td><td></td><td></td><td class="num"><b class="num">' . number_format($open, 2) . '</b></td><td></td><td></td></tr>';
 foreach ($show as $x) { $D = $doc($x['src']); $no = $D['no'] !== '' ? $D['no'] : '—'; $isO = $mo !== '' && $x['src'] === $mo;
   $go = $x['src'] !== '' ? ($isO ? $here() : $here($x['src'])) . '#o' : $x['u'];
@@ -206,8 +249,8 @@ foreach ($show as $x) { $D = $doc($x['src']); $no = $D['no'] !== '' ? $D['no'] :
   echo '<tr class="' . ($isO ? 'on' : '') . '"' . ($isO ? ' id="o"' : '') . '><td><a class="dno en" href="' . e($go) . '">' . e($no) . '</a><span class="l2">' . e($x['w']) . '</span></td><td>' . ard($x['d']) . '</td>'
     . ($R ? '' : '<td>' . e($MF['rows'][$x['key']]['name'] ?? '—') . '</td>') . ($mtab === 'all' ? '<td><span class="pill plain">' . e($MT[$x['t']] ?? '') . '</span></td>' : '')
     . ($stmt ? '<td class="num">' . ($x['dir'] === 'bill' ? '<span class="num' . $neg . '">' . number_format($x['a'], 2) . '</span>' : '') . '</td><td class="num">' . ($x['dir'] === 'col' ? '<span class="num' . $neg . '">' . number_format($x['a'], 2) . '</span>' : '') . '</td><td class="num"><b class="num">' . number_format($x['bal'], 2) . '</b></td>'
-      : '<td class="num"><span class="num' . $neg . '">' . number_format($x['a'], 2) . '</span></td>')
-    . '<td>' . ($st[0] !== '' ? '<span class="pill ' . $st[1] . '">' . e($st[0]) . '</span>' : '') . '</td><td><a class="eye" href="' . e($go) . '" title="فتح وتسديد وتعديل" aria-label="فتح ' . e($no) . '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></a></td></tr>';
+      : '<td class="num"><span class="num' . $neg . '">' . number_format($x['a'], 2) . '</span></td>' . ($mtab === 'inv' ? '<td class="num">' . (isset($D['rem']) ? ($D['rem'] > 0.009 ? '<b class="num">' . number_format($D['rem'], 2) . '</b>' : '<span class="num mu">0.00</span>') : '') . '</td>' : ''))
+    . '<td>' . ($st[0] !== '' ? '<span class="pill ' . $st[1] . '">' . e($st[0]) . '</span>' : '') . '</td><td>' . $acts($x, $D, $no) . '</td></tr>';
   if ($isO) echo '<tr class="acp"><td colspan="' . $nc . '"><div class="acw"><b>' . e($MT[$x['t']] ?? '') . ' <span class="en">' . e($no) . '</span></b> <span class="mu">' . e($MF['rows'][$x['key']]['name'] ?? '') . '</span> <a class="btn gh sm" href="' . e($here()) . '">إغلاق</a><div class="acr">' . $panel($x) . '</div></div></td></tr>';
 } ?>
 </tbody></table></div>
@@ -215,6 +258,7 @@ foreach ($show as $x) { $D = $doc($x['src']); $no = $D['no'] !== '' ? $D['no'] :
 <p class="mu" style="font-size:13px;margin:10px 0 0">الإشعار الدائن بيقلل المطلوب، والاسترداد بيقلل المحصّل. المتبقي والمتأخر محسوبين زي «الملخص المالي».</p></section>
 </main>
 <style>.acc .dno{font-weight:700;color:#1d4ed8;text-decoration:underline;text-underline-offset:3px}.acc .l2{display:block;font-size:12px;color:var(--mu);margin-top:2px;max-width:340px}.acc tr.on td{background:var(--chip)}
+.acc .ibs{display:inline-grid;grid-template-columns:repeat(2,34px);gap:6px}.acc .ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--ink2);background:#fff}.acc .ib:hover{color:var(--ink);border-color:var(--ink2)}.acc .ib-pay{color:#0f7a4a}
 .acc .eye{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--ink2);background:#fff}.acc .eye:hover{color:var(--ink);border-color:var(--ink2)}
 .acc tr.acp>td{background:var(--chip);padding:12px 14px}.acw .acr{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:10px}.acs{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}.acs b{margin-inline-start:4px}
 details.ac{width:100%}details.ac>summary{list-style:none;display:inline-flex}details.ac>summary::-webkit-details-marker{display:none}details.ac .acb{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px;margin-top:8px}
@@ -222,4 +266,4 @@ details.ac{width:100%}details.ac>summary{list-style:none;display:inline-flex}det
 .acl{padding:0;overflow:hidden}.acl .ach2{background:#13263f;color:#fff;margin:0;padding:14px 18px;font-size:17px}.acg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 28px;padding:12px 18px}
 .acg dl{display:grid;grid-template-columns:130px 1fr;margin:0}.acg dt,.acg dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line,#eef0f3);font-size:14px}.acg dt{color:var(--mu)}
 .kpis.k5{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.acx{margin-bottom:12px}.acf{margin:0 0 10px}.acf select{min-width:180px}.acfoot{background:var(--chip);margin:0;padding:10px 14px;border-radius:0 0 10px 10px;font-size:13px}.acc tr.opn td{background:#f6f8fb}.kpis.k4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.agk{margin:0}.acm{padding:14px 18px}.acm>summary{margin:0}
-@media print{.side,.noprint,form.hm-f,.acx,.acf,.eye,tr.acp,.msg{display:none!important}.acc tr.on td{background:none}.card{box-shadow:none;break-inside:avoid}body{background:#fff}}</style>
+@media print{.side,.noprint,form.hm-f,.acx,.acf,.eye,.ibs,tr.acp,.msg{display:none!important}.acc tr.on td{background:none}.card{box-shadow:none;break-inside:avoid}body{background:#fff}}</style>

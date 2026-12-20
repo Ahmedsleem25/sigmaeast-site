@@ -171,6 +171,8 @@ function qy_delete($d, $kind, $ref, $who, $why) {
 // The invoice's paid goes up and its due (or its quality retention) goes down, with the old values in its history, and a receipt is added
 // beside the Qoyod receipts, marked as typed here and linked to the invoice. Both are marked edited so a later Qoyod upload leaves them as they are.
 // Returns [data, '', receipt number] or [null, error, ''].
+// the next receipt number typed on the site: SG-RV-0001, SG-RV-0002 ... its own series, apart from Qoyod's receipt numbers (Ahmed, 20 Dec 2026)
+function qy_next_rv($d) { $n = 1; do { $no = 'SG-RV-' . str_pad((string)$n++, 4, '0', STR_PAD_LEFT); } while (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])); return $no; }
 function qy_pay($d, $ref, $in, $who, $today) {
   $i = $d['inv'][$ref] ?? null;
   if (!$i) return [null, 'الفاتورة غير موجودة.', ''];
@@ -184,7 +186,7 @@ function qy_pay($d, $ref, $in, $who, $today) {
   if ($amt > $left + 0.009) return [null, 'المبلغ أكبر من ' . ($from === 'ret' ? 'حجز الجودة المتبقي' : 'المستحق') . ' على الفاتورة (' . number_format($left, 2) . ' ريال).', ''];
   if ($day === '' || $day > $today) return [null, 'اكتب تاريخ السداد، ولا يكون تاريخ قادم.', ''];
   $no = strtoupper(trim((string)($in['rno'] ?? '')));
-  if ($no === '') { $n = 1; do { $no = 'SG-RV-' . str_pad((string)$n++, 4, '0', STR_PAD_LEFT); } while (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])); }
+  if ($no === '') $no = qy_next_rv($d);
   elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يكون حروف إنجليزي وأرقام وشرطة بس.', ''];
   elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم قبل كده.', ''];
   $note = sigma_clean($in['note'] ?? '', 200);
@@ -215,7 +217,7 @@ function qy_pay_many($d, $alloc, $in, $who, $today) {
   if (!$A) return [null, 'اكتب مبلغ على فاتورة واحدة على الأقل.', '', 0];
   if ($day === '' || $day > $today) return [null, 'اكتب تاريخ السداد، ولا يكون تاريخ قادم.', '', 0];
   $no = strtoupper(trim((string)($in['rno'] ?? '')));
-  if ($no === '') { $k = 1; do { $no = 'SG-RV-' . str_pad((string)$k++, 4, '0', STR_PAD_LEFT); } while (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])); }
+  if ($no === '') $no = qy_next_rv($d);
   elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يكون حروف إنجليزي وأرقام وشرطة بس.', '', 0];
   elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم قبل كده.', '', 0];
   $note = sigma_clean($in['note'] ?? '', 200); $party = '';

@@ -458,6 +458,7 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 /* Ahmed's design (20 Dec 2026): navy, Power BI-like bento, Sigma orange for what matters most, red for late, green for collected. No motion. */
 .nav .ng{margin-top:4px}.ngh{display:flex;align-items:center;gap:10px;width:100%;background:transparent;border:0;color:var(--side-tx);padding:9px 12px;border-radius:8px;font:500 14px "IBM Plex Sans Arabic";cursor:pointer;min-height:0;text-align:start}
 .ngh:hover{background:#1a3157;color:#fff}.ngh svg{opacity:.8;flex:none}.ngh i{margin-inline-start:auto;width:7px;height:7px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);opacity:.6}
+.ng .nsr{display:flex;align-items:center}.ng .nsr>a:first-child{flex:1;min-width:0}.ng .nsp{flex:none;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:20px;line-height:1;color:var(--side-tx);text-decoration:none;padding:0!important}.ng .nsp:hover{background:#1a3157;color:#fff}
 .ng .ns{display:none;padding:2px 0 6px;margin-inline-start:14px;border-inline-start:1px solid var(--side-ln)}.ng .ns a{font-size:13.5px;padding:7px 12px}
 .ng.on .ns,.ng:hover .ns,.ng:focus-within .ns{display:block}.ng.on>.ngh,.ng:hover>.ngh{color:#fff}.ng.on>.ngh i{transform:rotate(225deg)}
 .gbar{display:flex;align-items:center;gap:12px;padding:12px 40px;background:var(--sf);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
@@ -655,7 +656,20 @@ if (!$auth): ?>
  $nvA = function ($k, $l, $d) use ($page, $lateC, $expiring) { return '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; };
  $nvIco = ['العمل' => 'M4 7h16v13H4zM9 7V4h6v3', 'التشغيل' => 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'الحسابات' => 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'العملاء والفريق' => 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', 'التقارير' => 'M4 4h16v16H4zM8 15v-3M12 15V9M16 15v-5', 'الإعدادات' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-6l-.5 2.5-1.5 1L5 7l-2 4 2 1v0l-2 1 2 4 2-.5 1.5 1L9 20h6l.5-2.5 1.5-1 2 .5 2-4z'];
  foreach ($nvG as $g => $items) {
-  if (count($items) === 1 && $g === 'الرئيسية') { echo $nvA('home', $items['home'][0], $items['home'][1]); continue; }
+  if (count($items) === 1 && $g === 'الرئيسية') { echo $nvA('home', $items['home'][0], $items['home'][1]);
+   // «المبيعات» like Qoyod's menu (Ahmed, 20 Dec 2026): each row opens its list, and the + beside it opens a new one where the site makes one
+   $slT = (string)($_GET['tab'] ?? ''); $slS = [
+    ['cl', 'العملاء', '?p=cl', '?p=cl#new', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', $page === 'cl'],
+    ['req', 'عروض الأسعار', '?p=req', '?p=req#add', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', $page === 'req'],
+    ['money', 'فواتير المبيعات', '?p=money', isset($NAV['inv']) ? '?p=inv#mk' : '', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', $page === 'money' && in_array($slT, ['', 'inv'], true)],
+    ['money', 'الإشعارات الدائنة', '?p=money&tab=crn', '', 'M6 3h12v18H6zM9 9h6M9 13h6M10 17h4', $page === 'money' && $slT === 'crn'],
+    ['money', 'سندات العملاء', '?p=money&tab=rcpt', '?p=money&tab=rcpt&new=rv#rv', 'M4 6h16v12H4zM8 10h8M8 14h5', $page === 'money' && $slT === 'rcpt']];
+   $slS = array_filter($slS, fn($r) => isset($NAV[$r[0]]));
+   if ($slS) { $slOn = (bool)array_filter($slS, fn($r) => $r[5]); $nvI++;
+    echo '<div class="ng ngs' . ($slOn ? ' on' : '') . '"><button type="button" class="ngh" aria-expanded="' . ($slOn ? 'true' : 'false') . '" aria-controls="ng' . $nvI . '">' . ico('M12 3v18M16 7.5c0-1.5-1.8-2.5-4-2.5s-4 1-4 2.5 1.8 2.3 4 2.5 4 1 4 2.5-1.8 2.5-4 2.5-4-1-4-2.5', 18) . '<span>المبيعات</span><i aria-hidden="true"></i></button><div class="ns" id="ng' . $nvI . '">';
+    foreach ($slS as [$k, $l, $h, $nw, $d, $cur]) echo '<div class="nsr"><a href="' . e($h) . '"' . ($cur ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span></a>' . ($nw !== '' ? '<a class="nsp" href="' . e($nw) . '" title="' . $l . ': جديد" aria-label="' . $l . ': جديد">+</a>' : '') . '</div>';
+    echo '</div></div>'; }
+   continue; }
   $on = isset($items[$page]); $nvI++;
   echo '<div class="ng' . ($on ? ' on' : '') . '"><button type="button" class="ngh" aria-expanded="' . ($on ? 'true' : 'false') . '" aria-controls="ng' . $nvI . '">' . ico($nvIco[$g] ?? 'M4 6h16M4 12h16M4 18h16', 18) . '<span>' . $g . '</span><i aria-hidden="true"></i></button><div class="ns" id="ng' . $nvI . '">';
   foreach ($items as $k => [$l, $d]) echo $nvA($k, $l, $d);

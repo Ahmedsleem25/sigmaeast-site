@@ -66,7 +66,7 @@ foreach ($I['refunds'] as $p) echo '<tr><td><span class="pill dg">رد</span></t
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . ($okm($msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if ($late): ?><p class="msg e"><?= count($late) ?> فاتورة متأخرة عن موعد السداد، المتبقي عليها <?= qs_money($lateSum) ?> ريال.</p><?php endif; ?>
-<?php if ($iAdd): ?><section class="card"><h2>إنشاء مسودة فاتورة</h2>
+<?php if ($iAdd): ?><section class="card" id="mk"><h2>إنشاء مسودة فاتورة</h2>
 <?php if (!$act_c): ?><p class="mu">لا يوجد عقد ساري. الفاتورة تُنشأ من عقد اعتُمدت نسخته الموقعة.</p>
 <?php else: ?><form method="post" class="form" style="align-items:end"><?= $hid('inv_make') ?><label class="w2">العقد<select name="c" required><?php foreach ($act_c as $c) echo '<option value="' . e($c['id']) . '">' . e($c['no'] . ' · ' . ($c['req']['name'] ?? '')) . '</option>'; ?></select></label>
 <label>الشهر<input type="month" name="m" value="<?= date('Y-m') ?>" max="<?= date('Y-m') ?>"></label><label>أول يوم في الأسبوع (عقود طقم الأسفلت)<input type="date" name="w" max="<?= date('Y-m-d') ?>"></label><div class="acts"><button>إنشاء المسودة</button></div></form>
