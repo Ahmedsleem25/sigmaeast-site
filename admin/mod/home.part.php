@@ -207,6 +207,7 @@ draw();
 })();
 </script></section>
 <?php endif; ?>
+<?php if ($fleetOn): require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(false); if ($eqBlock !== '') echo '<section class="card" id="eqk" aria-label="مؤشرات المعدات"><h2>مؤشرات المعدات <a href="?p=eq">سجل المعدات</a></h2>' . $eqBlock . '</section>'; endif; ?>
 <?php if (sg_is_admin()): require_once __DIR__ . '/../../api/led-lib.php'; $LDd = led_all(); $LDs = led_summary($LDd); $LDacc = $LDd['acc']; uasort($LDacc, fn($a, $b) => strcmp($a['name'], $b['name']));
  if ($LDacc): // a tile per account: custody, salary and advances in one account for each person, with the carried balance (final design file, 20 Dec 2026) ?>
 <section class="card" id="ledt" aria-label="حسابات العهد"><h2>حسابات العهد والرواتب والسلف <span class="mu"><?= count($LDacc) ?> حساب</span> <a href="?p=led">كل الحسابات</a></h2>
@@ -222,8 +223,8 @@ draw();
 <?php endif; if ($fleetOn): ?>
  <a class="tile" href="?p=idle"><span class="tl">المعدات المؤجرة / المتاحة</span><b><span class="num"><?= $flSt['rented'] ?? 0 ?></span> <i>/</i> <span class="num"><?= $flSt['available'] ?? 0 ?></span></b><small>من <span class="num"><?= count($flEq) ?></span> معدة · صيانة <span class="num"><?= $flSt['maintenance'] ?? 0 ?></span></small></a>
 <?php endif; if ($canPay || $canInv): ?>
- <a class="tile t-w<?= $overdue > 0 ? ' dg' : '' ?>" href="<?= $canPay ? '?p=pay&f=late' : '?p=inv' ?>"><span class="tl">المتأخرات</span><b><?= number_format($overdue, 2) ?> <i>ريال</i></b><small><?= $overdue > 0 ? 'دفعات وفواتير متأخرة على <span class="num">' . $overdueN . '</span> ' . ($overdueN === 1 ? 'عميل أو فاتورة' : 'عملاء وفواتير') : 'لا توجد متأخرات' ?></small></a>
- <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected, 2) ?> <i>ريال</i></b><small>المسجل كمدفوع منذ أول الشهر<?= $lgMon ? ' · منها <span class="num">' . number_format($lgMon, 2) . '</span> من الدفعات المُدخلة يدوياً' : '' ?></small></a>
+ <a class="tile t-w<?= $overdue > 0 ? ' dg' : '' ?>" href="<?= $canPay ? '?p=pay&f=late' : '?p=inv' ?>"><span class="tl">المتأخرات</span><b><?= number_format($overdue, 2) ?> <i class="rs" role="img" aria-label="ريال"></i></b><small><?= $overdue > 0 ? 'دفعات وفواتير متأخرة على <span class="num">' . $overdueN . '</span> ' . ($overdueN === 1 ? 'عميل أو فاتورة' : 'عملاء وفواتير') : 'لا توجد متأخرات' ?></small></a>
+ <a class="tile t-w2 ok" href="<?= $canPay ? '?p=pay&f=paid' : '?p=inv' ?>"><span class="tl">تحصيل الشهر</span><b><?= number_format($collected, 2) ?> <i class="rs" role="img" aria-label="ريال"></i></b><small>المسجل كمدفوع منذ أول الشهر<?= $lgMon ? ' · منها <span class="num">' . number_format($lgMon, 2) . '</span> من الدفعات المُدخلة يدوياً' : '' ?></small></a>
 <?php endif; ?>
 <?php if ($canReq): $mx = max(1, max($d14)); ?>
  <section class="tile t-chart"><h2>الطلبات آخر 14 يوماً <span class="mu"><span class="num"><?= $n14 ?></span> طلب<?php $c = $pct($n14, $p14); if ($c !== null) echo ' · ' . ($c >= 0 ? 'زيادة' : 'نقص') . ' <span class="num">' . abs($c) . '%</span> عن الأسبوعين السابقين'; ?></span></h2>

@@ -37,7 +37,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <header class="top"><div class="tt"><h1>المعدات وأطقم الأسفلت</h1><p>كل معدة بكود ورقم هيكل خاص بها. طقم الأسفلت = فرادة + رصاصة استيل + رصاصة كفرات.</p></div><?php if ($cAdd && !$editE): ?><a class="btn" href="#add">+ إضافة معدة</a><?php endif; ?></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
-<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b><?= count($eq) ?></b></div><div class="kpi"><span>متاحة</span><b><?= $cnt['available'] ?? 0 ?></b></div><div class="kpi"><span>مؤجرة</span><b><?= $cnt['rented'] ?? 0 ?></b></div><div class="kpi"><span>صيانة</span><b><?= $cnt['maintenance'] ?? 0 ?></b></div></div>
+<?php require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(true); if ($eqBlock !== '') echo '<section class="card"><h2>مؤشرات المعدات <span class="mu">اضغط على أي جزء عشان السجل اللي تحت يعرض معداته بس</span></h2>' . $eqBlock . '</section>'; else echo '<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b>0</b></div></div>'; ?>
 <?php require_once __DIR__ . '/sc.part.php'; echo $scBox($cEd); ?>
 <?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e($editE['code']) ?></h2><?= $eform($editE) ?></section><?php endif; ?>
 <section class="card"><h2>أطقم الأسفلت</h2>
@@ -54,9 +54,9 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <section class="card"><h2>سجل المعدات</h2>
 <form method="get" class="bar" style="margin-bottom:12px"><input type="hidden" name="p" value="eq"><input name="q2" value="<?= e($fq) ?>" placeholder="بحث بالكود أو الهيكل أو الموديل"><select name="k"><option value="">كل الأنواع</option><?php foreach (FL_KINDS as $k => $l) echo '<option value="' . $k . '"' . ($fk === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select><select name="s"><option value="">كل الحالات</option><?php foreach (FL_STATUS as $k => $l) echo '<option value="' . $k . '"' . ($fs === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select><button class="btn gh sm">تصفية</button></form>
 <?php if (!$list) echo '<p class="empty">' . ($eq ? 'لا توجد معدات بهذه التصفية.' : 'لم تُضف معدات بعد. ابدأ من نموذج الإضافة بالأسفل.') . '</p>'; else { ?>
-<div class="tbl"><table><thead><tr><th>الكود</th><th>المعدة</th><th>رقم الهيكل</th><th>الطقم</th><th>الحالة</th><th>اليوم</th><th>الوثائق</th><th></th></tr></thead><tbody>
+<div class="tbl"><table id="eqt"><thead><tr><th>الكود</th><th>المعدة</th><th>رقم الهيكل</th><th>الطقم</th><th>الحالة</th><th>اليوم</th><th>الوثائق</th><th></th></tr></thead><tbody>
 <?php foreach ($list as $x): $b = fl_day_booking($x['id'], $today, $bk, $eq); $bad = $docBad($x['id']); ?>
-<tr><td class="en"><?= e($x['code']) ?></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
+<tr data-s="<?= e($x['status']) ?>" data-k="<?= e($x['kind']) ?>" data-e="<?= e($x['id']) ?>"><td class="en"><?= e($x['code']) ?></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
 <td class="en"><?= e($x['chassis']) ?></td><td><?= $x['crew'] && isset($crews[$x['crew']]) ? e($crews[$x['crew']]['name']) : '<span class="mu">—</span>' ?></td>
 <td><span class="pill <?= $ST_P[$x['status']] ?>"><?= FL_STATUS[$x['status']] ?></span></td>
 <td><?= $b ? '<span class="pill ' . ($b['kind'] === 'maint' ? 'wr' : 'pr') . '">' . ($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . '</span> <span class="mu">' . e($b['client']) . '</span>' : '<span class="mu">فاضية</span>' ?></td>
@@ -71,3 +71,4 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 document.querySelectorAll('[data-eqf]').forEach(f => { const s = f.querySelector('[data-model]'); if (!s) return;
   s.addEventListener('change', () => { const o = s.selectedOptions[0]; if (!o.value) return; f.model.value = o.value; f.brand.value = o.dataset.b; f.kind.value = o.dataset.k; if (!f.name.value) f.name.value = o.textContent.split(' · ')[1]; }); });
 </script>
+<?= function_exists('kit_filter_js') ? kit_filter_js('eqt') : '' ?>

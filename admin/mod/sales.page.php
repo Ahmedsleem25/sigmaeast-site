@@ -15,7 +15,7 @@ $fnum = function ($k) use ($SQ) { $v = str_replace([',', ' '], '', (string)($SQ[
 $F = ['ref' => $fv('ref', 40), 'cl' => $fv('cl'), 'st' => $fv('st', 40), 'fr' => $fday('fr'), 'to' => $fday('to'), 'min' => $fnum('min'), 'max' => $fnum('max'), 'ctr' => $fv('ctr', 40)];
 $MF = fin_board($reqs, $pay, $today); $QD = qy_all(); $LG = lg_all(); $IA = inv_all(); $QC = qc_of($QD);
 $cn = fn($k) => $MF['rows'][$k]['name'] ?? '—';
-$m2 = fn($v) => '<span class="num">' . number_format((float)$v, 2) . '</span>';
+require_once __DIR__ . '/kit.php'; $m2 = fn($v) => kit_money($v);
 $mo = fn($src, $a) => '?p=money&o=' . rawurlencode($src) . '&a=' . $a . ($a === 'print' ? '' : '#o');
 // the state of one document, read from its record (the same reading as «كل الحسابات»)
 $stOf = function ($src) use ($QD, $LG, $IA, $today) {
@@ -71,27 +71,7 @@ $filtered = array_filter($F, fn($v) => $v !== '' && $v !== null);
 $byS = []; $byC = []; $byM = []; foreach ($rows as $r) { $v = abs($r['a']); $byS[$r['st'][0] ?: 'بدون حالة'] = ($byS[$r['st'][0] ?: 'بدون حالة'] ?? 0) + $v; $byC[$r['cl']] = ($byC[$r['cl']] ?? 0) + ($sv === 'cl' || $sv === 'ctr' ? $r['rem'] : $v);
   if ($r['d'] !== '') { $mk = substr($r['d'], 0, 7); $byM[$mk] = ($byM[$mk] ?? 0) + $v; } }
 ksort($byM); $byM = array_slice($byM, -6, 6, true); arsort($byC); $byC = array_filter(array_slice($byC, 0, 8, true), fn($v) => $v > 0.009); arsort($byS);
-// one colour family, dark to light navy (Ahmed, 20 Dec 2026: «الشارتات لون واحد متدرج»): the bigger the value, the darker its shade
-$shade = function ($i, $n) { $t = $n > 1 ? $i / ($n - 1) : 0; $c0 = [31, 58, 138]; $c1 = [167, 190, 232]; return sprintf('#%02x%02x%02x', ...array_map(fn($a, $b) => (int)round($a + ($b - $a) * $t), $c0, $c1)); };
-$rank = function ($data) { $v = $data; arsort($v); return array_flip(array_keys($v)); };
 $MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
-// every bar, column and slice is a button: pressing it shows only its rows in the table under it, pressing it again shows all
-// (Ahmed, 20 Dec 2026: «لو ضغط على الذيابي يجيب الذيابي تحته، وهكذا في كل الشارتات»)
-$hbars = function ($data, $label, $f) use ($shade, $rank) { if (!$data) return '<p class="mu sz">مفيش أرقام بالفلاتر دي.</p>'; $mx = max($data) ?: 1; $rk = $rank($data); $n = count($data);
-  $o = '<div class="sgbars" role="group" aria-label="' . e($label) . '">';
-  foreach ($data as $k => $v) $o .= '<button type="button" class="sgbar" data-f="' . $f . '" data-v="' . e($k) . '" title="' . e($k) . ': ' . number_format($v, 2) . '"><span class="sgbl">' . e($k) . '</span><span class="sgbt"><i style="width:' . max(1.5, round(100 * $v / $mx, 1)) . '%;background:' . $shade($rk[$k], $n) . '"></i></span><b class="num">' . number_format($v, 2) . '</b></button>';
-  return $o . '</div>'; };
-$vbars = function ($data, $labels, $label, $f) use ($shade, $rank) { if (!$data) return '<p class="mu sz">مفيش أرقام بالفلاتر دي.</p>'; $mx = max($data) ?: 1; $rk = $rank($data); $n = count($data);
-  $o = '<div class="sgcols" role="group" aria-label="' . e($label) . '">';
-  foreach ($data as $k => $v) $o .= '<button type="button" class="sgcol" data-f="' . $f . '" data-v="' . e($k) . '" title="' . e($labels[$k] ?? $k) . ': ' . number_format($v, 2) . '"><b class="num">' . number_format($v, 2) . '</b><span class="sgct"><i style="height:' . max(2, round(100 * $v / $mx, 1)) . '%;background:' . $shade($rk[$k], $n) . '"></i></span><span class="sgcl">' . e($labels[$k] ?? $k) . '</span></button>';
-  return $o . '</div>'; };
-$donut = function ($data, $label, $f, $pct = true) use ($shade, $rank) { $t = array_sum($data); if ($t <= 0) return '<p class="mu sz">مفيش أرقام بالفلاتر دي.</p>'; $rk = $rank($data); $n = count($data); $a0 = -M_PI / 2;
-  $o = '<div class="sgd"><svg viewBox="0 0 120 120" role="img" aria-label="' . e($label) . '">'; $lg = '';
-  foreach ($data as $k => $v) { $q = $v / $t; $c = $shade($rk[$k], $n); $at = ' class="sgsl" data-f="' . $f . '" data-v="' . e($k) . '" fill="none" stroke="' . $c . '" stroke-width="22"';
-    if ($q >= .9999) $o .= '<circle cx="60" cy="60" r="44"' . $at . '><title>' . e($k) . '</title></circle>';
-    else { $a1 = $a0 + 2 * M_PI * $q; $o .= '<path d="M' . round(60 + 44 * cos($a0), 2) . ' ' . round(60 + 44 * sin($a0), 2) . ' A44 44 0 ' . ($q > .5 ? 1 : 0) . ' 1 ' . round(60 + 44 * cos($a1), 2) . ' ' . round(60 + 44 * sin($a1), 2) . '"' . $at . '><title>' . e($k) . ': ' . round($q * 100) . '%</title></path>'; $a0 = $a1; }
-    $lg .= '<li><button type="button" class="sgbar sglg" data-f="' . $f . '" data-v="' . e($k) . '"><i style="background:' . $c . '"></i>' . e($k) . ' <b class="num">' . round($q * 100) . '%</b>' . ($pct ? '' : ' <span class="mu num">(' . (int)$v . ')</span>') . '</button></li>'; }
-  return $o . '</svg><ul>' . $lg . '</ul></div>'; };
 $mLabels = []; foreach ($byM as $k => $v) $mLabels[$k] = $MON[(int)substr($k, 5, 2) - 1] . ' ' . substr($k, 0, 4);
 // top buttons, like Qoyod's, each one opening the page that makes it
 $TOP = ['cl' => [['+ إضافة عميل', '?p=cl#new'], ['كشف حساب العملاء', '?p=money&tab=all']], 'qt' => [['+ إنشاء عرض سعر', '?p=req#add'], ['لوحة العمل', '?p=board']],
@@ -123,6 +103,16 @@ $COLS = [
   'ctr' => [['رقم العقد', fn($r) => '<b class="en">' . e($r['no']) . '</b><span class="l2">' . e($r['kind']) . '</span>', fn($r) => $r['no'], 'r'], ['اسم العميل', fn($r) => e($r['cl']), fn($r) => $r['cl'], 't'], ['أول حركة', fn($r) => $dCell($r['d']), fn($r) => $r['d'], 't'], ['آخر حركة', fn($r) => $dCell($r['due']), fn($r) => $r['due'], 't'], ['الفواتير', fn($r) => '<span class="num">' . (int)$r['n'] . '</span>', fn($r) => $r['n'], 'n'], ['القيمة', fn($r) => $m2($r['a']), fn($r) => $r['a'], 'n'], ['المدفوع', fn($r) => $m2($r['paid']), fn($r) => $r['paid'], 'n'], ['المتبقي', fn($r) => $r['rem'] > 0.009 ? '<b>' . $m2($r['rem']) . '</b>' : '<span class="mu">' . $m2(0) . '</span>', fn($r) => $r['rem'], 'n']],
 ][$sv];
 $tot = array_sum(array_map(fn($r) => abs($r['a']), $rows)); $totRem = array_sum(array_map(fn($r) => $r['rem'], $rows));
+// KPI tiles on top of each list, like the reference he sent: a coloured header and a big number with the riyal sign
+$sumOf = fn($fn) => array_sum(array_map($fn, $rows)); $late = $sumOf(fn($r) => ($r['late'] ?? (in_array($r['st'][0], ['متأخرة', 'متأخر'], true) ? $r['rem'] : 0)));
+$big = fn($v) => number_format($v, 2); $cntL = ['cl' => 'عدد العملاء', 'qt' => 'عدد العروض', 'inv' => 'عدد الفواتير', 'crn' => 'عدد الإشعارات', 'rcpt' => 'عدد السندات', 'ctr' => 'عدد العقود'][$sv];
+$TILES = [[$cntL, (string)count($rows), '', '']];
+if ($sv === 'cl') array_push($TILES, ['إجمالي التعامل', $big($tot), 'ريال', 'bl'], ['المدفوع', $big($sumOf(fn($r) => $r['paid'])), 'ريال', 'ok'], ['الرصيد', $big($totRem), 'ريال', 'wr'], ['المتأخر', $big($late), 'ريال', 'dg']);
+elseif ($sv === 'inv') array_push($TILES, ['إجمالي الفواتير', $big($tot), 'ريال', 'bl'], ['المدفوع', $big($tot - $totRem), 'ريال', 'ok'], ['المتبقي', $big($totRem), 'ريال', 'wr'], ['المتأخر', $big($late), 'ريال', 'dg']);
+elseif ($sv === 'ctr') array_push($TILES, ['قيمة العقود', $big($tot), 'ريال', 'bl'], ['المدفوع', $big($sumOf(fn($r) => $r['paid'])), 'ريال', 'ok'], ['المتبقي', $big($totRem), 'ريال', 'wr'], ['المتأخر', $big($late), 'ريال', 'dg']);
+elseif ($sv === 'rcpt') { $in = $sumOf(fn($r) => max(0, $r['a'])); $out = $sumOf(fn($r) => max(0, -$r['a'])); array_push($TILES, ['المقبوض', $big($in), 'ريال', 'ok'], ['المسترد', $big($out), 'ريال', 'dg'], ['الصافي', $big($in - $out), 'ريال', 'bl']); }
+elseif ($sv === 'crn') array_push($TILES, ['إجمالي الإشعارات', $big($tot), 'ريال', 'bl']);
+else { $acc = array_filter($rows, fn($r) => $r['st'][0] === 'موافق عليه'); array_push($TILES, ['إجمالي العروض', $big($tot), 'ريال', 'bl'], ['الموافق عليها', (string)count($acc), '', 'ok'], ['قيمة الموافق عليها', $big(array_sum(array_map(fn($r) => $r['a'], $acc))), 'ريال', 'ok']); }
 $fields = ['cl' => ['cl', 'st'], 'qt' => ['ref', 'cl', 'st', 'fr', 'to', 'min', 'max'], 'inv' => ['ref', 'cl', 'st', 'ctr', 'fr', 'to', 'min', 'max'], 'crn' => ['ref', 'cl', 'fr', 'to', 'min', 'max'], 'rcpt' => ['ref', 'cl', 'st', 'fr', 'to', 'min', 'max'], 'ctr' => ['ref', 'cl', 'st', 'fr', 'to', 'min', 'max']][$sv];
 $FL = ['ref' => 'المرجع', 'cl' => $sv === 'rcpt' ? 'اسم الجهة' : 'اسم العميل', 'st' => 'الحالة', 'ctr' => 'رقم العقد', 'fr' => 'من', 'to' => 'إلى', 'min' => 'حد أقل', 'max' => 'حد أعلى'];
 ?>
@@ -131,13 +121,15 @@ $FL = ['ref' => 'المرجع', 'cl' => $sv === 'rcpt' ? 'اسم الجهة' : '
 <main class="body">
 <section class="card sgc">
 <h1 class="sgh"><?= $SVIEWS[$sv] ?></h1>
-<?php if ($sv !== 'cl'): ?><h2 class="sgo">نظرة عامة على المستندات <span class="mu"><?= count($rows) ?> <?= $sv === 'ctr' ? 'عقد' : 'مستند' ?> · الإجمالي <?= $m2($tot) ?><?= in_array($sv, ['inv', 'ctr'], true) ? ' · المتبقي ' . $m2($totRem) : '' ?></span></h2>
-<div class="sgg"><div class="sgk"><h3>حسب الحالة</h3><?= $hbars($byS, 'حسب الحالة', 'st') ?></div>
-<div class="sgk"><h3><?= $sv === 'ctr' ? 'المتبقي حسب العميل' : 'حسب الشهر' ?></h3><?= $sv === 'ctr' ? $hbars($byC, 'المتبقي حسب العميل', 'cl') : $vbars($byM, $mLabels, 'حسب الشهر', 'm') ?></div>
-<div class="sgk"><h3>المساهمة في الإجمالي</h3><?= $donut($byS, 'المساهمة في الإجمالي', 'st') ?></div></div>
-<?php else: ?><div class="sgg sgg2"><div class="sgk"><h3>الرصيد حسب العميل <span class="mu">أكبر <?= count($byC) ?></span></h3><?= $hbars($byC, 'الرصيد حسب العميل', 'cl') ?></div><div class="sgk"><h3>العملاء حسب الحالة</h3><?php $cS = array_count_values(array_map(fn($r) => $r['st'][0], $rows)); arsort($cS); echo $donut($cS, 'العملاء حسب الحالة', 'st', false); ?></div></div><?php endif; ?>
-<p class="sgfx" id="sgfx" hidden><span></span> <button type="button" class="btn gh sm" id="sgfxc">عرض الكل</button></p>
-<p class="mu sz sghint">اضغط على أي عمود أو جزء من الشارت عشان تشوف بياناته بس في الجدول اللي تحت.</p>
+<div class="sgin"><?= kit_css() ?><?= kit_tiles($TILES) ?>
+<h2 class="sgo">نظرة عامة على <?= $sv === 'cl' ? 'العملاء' : ($sv === 'ctr' ? 'العقود' : 'المستندات') ?> <span class="mu">اضغط على أي جزء من الشارت عشان الجدول يعرض بياناته بس</span></h2>
+<div class="kitg"><?php
+$clT = ['cl' => 'الرصيد حسب العميل', 'ctr' => 'المتبقي حسب العميل', 'rcpt' => 'المقبوض حسب الجهة'][$sv] ?? 'القيمة حسب العميل';
+if ($sv === 'cl') { $cS = array_count_values(array_map(fn($r) => $r['st'][0], $rows)); arsort($cS);
+  echo kit_card('العملاء حسب الحالة', kit_donut($cS, 'العملاء حسب الحالة', ['f' => 'st', 'money' => false, 'mid' => 'عميل'])), kit_card($clT, kit_hbars($byC, $clT, ['f' => 'cl']), 'أكبر ' . count($byC)); }
+else { echo kit_card('حسب الحالة', kit_donut($byS, 'حسب الحالة', ['f' => 'st'])), kit_card($clT, kit_hbars($byC, $clT, ['f' => 'cl']), 'أكبر ' . count($byC));
+  if ($byM) echo kit_card('حسب الشهر', kit_cols($byM, 'حسب الشهر', ['f' => 'm', 'lab' => fn($k) => $mLabels[$k] ?? $k]), 'آخر ' . count($byM) . ' شهور', true); } ?></div>
+<p class="kitfx" id="kitfx" hidden><span></span> <button type="button" class="btn gh sm" id="kitfxc">عرض الكل</button></p></div>
 <form method="get" class="sgf" id="sgf"><input type="hidden" name="p" value="sales"><input type="hidden" name="v" value="<?= $sv ?>">
 <?php foreach ($fields as $k) {
   if ($k === 'st') { echo '<select name="st" aria-label="الحالة"><option value="">الحالة</option>'; foreach (array_keys($stList) as $s0) echo '<option' . ($s0 === $F['st'] ? ' selected' : '') . '>' . e($s0) . '</option>'; echo '</select>'; continue; }
@@ -153,22 +145,14 @@ $FL = ['ref' => 'المرجع', 'cl' => $sv === 'rcpt' ? 'اسم الجهة' : '
 </tbody></table></div>
 <nav class="sgpg" id="sgpg" aria-label="الصفحات"></nav><?php } ?>
 </section></main>
+<?= kit_filter_js('sgt') ?>
 <style>.sgtop{display:block}.crumb2{margin:0 0 10px;color:var(--mu);font-size:14px}.crumb2 a{color:var(--mu)}.sgb{display:flex;flex-wrap:wrap;gap:8px}.sgb .btn{background:#1f3a8a;color:#fff;border-color:#1f3a8a}
 .sgc{padding:0;overflow:hidden}.sgh{background:#13263f;color:#fff;margin:0;padding:16px 22px;font-size:22px;font-weight:500;border-top:4px solid #1f3a8a}.sgo{font-size:16px;margin:18px 20px 10px}.sgo .mu{font-size:13px;font-weight:400}
-.sgg{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;padding:0 20px}.sgg2{padding-top:18px}.sgk{border:1px solid var(--line,#e5e7eb);border-radius:10px;padding:12px 14px}.sgk h3{font-size:15px;margin:0 0 10px;padding-bottom:10px;border-bottom:1px solid var(--line,#eef0f3)}
-.sgk h3 .mu{font-size:12px;font-weight:400}.sgbars{display:flex;flex-direction:column;gap:4px}
-.sgbar{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(90px,38%) 1fr auto;align-items:center;gap:10px;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13px;transition:background .15s,opacity .15s}
-.sgbar:hover,.sgbar:focus-visible{background:#eef3fb}.sgbar:focus-visible,.sgcol:focus-visible{outline:2px solid #1f3a8a;outline-offset:1px}.sgbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
-.sgbt{height:14px;background:#f1f4f9;border-radius:7px;overflow:hidden}.sgbt i{display:block;height:100%;border-radius:7px;transition:width .3s}.sgbar>b{font-size:12.5px;color:var(--ink2);min-width:84px;text-align:left;direction:ltr}
-.sgcols{display:flex;align-items:stretch;gap:6px;height:190px}.sgcol{all:unset;box-sizing:border-box;flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 2px;border-radius:8px;cursor:pointer;min-width:0;transition:background .15s,opacity .15s}.sgcol:hover{background:#eef3fb}
-.sgcol>b{font-size:11px;color:var(--ink2);direction:ltr;white-space:nowrap}.sgct{flex:1;width:70%;max-width:42px;display:flex;align-items:flex-end;background:#f6f8fc;border-radius:6px}.sgct i{display:block;width:100%;border-radius:6px 6px 2px 2px}.sgcl{font-size:12px;color:var(--mu);white-space:nowrap}
-.sgd{display:flex;align-items:center;gap:14px}.sgd svg{width:150px;flex:none}.sgsl{cursor:pointer;transition:opacity .15s}.sgsl:hover{opacity:.8}.sgd ul{list-style:none;margin:0;padding:0;flex:1;min-width:0}.sgd .sglg{display:flex;grid-template-columns:none;gap:8px;padding:5px 8px}.sgd .sglg i{width:12px;height:12px;border-radius:3px;flex:none}
-.sgk.has .sgbar:not(.on),.sgk.has .sgcol:not(.on){opacity:.4}.sgk.has .sgsl:not(.on){opacity:.3}.sgbar.on,.sgcol.on{background:#e3ebf8}
-.sgfx{display:flex;align-items:center;gap:10px;margin:12px 20px 0;padding:8px 12px;background:#eef3fb;border:1px solid #c8d6f0;border-radius:8px;font-size:14px}.sgfx[hidden]{display:none}.sghint{margin:8px 20px 0}
+.sgin{padding:18px 20px 0}.sgin .sgo{margin:4px 0 12px}
 .sgf{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;padding:18px 20px 6px}.sgf input,.sgf select{width:100%}.sgfb{display:flex;gap:8px;align-items:center}.sgfb .btn,.sgfb button{display:inline-flex;align-items:center;gap:6px}.sgfb button{background:#1f3a8a;border-color:#1f3a8a;color:#fff}.sgrs{background:#13263f;color:#fff;border-color:#13263f}
 .sgpp{display:flex;justify-content:space-between;align-items:center;padding:6px 20px 10px}.sgpp label{display:flex;align-items:center;gap:8px;font-size:14px}.sgpp select{width:auto;min-width:80px}.sz{font-size:13px}
 .sgc .tbl{margin:0 20px}.sgt th{cursor:pointer;user-select:none;white-space:nowrap}.sgt th i{display:inline-block;width:7px;height:7px;margin-inline-start:6px;border-inline-end:1.5px solid #9aa3ad;border-bottom:1.5px solid #9aa3ad;transform:rotate(45deg);opacity:.5}.sgt th[aria-sort="ascending"] i{transform:rotate(225deg);opacity:1}.sgt th[aria-sort="descending"] i{opacity:1}
-.sgt .sgn{color:#1d4ed8}.sgt .l2{display:block;font-size:12px;color:var(--mu)}.sgt .sdesc{display:block;max-width:280px;font-size:13px;color:var(--ink2)}.sgt .ibs{display:inline-grid;grid-template-columns:repeat(2,34px);gap:6px}.sgt .ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--ink2);background:#fff}.sgt .ib:hover{color:var(--ink);border-color:var(--ink2)}.sgt .ib-pay{color:#0f7a4a}.sgt b.dg{color:var(--dg)}
+.sgt .sgn{color:var(--navy2,#1d4ed8)}.sgt .l2{display:block;font-size:12px;color:var(--mu)}.sgt .sdesc{display:block;max-width:280px;font-size:13px;color:var(--ink2)}.sgt .ibs{display:inline-grid;grid-template-columns:repeat(2,34px);gap:6px}.sgt .ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--ink2);background:var(--sf)}.sgt .ib:hover{color:var(--ink);border-color:var(--ink2)}.sgt .ib-pay{color:#0f7a4a}.sgt b.dg{color:var(--dg)}
 .sgpg{display:flex;flex-wrap:wrap;gap:6px;padding:14px 20px 20px}.sgpg button{min-width:36px;padding:4px 10px}.sgpg button[aria-current]{background:#1f3a8a;color:#fff;border-color:#1f3a8a}</style>
 <script>(()=>{const t=document.getElementById('sgt');if(!t)return;const tb=t.tBodies[0],rows=[...tb.rows],pp=document.getElementById('sgpp'),pg=document.getElementById('sgpg'),pi=document.getElementById('sgpi');let page=1,base=rows,list=rows,sorter=null;
 const draw=()=>{const n=+pp.value,pages=Math.max(1,Math.ceil(list.length/n));page=Math.min(page,pages);tb.replaceChildren(...list.slice((page-1)*n,page*n));pi.textContent='يتم عرض '+Math.min(list.length,(page-1)*n+1)+' إلى '+Math.min(list.length,page*n)+' من '+list.length;
@@ -176,10 +160,4 @@ const draw=()=>{const n=+pp.value,pages=Math.max(1,Math.ceil(list.length/n));pag
 t.tHead.querySelectorAll('th[data-k]').forEach(th=>{const go=()=>{const i=+th.dataset.i,k=th.dataset.k,d=th.getAttribute('aria-sort')==='ascending'?-1:1;t.tHead.querySelectorAll('th').forEach(x=>x.setAttribute('aria-sort','none'));th.setAttribute('aria-sort',d>0?'ascending':'descending');
  const v=r=>r.cells[i].dataset.s||'';sorter=(a,b)=>{if(k==='n')return d*((parseFloat(v(a))||0)-(parseFloat(v(b))||0));if(k==='r'){const x=v(a).match(/\d+/g),y=v(b).match(/\d+/g);const nx=x?+x.join(''):0,ny=y?+y.join(''):0;return d*(nx-ny||v(a).localeCompare(v(b)))}return d*v(a).localeCompare(v(b),'ar')};list=[...base].sort(sorter);page=1;draw()};
  th.addEventListener('click',go);th.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go()}})});pp.onchange=()=>{page=1;draw()};
-const fx=document.getElementById('sgfx'),FN={cl:'العميل',st:'الحالة',m:'الشهر'};let cur=null;
-const pick=(f,v,lb)=>{cur=cur&&cur.f===f&&cur.v===v?null:{f,v};document.querySelectorAll('[data-f]').forEach(el=>el.classList.toggle('on',!!cur&&el.dataset.f===cur.f&&el.dataset.v===cur.v));
- document.querySelectorAll('.sgk').forEach(k=>k.classList.toggle('has',!!cur&&!!k.querySelector('[data-f="'+(cur?cur.f:'')+'"]')));
- base=cur?rows.filter(r=>r.dataset[cur.f]===cur.v):rows;list=sorter?[...base].sort(sorter):base;page=1;draw();
- if(fx){fx.hidden=!cur;if(cur)fx.querySelector('span').textContent=FN[f]+': '+(lb||v)+' · '+base.length+' صف';}if(cur)t.scrollIntoView({behavior:'smooth',block:'nearest'})};
-document.querySelectorAll('.sgk [data-f]').forEach(el=>{const lb=el.querySelector('.sgcl')?el.querySelector('.sgcl').textContent:'';el.addEventListener('click',()=>pick(el.dataset.f,el.dataset.v,lb));if(el.tagName!=='BUTTON'){el.setAttribute('tabindex','0');el.setAttribute('role','button');el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();pick(el.dataset.f,el.dataset.v,lb)}})}});
-const c=document.getElementById('sgfxc');if(c)c.onclick=()=>{if(cur)pick(cur.f,cur.v)};draw()})();</script>
+window.kitRows=r=>{base=r;list=sorter?[...base].sort(sorter):base;page=1;draw()};draw()})();</script>
