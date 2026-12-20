@@ -9,6 +9,7 @@ $qs = trim((string)($_GET['s'] ?? ''));
 $allReq = crm_all_requests();
 $reqsOf = fn($c) => array_values(array_filter($allReq, fn($x) => in_array($x['id'], $c['reqs'] ?? [], true) || ($x['client'] ?? '') === $c['id']));
 $wcfg = crm_wathq_cfg(); $wready = crm_wathq_ready();
+$wqOff = true; // Wathq cancelled (Ahmed, 20 Dec 2026: «تفعيل Wathq ملغي، فلا تبنِ له أي شاشة أو خطوة»): its lookup and settings are hidden; uploading the CR with its QR stays
 $lgOn2 = sg_is_admin(); if ($lgOn2) require_once __DIR__ . '/../../api/legal-lib.php'; $LEG = $lgOn2 ? legal_all() : []; // legal action, main admin only (Ahmed, 20 Dec 2026)
 $clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) {
   $c = $c + ['kind' => 'company', 'name' => '', 'unified' => '', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'cname' => '', 'crole' => '', 'phone' => '', 'email' => '', 'note' => '', 'level' => 'new', 'owner' => ''];
@@ -121,7 +122,7 @@ elseif ($cAdd): ?><section class="card" id="crnew"><h2>إضافة عميل من 
 <p class="mu" style="margin:8px 0 0;font-size:13px">ارفع السجل (PDF من وزارة التجارة أفضل، حتى 8 ميجابايت). تُقرأ البيانات ورمز QR في متصفحك، وتراجعها قبل إضافة العميل. لو الشركة مسجلة من قبل، تُحدّث بياناتها.</p>
 <?php if ($crcWaiting): ?><h3 class="sub">بانتظار المراجعة</h3><ul style="margin:0;padding-inline-start:18px"><?php foreach ($crcWaiting as $wk => $wd) echo '<li><a href="?p=cl&amp;crd=' . e($wk) . '">' . e($wd['file']['o']) . '</a> <span class="mu">· رفعه ' . e($wd['by']) . ' · ' . ard(substr($wd['at'], 0, 10)) . '</span></li>'; ?></ul><?php endif; ?>
 </section><?php endif; ?>
-<?php if ($cAdd): ?><section class="card" id="wq"><h2>قراءة سجل تجاري <span class="pill <?= $wready ? 'ok' : 'wr' ?>"><?= $wready ? 'الربط مع واثق مفعّل' : 'واثق غير مفعّل: إدخال يدوي' ?></span></h2>
+<?php if ($cAdd && !$wqOff): ?><section class="card" id="wq"><h2>قراءة سجل تجاري <span class="pill <?= $wready ? 'ok' : 'wr' ?>"><?= $wready ? 'الربط مع واثق مفعّل' : 'واثق غير مفعّل: إدخال يدوي' ?></span></h2>
 <form method="post" class="form"><?= $hid('cl_wathq') ?><label>الرقم الموحد أو رقم السجل<input name="num" dir="ltr" inputmode="numeric" maxlength="10" required placeholder="7XXXXXXXXX" value="<?= e($wq['num'] ?? '') ?>"></label>
  <label style="display:flex;gap:6px;align-items:center;font-weight:400;align-self:end"><input type="checkbox" name="force" value="1" style="width:auto"> تجاهل النسخة المحفوظة</label><div class="acts" style="align-self:end"><button class="s">قراءة السجل</button></div></form>
 <p class="mu" style="margin:8px 0 0;font-size:13px">القراءة تتم من الخادم، والمفتاح لا يظهر في المتصفح. النتيجة تُحفظ 7 أيام لتقليل الاستعلامات. إذا لم يكن الربط مفعّلاً، اكتب البيانات من السجل في النموذج تحت، ويبقى الطلب ماشي.</p>
@@ -138,7 +139,7 @@ elseif ($cAdd): ?><section class="card" id="crnew"><h2>إضافة عميل من 
 <td class="num"><?= e(($c['unified'] ?? '') ?: (($c['cr'] ?? '') ?: '—')) ?></td><td><?= !empty($c['owner']) ? e(crm_user_name($c['owner'])) : '<span class="mu">بدون</span>' ?></td><td class="num"><?= $n ?></td><?php if ($acOn) { $A = $acc($c); echo '<td class="num">' . ($A['value'] ? money($A['value']) : '<span class="mu">—</span>') . '</td><td class="num">' . ($A['paid'] ? money($A['paid']) : '<span class="mu">—</span>') . '</td>'; } ?><td><?= ard(substr($c['upd'] ?? $c['created'], 0, 10)) ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?></section>
 <?php if ($cAdd): ?><section class="card" id="new"><h2>إضافة عميل يدوياً</h2><?= $clForm([], true) ?></section><?php endif; ?>
-<?php if ($isAdmin): ?><section class="card"><h2>إعدادات الربط مع واثق <span class="mu">للأدمن الرئيسي فقط</span></h2>
+<?php if ($isAdmin && !$wqOff): ?><section class="card"><h2>إعدادات الربط مع واثق <span class="mu">للأدمن الرئيسي فقط</span></h2>
 <p class="note">لم نشترك في واثق بعد. بعد الاشتراك، انسخ عنوان خدمة السجل التجاري ومفتاح الربط من حسابك في واثق. المفتاح يُحفظ على الخادم فقط ولا يظهر هنا بعد الحفظ.</p>
 <form method="post" class="form" style="margin-top:12px" autocomplete="off"><?= $hid('wq_set') ?>
  <label class="w2">عنوان خدمة السجل التجاري<input name="url" dir="ltr" placeholder="https://api.wathq.sa/..." value="<?= e($wcfg['url']) ?>"></label>

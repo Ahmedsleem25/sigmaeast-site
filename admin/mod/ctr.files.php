@@ -11,7 +11,7 @@ if (in_array($_GET['file'], ['ho', 'hos', 'hop'], true) && can('ctr')) {
     $out = $h['pair'] ? (ho_list($c)[$h['pair']] ?? null) : null; $E = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8');
     $row = null; foreach ($c['eqs'] ?? [] as $r) if ($r['eq'] === $h['eq']) $row = $r;
     header('Content-Type: text/html; charset=utf-8'); header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'unsafe-inline'; img-src 'self' data:");
-    $T = sd_txt('ar'); $isOut = $h['dir'] === 'out'; $title = 'محضر ' . ($isOut ? 'تسليم معدة للعميل' : 'استلام معدة من العميل');
+    sd_co_use($c['co'] ?? null); $T = sd_txt('ar'); $isOut = $h['dir'] === 'out'; $title = 'محضر ' . ($isOut ? 'تسليم معدة للعميل' : 'استلام معدة من العميل');
     $kick = 'محضر التسليم والاستلام · <span class="en">' . $E($h['no']) . '</span>';
     ?><!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title><?= $E($h['no']) ?> · <?= HO_DIR[$h['dir']] ?></title>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">

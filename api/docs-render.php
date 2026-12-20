@@ -8,8 +8,8 @@ function sd_head($T, $l, $sec = '', $kick = '', $title = '', $sub = '') {
   ob_start(); ?>
 <div class="hd"><span class="sec"><?= e($sec) ?></span><img src="/logo-lg.webp" alt="<?= $en ? 'Sigma' : 'سجما' ?>"></div>
 <div class="idn"><div><?php if ($kick !== '') echo '<div class="kick">' . $kick . '</div>'; ?><h1><?= e($title) ?></h1><?php if ($sub !== '') echo '<p class="sub en">' . e($sub) . '</p>'; ?></div>
-<div class="co en" style="text-align:<?= $en ? 'right' : 'left' ?>"><b>SIGMA ALMIMARIYA CONTRACTING CO.</b><?= $en ? '' : '<span style="font-family:\'Readex Pro\'">' . SD_CO_AR . '</span>' ?><span>CR <?= SD_CR ?> · VAT <?= SD_TAX ?></span></div></div>
-<div class="cts"><span><?= $en ? 'WhatsApp' : 'واتساب' ?> <b class="en"><?= SD_PHONE ?></b></span><span><?= $en ? 'Phone' : 'هاتف' ?> <b class="en"><?= SD_TEL ?></b></span><span><b class="en"><?= SD_MAIL ?></b></span><span><b class="en">www.sigmaeast.com</b></span><span><?= $en ? 'Al Nadwah St., Riyadh 14813' : 'شارع الندوة، الرياض <span class="en">14813</span>' ?> · <span class="en"><?= SD_NA ?></span></span></div>
+<div class="co en" style="text-align:<?= $en ? 'right' : 'left' ?>"><b><?= e(sd_co('co_en') === SD_CO_EN ? 'SIGMA ALMIMARIYA CONTRACTING CO.' : mb_strtoupper(sd_co('co_en'))) ?></b><?= $en ? '' : '<span style="font-family:\'Readex Pro\'">' . e(sd_co('co_ar')) . '</span>' ?><span>CR <?= e(sd_co('cr')) ?> · VAT <?= e(sd_co('tax')) ?></span></div></div>
+<div class="cts"><span><?= $en ? 'WhatsApp' : 'واتساب' ?> <b class="en"><?= e(sd_co('phone')) ?></b></span><span><?= $en ? 'Phone' : 'هاتف' ?> <b class="en"><?= e(sd_co('tel')) ?></b></span><span><b class="en"><?= e(sd_co('mail')) ?></b></span><span><b class="en">www.sigmaeast.com</b></span><span><?= e(sd_co($en ? 'addr_en' : 'addr_ar')) ?> · <span class="en"><?= e(sd_co('na')) ?></span></span></div>
 <?php return ob_get_clean(); }
 
 // Arabic documents show dates with the month's Arabic name (20 ديسمبر 2026); display only, stored dates and numbers stay as issued
@@ -21,10 +21,10 @@ function sd_ar_dates($html) {
 }
 
 function sd_vblock($T, $no, $hash, $v, $l) {
-  $s = sd_settings(); $vu = SIGMA_SITE . '/verify/?n=' . rawurlencode($no);
+  $vu = SIGMA_SITE . '/verify/?n=' . rawurlencode($no);
   ob_start(); ?>
-<div class="vb"><div><b><?= $T['v_t'] ?></b><br><?= $T['v_co'] ?>: <b><?= $l === 'en' ? SD_CO_EN : SD_CO_AR ?></b>
-<?php if ($s['unified'] !== '') echo ' · ' . $T['v_uni'] . ': <b class="en">' . e($s['unified']) . '</b>'; ?> · <?= $T['v_tax'] ?>: <b class="en"><?= SD_TAX ?></b> · <?= $T['v_cr'] ?>: <b class="en"><?= SD_CR ?></b> · <?= $T['v_na'] ?>: <b class="en"><?= SD_NA ?></b>
+<div class="vb"><div><b><?= $T['v_t'] ?></b><br><?= $T['v_co'] ?>: <b><?= e(sd_co($l === 'en' ? 'co_en' : 'co_ar')) ?></b>
+<?php if (sd_co('unified') !== '') echo ' · ' . $T['v_uni'] . ': <b class="en">' . e(sd_co('unified')) . '</b>'; ?> · <?= $T['v_tax'] ?>: <b class="en"><?= e(sd_co('tax')) ?></b> · <?= $T['v_cr'] ?>: <b class="en"><?= e(sd_co('cr')) ?></b> · <?= $T['v_na'] ?>: <b class="en"><?= e(sd_co('na')) ?></b>
 <div class="w"><?= $T['v_warn'] ?></div><div><?= $T['v_scan'] ?> <span class="en">sigmaeast.com/verify</span> · <?= $T['v_hash'] ?>: <span class="en"><?= e(substr($hash, 0, 16)) ?></span><?= $v ? ' · ' . $T['v_ver'] . ' <span class="en">' . (int)$v . '</span>' : '' ?></div></div>
 <div class="qr" data-qr="<?= e($vu) ?>" aria-label="QR"></div></div>
 <?php return ob_get_clean(); }
@@ -48,10 +48,10 @@ function sd_totals_html($Tt, $vat, $T) {
     . '<div><span>' . $T['vat'] . ' ' . e(qs_num($vat)) . '%</span><b class="en">' . qs_money($Tt['vat']) . '</b></div><div class="g"><span>' . $T['total'] . '</span><b class="en">' . qs_money($Tt['total']) . '</b></div></div>';
 }
 function sd_pay_html($q, $Tt, $T, $l) {
-  $s = sd_settings();
+  $s = ['acct' => sd_co('acct'), 'bank' => sd_co('bank'), 'iban' => sd_co('iban')];
   $h = '<h2>' . $T['paytitle'] . '</h2><p style="margin:0 0 6px">' . e($q['pay']) . '</p><table><tr><th>' . $T['inst'] . '</th><th>' . $T['pct'] . '</th><th>' . $T['amt'] . '</th></tr>';
   foreach ($q['inst'] as $p) $h .= '<tr><td>' . e($p[0]) . '</td><td class="n">' . e(qs_num($p[1])) . '%</td><td class="n">' . qs_money($Tt['total'] * $p[1] / 100) . '</td></tr>';
-  $h .= '</table><p class="h72">' . $T['72'] . '</p><p style="margin:4px 0;color:var(--tx)">' . $T['bank'] . ': ' . $T['acct'] . ' <b>' . e($l === 'en' ? SD_CO_EN : ($s['acct'] ?: SD_CO_AR)) . '</b>'
+  $h .= '</table><p class="h72">' . $T['72'] . '</p><p style="margin:4px 0;color:var(--tx)">' . $T['bank'] . ': ' . $T['acct'] . ' <b>' . e($l === 'en' ? sd_co('co_en') : $s['acct']) . '</b>'
     . ($s['bank'] !== '' ? ' · ' . $T['bankn'] . ' <b>' . e($s['bank']) . '</b>' : '') . ($s['iban'] !== '' ? ' · ' . $T['iban'] . ' <b class="en">' . e($s['iban']) . '</b>' : '') . '</p>';
   return $h;
 }
@@ -79,10 +79,10 @@ function sd_sig_html($seal, $sig, $T, $acc) {
   $imgs = ''; foreach ([$seal, $sig] as $x) if ($x && ($u = sd_img_inline($x))) $imgs .= '<img src="' . $u . '" alt="">';
   return '<div class="sig"><div>' . $T['for_sigma'] . ($imgs ? '<div class="imgs">' . $imgs . '</div>' : '') . '</div><div>' . $T['client_ok'] . ($acc ? '<div style="color:var(--ink);margin-top:8px">' . $acc . '</div>' : '') . '</div></div>';
 }
-function sd_ft($T, $l = 'ar') { return '<div class="ft"><b>' . ($l === 'en' ? SD_CO_EN : SD_CO_AR) . '</b><span>' . implode(' · ', array_map('e', $T['ft'])) . '</span></div><div class="edge"></div>'; }
+function sd_ft($T, $l = 'ar') { return '<div class="ft"><b>' . e(sd_co($l === 'en' ? 'co_en' : 'co_ar')) . '</b><span>' . implode(' · ', array_map('e', $T['ft'])) . '</span></div><div class="edge"></div>'; }
 
 function sd_render_quote($ver, $st) {
-  $l = $ver['lang'] ?? 'ar'; $T = sd_txt($l); $q = $ver['q']; $R = $ver['req']; $Tt = $ver['T']; $no = $R['no'];
+  sd_co_use($ver['co'] ?? null); $l = $ver['lang'] ?? 'ar'; $T = sd_txt($l); $q = $ver['q']; $R = $ver['req']; $Tt = $ver['T']; $no = $R['no'];
   $deliv = $st['delivery'] ?? '';
   $acc = (!empty($st['accepted']) && $st['accepted']['v'] === $ver['v']) ? $T['accepted_by'] . ': ' . e($st['accepted']['name']) . ' · <span class="en">' . e(substr($st['accepted']['at'], 0, 16)) . '</span>' : '';
   ob_start(); ?>
@@ -91,7 +91,7 @@ function sd_render_quote($ver, $st) {
 <div class="meta">
  <div><span><?= $T['no'] ?></span><b class="en"><?= e($no) ?></b></div><div><span><?= $T['req'] ?></span><b class="en"><?= e($R['no']) ?></b><br><small style="color:var(--tx)"><?= $T['reqd'] ?> <span class="en"><?= e(substr($R['ts'] ?? '', 0, 10)) ?></span></small></div>
  <div><span><?= $T['date'] ?></span><b class="en"><?= e($q['date']) ?></b><br><small style="color:var(--tx)"><?= $T['valid'] ?> <span class="en"><?= e(sd_exp($ver)) ?></span></small></div>
- <div><span><?= $T['wa'] ?></span><b class="en"><?= e(SD_PHONE) ?></b></div>
+ <div><span><?= $T['wa'] ?></span><b class="en"><?= e(sd_co('phone')) ?></b></div>
  <div><span><?= $T['client'] ?></span><b><?= e($R['name'] ?? '') ?></b></div>
  <div><span><?= $T['site'] ?></span><b><?= e($R['city'] ?? '') ?></b><?= !empty($R['site']) ? '<br><small style="color:var(--tx)">' . e($R['site']) . '</small>' : '' ?><?= !empty($R['map']) && preg_match('#^https://#', $R['map']) ? '<br><a href="' . e($R['map']) . '" target="_blank" rel="noopener nofollow">' . $T['map'] . '</a>' : '' ?></div>
  <div><span><?= $T['start'] ?></span><b class="en"><?= e($R['start'] ?: '—') ?></b></div>
@@ -111,7 +111,7 @@ function sd_render_quote($ver, $st) {
 <?php $o = ob_get_clean(); return $l === 'en' ? $o : sd_ar_dates($o); }
 
 function sd_render_contract($c, $l) {
-  $T = sd_txt($l); $R = $c['req']; $q = $c['q']; $Tt = $c['T'];
+  sd_co_use($c['co'] ?? null); $T = sd_txt($l); $R = $c['req']; $q = $c['q']; $Tt = $c['T'];
   $acc = $c['state'] === 'active' ? ($l === 'en' ? 'Signed copy approved on ' : 'اعتُمدت النسخة الموقعة بتاريخ ') . '<span class="en">' . e(substr($c['active_at'] ?? '', 0, 10)) . '</span>' : '';
   ob_start(); ?>
 <div class="doc" lang="<?= $l ?>" dir="<?= $l === 'en' ? 'ltr' : 'rtl' ?>"<?= $l === 'en' ? ' style="text-align:left"' : '' ?>>
@@ -119,7 +119,7 @@ function sd_render_contract($c, $l) {
 <div class="meta">
  <div><span><?= $T['cno'] ?></span><b class="en"><?= e($c['no']) ?></b></div><div><span><?= $T['qref'] ?></span><b class="en"><?= e($c['qno']) ?></b><br><small style="color:var(--tx)"><?= $T['v_ver'] ?> <span class="en"><?= (int)$c['qv'] ?></span></small></div>
  <div><span><?= $T['date'] ?></span><b class="en"><?= e(substr($c['at'], 0, 10)) ?></b></div><div><span><?= $T['deliv'] ?></span><b class="en"><?= e($c['delivery'] ?: '—') ?></b></div>
- <div><span><?= $T['party1'] ?></span><b><?= $l === 'en' ? SD_CO_EN : SD_CO_AR ?></b><br><small class="en" style="color:var(--tx)">CR <?= SD_CR ?> · VAT <?= SD_TAX ?></small></div>
+ <div><span><?= $T['party1'] ?></span><b><?= e(sd_co($l === 'en' ? 'co_en' : 'co_ar')) ?></b><br><small class="en" style="color:var(--tx)">CR <?= e(sd_co('cr')) ?> · VAT <?= e(sd_co('tax')) ?></small></div>
  <div><span><?= $T['party2'] ?></span><b><?= e($R['name'] ?? '') ?></b></div>
  <div><span><?= $T['site'] ?></span><b><?= e($R['city'] ?? '') ?></b><?= !empty($R['site']) ? '<br><small style="color:var(--tx)">' . e($R['site']) . '</small>' : '' ?></div>
  <div><span><?= $T['period'] ?></span><b><?= e($R['period'] ?? '') ?></b><br><small style="color:var(--tx)"><?= $T['start'] ?> <span class="en"><?= e($R['start'] ?: '—') ?></span></small></div>

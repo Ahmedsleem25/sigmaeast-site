@@ -12,7 +12,8 @@ if ($act === 'q_issue') {
   $targets = []; foreach ((array)($_POST['tg'] ?? []) as $t) { $t = (string)$t; [$k, $tid] = array_pad(explode(':', $t, 2), 2, ''); if (($k === 'eq' && isset($eq[$tid])) || ($k === 'crew' && isset($crews[$tid]))) $targets[] = $t; }
   $dst = []; foreach (array_merge(array_keys(SD_CHK_EQ), array_keys(SD_CHK_OP), array_keys(SD_CHK_VEH), array_keys(SD_CHK_VDR)) as $k) $dst[$k] = array_key_exists($_POST['dst'][$k] ?? '', SD_DOC_ST) ? $_POST['dst'][$k] : 'del';
   $lang = ($_POST['lang'] ?? '') === 'en' ? 'en' : 'ar';
-  if (!$R || !$q) $msg = 'احفظ بنود عرض السعر أولاً ثم أصدر النسخة.';
+  if ($pm = sd_pay_missing()) $msg = 'أكمل بيانات الحساب البنكي باسم الشركة في الإعدادات أولاً (' . implode('، ', $pm) . ')، لأن العرض لا يصدر ببيانات دفع ناقصة.';
+  elseif (!$R || !$q) $msg = 'احفظ بنود عرض السعر أولاً ثم أصدر النسخة.';
   elseif (!array_filter($q['items'], fn($it) => ($it['who'] ?? 'sigma') === 'sigma' && $it['price'] > 0)) $msg = 'لا يوجد بند مسعّر. سعّر بنداً واحداً على الأقل.';
   elseif ($crewErr = qs_crew_err($q)) $msg = $crewErr;
   elseif ($ctr && $ctr['state'] !== 'rejected' && $ctr['state'] !== 'issued') $msg = 'يوجد عقد ' . $ctr['no'] . ' لهذا العرض. ألغِ العقد أولاً بطلب رسمي قبل إصدار نسخة جديدة.';
@@ -22,7 +23,7 @@ if ($act === 'q_issue') {
     $ver = ['v' => count($vs) + 1, 'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'q' => $q, 'T' => $T,
       'req' => ['no' => $R['no'] ?? strtoupper($id), 'ts' => $R['ts'] ?? '', 'name' => $R['name'] ?? '', 'phone' => $R['phone'] ?? '', 'city' => $R['city'] ?? '', 'site' => $R['site'] ?? '', 'map' => $R['map'] ?? '',
         'start' => $R['start'] ?? '', 'period' => $R['period'] ?? '', 'equipment' => $R['equipment'] ?? '', 'operator' => $R['operator'] ?? '', 'cost' => $R['cost'] ?? []],
-      'targets' => $targets, 'docs' => sd_checklist($targets, $op, $eq, $crews), 'dst' => $dst, 'op' => $op, 'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'tv' => 2]; // tv 2: payment independence clause
+      'targets' => $targets, 'docs' => sd_checklist($targets, $op, $eq, $crews), 'dst' => $dst, 'op' => $op, 'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'tv' => 2, 'co' => sd_co_all()]; // tv 2: payment independence clause; co: company details printed on it
     $ver['q']['date'] = date('Y-m-d');
     $ver['hash'] = sd_hash([$ver['v'], $ver['lang'], $ver['q'], $ver['T'], $ver['req'], $ver['docs'], $ver['dst'], $ver['seal'], $ver['sig']]);
     $vs[] = $ver; $all[$id] = $vs; sigma_json_put('qver.json', $all);
@@ -71,7 +72,8 @@ if ($act === 'q_book') {
 }
 if ($act === 'c_issue') {
   $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $ver = sd_latest($id); $st = sd_state($id); $lang = in_array($_POST['lang'] ?? '', ['ar', 'en', 'both'], true) ? $_POST['lang'] : 'ar';
-  if (!$ver || empty($st['accepted']) || $st['accepted']['v'] !== $ver['v']) $msg = 'إصدار العقد يتفعل بعد موافقة العميل على آخر نسخة من العرض.';
+  if ($pm = sd_pay_missing()) $msg = 'أكمل بيانات الحساب البنكي باسم الشركة في الإعدادات أولاً (' . implode('، ', $pm) . ')، لأن العقد لا يصدر ببيانات دفع ناقصة.';
+  elseif (!$ver || empty($st['accepted']) || $st['accepted']['v'] !== $ver['v']) $msg = 'إصدار العقد يتفعل بعد موافقة العميل على آخر نسخة من العرض.';
   elseif (($cur = sd_contract_of($id)) && $cur['state'] !== 'void') $msg = 'يوجد عقد ' . $cur['no'] . ' لهذا العرض بالفعل.';
   else {
     require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qc-lib.php';
@@ -80,7 +82,7 @@ if ($act === 'c_issue') {
     $housing = $hw === 'sigma' ? ['على سجما', 'On Sigma'] : ($hw === 'na' || !$ver['op'] ? ['لا ينطبق (بدون مشغّل)', 'Not applicable (without operator)'] : ['على المستأجر', 'On the renter']);
     $c = ['id' => $cid, 'no' => 'SC-' . date('Y') . '-' . str_pad((string)($n + 1), 4, '0', STR_PAD_LEFT), 'qid' => $id, 'qno' => $ver['req']['no'], 'qv' => $ver['v'], 'acc_at' => $st['accepted']['at'], 'acc_name' => $st['accepted']['name'],
       'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'req' => $ver['req'], 'q' => $ver['q'], 'T' => $ver['T'], 'eqs' => $ver['docs'], 'housing' => $housing, 'delivery' => $st['delivery'] ?? '',
-      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => [], 'tv' => 2];
+      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => [], 'tv' => 2, 'co' => sd_co_all()];
     $c['hash'] = sd_hash([$c['no'], $c['qno'], $c['qv'], $c['lang'], $c['q'], $c['T'], $c['eqs'], $c['housing'], $c['delivery'], $c['seal'], $c['sig']]);
     $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
     sg_audit('إصدار عقد', $c['no'], 'مرتبط بعرض ' . $c['qno'] . ' نسخة ' . $c['qv'] . ' · ' . qs_money($c['T']['total']));
@@ -109,13 +111,28 @@ if (in_array($act, ['c_review', 'c_void'], true)) {
   }
 }
 if ($act === 'st_save') {
-  $s = sd_settings();
-  $s['unified'] = preg_replace('/[^0-9]/', '', (string)($_POST['unified'] ?? '')); $s['bank'] = sigma_clean($_POST['bank'] ?? '', 80);
-  $s['iban'] = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)($_POST['iban'] ?? ''))); $s['acct'] = sigma_clean($_POST['acct'] ?? '', 120) ?: SD_CO_AR;
+  // final design file (20 Dec 2026): the IBAN was found empty after an earlier save. Arabic digits are read as digits,
+  // and a field left empty never wipes a saved value unless «مسح» is ticked for it.
+  $s = sd_settings(); $old = $s; $keep = fn($k, $v) => ($v === '' && empty($_POST['clr'][$k])) ? ($old[$k] ?? '') : $v;
+  $s['unified'] = $keep('unified', preg_replace('/[^0-9]/', '', sd_digits($_POST['unified'] ?? '')));
+  $s['bank'] = $keep('bank', sigma_clean($_POST['bank'] ?? '', 80));
+  $ib = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', sd_digits($_POST['iban'] ?? ''))); $ibRaw = trim((string)($_POST['iban'] ?? ''));
+  $s['iban'] = $keep('iban', $ib); $s['acct'] = sigma_clean($_POST['acct'] ?? '', 120) ?: ($old['acct'] ?: SD_CO_AR);
   $s['extra_terms'] = mb_substr(trim(strip_tags((string)($_POST['extra_terms'] ?? ''))), 0, 2000);
-  if ($s['iban'] !== '' && !preg_match('/^SA\d{22}$/', $s['iban'])) $msg = 'رقم الآيبان السعودي يبدأ بـ SA ويليه 22 رقماً.';
+  $co = $s['co'] ?? []; foreach (SD_CO_KEYS as $k => $_) if (isset($_POST['co'][$k])) { $v = sigma_clean(in_array($k, ['cr', 'tax'], true) ? preg_replace('/[^0-9]/', '', sd_digits($_POST['co'][$k])) : sd_digits($_POST['co'][$k]), 160); $co[$k] = $v; }
+  $s['co'] = $co;
+  if ($ibRaw !== '' && $ib === '') $msg = 'رقم الآيبان المكتوب غير مقروء. اكتبه بالحروف والأرقام: SA ويليه 22 رقماً.';
+  elseif ($s['iban'] !== '' && !preg_match('/^SA\d{22}$/', $s['iban'])) $msg = 'رقم الآيبان السعودي يبدأ بـ SA ويليه 22 رقماً.';
   elseif ($s['unified'] !== '' && !preg_match('/^7\d{9}$/', $s['unified'])) $msg = 'الرقم الموحد للمنشأة 10 أرقام يبدأ بـ 7.';
-  else { sd_settings_put($s); sg_audit('تعديل بيانات التحقق والحساب', 'الإعدادات', 'الموحد ' . ($s['unified'] ?: '—') . ' · البنك ' . ($s['bank'] ?: '—')); $msg = 'حُفظت بيانات التحقق. تظهر على النسخ الجديدة فقط.'; }
+  elseif (($co['cr'] ?? '') !== '' && !preg_match('/^\d{10}$/', $co['cr'])) $msg = 'السجل التجاري 10 أرقام.';
+  elseif (($co['tax'] ?? '') !== '' && !preg_match('/^3\d{13}3$/', $co['tax'])) $msg = 'الرقم الضريبي 15 رقماً يبدأ وينتهي بالرقم 3.';
+  elseif (($co['mail'] ?? '') !== '' && !filter_var($co['mail'], FILTER_VALIDATE_EMAIL)) $msg = 'البريد غير صحيح.';
+  else {
+    $chg = []; foreach (['unified' => 'الرقم الموحد', 'bank' => 'البنك', 'iban' => 'الآيبان', 'acct' => 'اسم الحساب', 'extra_terms' => 'الشروط الإضافية'] as $k => $lb) if (($old[$k] ?? '') !== $s[$k]) $chg[] = $lb . (($s[$k] === '' && ($old[$k] ?? '') !== '') ? ' (مُسح)' : '');
+    foreach (SD_CO_KEYS as $k => [$lb, $_]) if (($old['co'][$k] ?? '') !== ($co[$k] ?? '')) $chg[] = $lb;
+    sd_settings_put($s); sg_audit('تعديل بيانات الشركة والحساب', 'الإعدادات', $chg ? 'تغيّر: ' . implode('، ', $chg) : 'بدون تغيير');
+    $msg = 'حُفظت بيانات الشركة. تظهر على العروض والعقود الجديدة، والنسخ الصادرة تبقى ببياناتها.';
+  }
 }
 if ($act === 'st_img' || $act === 'st_img_del') {
   $k = ($_POST['k'] ?? '') === 'sig' ? 'sig' : 'seal'; $kl = $k === 'sig' ? 'التوقيع' : 'الختم'; $s = sd_settings();

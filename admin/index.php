@@ -330,7 +330,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'العملاء والفريق'],
   'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'rep', 'التقارير'],
   'rates' => ['الأسعار والشروط', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01', 'set', 'الإعدادات'],
-  'stamp' => ['الختم والتوقيع وبيانات التحقق', 'M8 3h8v6l3 3v3H5v-3l3-3zM5 19h14', 'admin', 'الإعدادات'],
+  'stamp' => ['بيانات الشركة والختم والتوقيع', 'M8 3h8v6l3 3v3H5v-3l3-3zM5 19h14', 'admin', 'الإعدادات'],
   'usr' => ['المستخدمون والصلاحيات', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6M19 8v4M17 10h4', 'usr', 'الإعدادات'],
   'log' => ['سجل النشاط', 'M4 6h16M4 12h16M4 18h10', 'usr', 'الإعدادات'],
   'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2', 'admin', 'الإعدادات'],
@@ -622,6 +622,16 @@ if (!$auth): ?>
  if (sg_is_admin()) { require_once __DIR__ . '/../api/legal-lib.php'; $lgCl2 = crm_clients(); foreach (legal_open() as $lcid => $lr) if (isset($lgCl2[$lcid])) { $le0 = legal_last($lr); $todo[] = ['pr', 'قضية مفتوحة', $lgCl2[$lcid]['name'], LEGAL_ST[$lr['st']][0] . ($le0 ? ' · آخر حدث: ' . mb_substr($le0['text'], 0, 70) : ''), $le0 ? strip_tags(ard($le0['date'])) : '', '', '?p=cl&c=' . $lcid . '#legal', 'متابعة القضية']; } }
  if (can('req')) { $okC = sd_contracts(); foreach ($reqs as $r) if (($r['status'] ?? '') === 'وافق العميل') { $hasC = false; foreach ($okC as $cc) if (($cc['qid'] ?? '') === $r['id'] && ($cc['state'] ?? '') !== 'void') $hasC = true; if (!$hasC) $todo[] = ['ok', 'العميل وافق على العرض', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · طلب ' . ($r['no'] ?? ''), 'العقد لسه ما صدرش', '', '?q=' . $r['id'] . '#flow', 'إصدار العقد']; } }
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
+ // final design file (20 Dec 2026): counts with a direct action for what blocks the work: papers not uploaded, unverified clients,
+ // equipment without a default price, missing company payment details, and two-step sign-in for the main admin
+ if ($fleetOn) { $flDocs = fl_docs(); $msE = 0; $msD = 0; $paperK = fn($ks) => array_diff_key($ks, ['svc' => 1, 'insp' => 1]);
+  foreach ($flEqAll as $fid => $fx) foreach ($paperK(fl_doc_kinds('eq', $fx)) as $fk => $_) if (fl_doc_state(fl_doc_of($flDocs, 'eq', $fid, $fk)) === 'missing') $msE++;
+  foreach ($flDr as $fid => $fx) foreach ($paperK(FL_DOCS_DRV) as $fk => $_) if (fl_doc_state(fl_doc_of($flDocs, 'drv', $fid, $fk)) === 'missing') $msD++;
+  if ($msE + $msD) $todo[] = ['pr', 'أوراق رسمية غير مرفوعة', ($msE + $msD) . ' ورقة', $msE . ' للمعدات · ' . $msD . ' للسواقين', '', '', '?p=docs', 'رفع الأوراق']; }
+ if (can('co')) { $unv = 0; foreach (crm_clients() as $ucl) if (($ucl['level'] ?? 'new') === 'new') $unv++; if ($unv) $todo[] = ['wr', 'عملاء غير موثقين', $unv . ' عميل', 'وثّقهم برفع السجل التجاري وقراءة QR', '', '', '?p=cl&l=new', 'توثيق العملاء']; }
+ if (can('set')) { $rtE = sigma_rates()['eq']; $noPr = 0; foreach (SIGMA_EQ as $rm => $_) if (!array_filter(array_map('floatval', (array)($rtE[$rm] ?? [])))) $noPr++; if ($noPr) $todo[] = ['wr', 'معدات بدون سعر افتراضي', $noPr . ' من ' . count(SIGMA_EQ) . ' موديل', 'أي عرض يصدر قبل تسعيرها يطلع بسعر صفر', '', '', '?rates=1', 'إدخال الأسعار']; }
+ if (sg_is_admin() && ($pmis = sd_pay_missing())) $todo[] = ['dg', 'بيانات الحساب البنكي ناقصة', implode('، ', $pmis), 'العروض والعقود لا تصدر قبل إكمالها', '', 'dg', '?p=stamp', 'إكمال البيانات'];
+ if (sg_is_admin() && !sg_totp_enabled()) $todo[] = ['pr', 'التحقق بخطوتين غير مفعّل', 'حساب الأدمن الرئيسي', 'فعّله من الدخول والأمان بتطبيق المصادقة على جوالك', '', '', '?p=acc#sec', 'تفعيل'];
 ?>
 <div class="app">
 <aside class="side">

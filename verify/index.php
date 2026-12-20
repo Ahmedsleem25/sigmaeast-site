@@ -23,7 +23,7 @@ $s = sd_settings();
 <form method="get"><input name="n" value="<?= e($n) ?>" placeholder="SG-… أو SC-…" required maxlength="40" aria-label="رقم المستند"><button>تحقق</button></form>
 <?php if ($limited): ?><p class="bad">محاولات كثيرة. حاول بعد قليل.</p>
 <?php elseif ($n !== '' && !$r): ?><p class="bad">لا يوجد مستند صادر من سجما بهذا الرقم. لا تعتمد المستند وتواصل معنا على <span class="en"><?= SD_PHONE ?></span>.</p>
-<?php elseif ($r): ?><p class="okb">هذا المستند صادر من <?= SD_CO_AR ?>.</p>
+<?php elseif ($r): ?><p class="okb">هذا المستند صادر من <?= e(sd_co('co_ar')) ?>.</p>
 <div class="res">
  <div><span>النوع</span><b><?= $r['type'] === 'contract' ? 'عقد تأجير معدات' : 'عرض سعر تأجير معدات' ?></b></div>
  <div><span>الرقم</span><b class="en"><?= e($r['no']) ?></b></div>
@@ -34,5 +34,5 @@ $s = sd_settings();
  <div><span>بصمة النسخة</span><b class="en"><?= e($r['hash']) ?></b></div>
 </div><p style="color:var(--tx);font-size:12.5px">قارن الإجمالي والبصمة بما في المستند الذي معك. أي اختلاف يعني أن المستند معدّل.</p><?php endif; ?>
 <p style="color:#9a3412;font-size:12.5px;margin-top:14px">لا تعتمد أي عرض أو تحويل من رقم أو حساب شخصي. التحويل لحساب باسم الشركة فقط.</p>
-<p style="color:var(--mu);font-size:12px"><?= SD_CO_AR ?><?= $s['unified'] !== '' ? ' · الرقم الموحد <span class="en">' . e($s['unified']) . '</span>' : '' ?> · الرقم الضريبي <span class="en"><?= SD_TAX ?></span> · السجل التجاري <span class="en"><?= SD_CR ?></span></p></div>
+<p style="color:var(--mu);font-size:12px"><?= e(sd_co('co_ar')) ?><?= $s['unified'] !== '' ? ' · الرقم الموحد <span class="en">' . e($s['unified']) . '</span>' : '' ?> · الرقم الضريبي <span class="en"><?= e(sd_co('tax')) ?></span> · السجل التجاري <span class="en"><?= e(sd_co('cr')) ?></span></p></div>
 </body></html>

@@ -23,6 +23,23 @@ function sd_settings() {
   return $s + ['unified' => '', 'bank' => '', 'iban' => '', 'acct' => SD_CO_AR, 'extra_terms' => '', 'seal' => null, 'sig' => null, 'seal_hist' => [], 'sig_hist' => []];
 }
 function sd_settings_put($s) { sigma_json_put('settings.json', $s); }
+// company details: entered once in Settings and printed on every document (final design file, 20 Dec 2026).
+// An empty field falls back to the details already used on the documents; nothing is made up.
+const SD_CO_KEYS = ['co_ar' => ['اسم الشركة بالعربي', SD_CO_AR], 'co_en' => ['اسم الشركة بالإنجليزي', SD_CO_EN], 'cr' => ['السجل التجاري', SD_CR], 'tax' => ['الرقم الضريبي', SD_TAX],
+  'na' => ['العنوان الوطني (الرمز المختصر)', SD_NA], 'addr_ar' => ['العنوان بالعربي', 'شارع الندوة، الرياض 14813'], 'addr_en' => ['العنوان بالإنجليزي', 'Al Nadwah St., Riyadh 14813'],
+  'phone' => ['واتساب', SD_PHONE], 'tel' => ['الهاتف', SD_TEL], 'mail' => ['البريد', SD_MAIL]];
+function sd_co_all() {
+  $s = sd_settings(); $o = [];
+  foreach (SD_CO_KEYS as $k => [$l, $d]) $o[$k] = trim((string)($s['co'][$k] ?? '')) !== '' ? $s['co'][$k] : $d;
+  return $o + ['unified' => $s['unified'], 'bank' => $s['bank'], 'iban' => $s['iban'], 'acct' => $s['acct'] ?: $o['co_ar']];
+}
+// documents print the details they were issued with; older documents without a copy use the current details
+function sd_co_use($snap) { $GLOBALS['SD_CO_SNAP'] = is_array($snap) ? $snap + sd_co_all() : null; }
+function sd_co($k) { $a = $GLOBALS['SD_CO_SNAP'] ?? null; $a = $a ?: sd_co_all(); return (string)($a[$k] ?? ''); }
+// payment details a quote or contract cannot be issued without (no transfer to a personal account: company account only)
+function sd_pay_missing() { $s = sd_settings(); $m = []; if ($s['iban'] === '') $m[] = 'رقم الآيبان'; if ($s['bank'] === '') $m[] = 'اسم البنك'; return $m; }
+// Arabic and Persian digits typed in a form count as the same digits
+function sd_digits($v) { return strtr((string)$v, ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9', '۰' => '0', '۱' => '1', '۲' => '2', '۳' => '3', '۴' => '4', '۵' => '5', '۶' => '6', '۷' => '7', '۸' => '8', '۹' => '9']); }
 
 // ---------- stamp and signature (private files, never served on their own) ----------
 function sd_img_save($up) {
@@ -118,13 +135,13 @@ function sd_txt($l) {
     'v_t' => 'التحقق من صحة المستند', 'v_co' => 'اسم الشركة', 'v_uni' => 'الرقم الموحد', 'v_tax' => 'رقم التسجيل الضريبي', 'v_cr' => 'السجل التجاري', 'v_na' => 'العنوان الوطني',
     'v_warn' => 'لا تعتمد أي عرض أو تحويل من رقم أو حساب شخصي. التحويل لحساب باسم الشركة فقط، والتواصل الرسمي من أرقام سجما وبريدها ونطاقها المعلنة.', 'v_scan' => 'امسح الرمز أو ادخل رقم المستند في', 'v_hash' => 'بصمة النسخة', 'v_ver' => 'نسخة',
     'for_sigma' => 'عن سجما', 'client_ok' => 'اعتماد العميل', 'accepted_by' => 'وافق إلكترونياً', 'until' => 'العرض صالح حتى',
-    'ft' => ['www.sigmaeast.com', 'السبت إلى الخميس 8 ص إلى 6 م، والجمعة مغلق', SD_PHONE . ' · ' . SD_MAIL, 'نرد خلال ساعة في أوقات العمل'],
+    'ft' => ['www.sigmaeast.com', 'السبت إلى الخميس 8 ص إلى 6 م، والجمعة مغلق', sd_co('phone') . ' · ' . sd_co('mail'), 'نرد خلال ساعة في أوقات العمل'],
     'prevail' => 'حُرّر هذا العقد باللغتين العربية والإنجليزية، والنص العربي هو المعتمد عند أي اختلاف.',
     'pre' => 'أُبرم هذا العقد بناءً على عرض السعر رقم %s المعتمد من العميل بتاريخ %s، وتنتقل بنوده وأسعاره إلى هذا العقد دون تغيير إلا بطلب رسمي موافق عليه.',
     'party1' => 'الطرف الأول (المؤجر)', 'party2' => 'الطرف الثاني (المستأجر)', 'eqlist' => 'المعدات المؤجرة', 'code' => 'الكود', 'chassis' => 'رقم الهيكل', 'crew_of' => 'ضمن', 'period' => 'المدة',
     'c_terms' => 'الشروط الأساسية', 'kq' => 'عرض السعر', 'kc' => 'العقد', 'sub_q' => 'Equipment Rental Quotation', 'sub_c' => 'Equipment Rental Contract',
-    'indep_t' => 'استقلال الالتزام بالسداد',
-    'indep' => 'هذا العقد عقد تأجير معدات فقط، ويلتزم المستأجر بسداد الأجرة والمستحقات في مواعيدها المحددة فيه، ولا يرتبط هذا الالتزام بتحصيل المستأجر لمستحقاته من مالك المشروع أو من أي طرف آخر، ولا يجوز تأخير السداد أو تعليقه أو إجراء مقاصة لهذا السبب.',
+    'indep_t' => 'بند استقلال الالتزام بالسداد',
+    'indep' => 'هذا العقد عقد تأجير معدات فقط، ولا يرتبط التزام المستأجر بسداد الأجرة المستحقة في مواعيدها المحددة في هذا العقد، سواء أكانت أسبوعية أم في نهاية الشهر الميلادي، بتحصيل المستأجر أي مبالغ من الشركة مالكة المشروع أو من أي جهة أخرى، ولا يجوز للمستأجر تأجيل السداد أو الامتناع عنه بحجة عدم استلام مستحقاته من الغير، وتظل شركة سجما غير مسؤولة عن أي تأخير في تحصيل المستأجر لمستحقاته لدى الغير.',
     'indep_q' => 'الأسعار الواردة في هذا العرض أسعار تأجير معدات فقط، والسداد التزام مستقل على المستأجر لا يرتبط بتحصيله لمستحقاته من مالك المشروع أو من أي طرف آخر.', 'housing' => 'سكن وإعاشة المشغّلين', 'qref' => 'مرجع عرض السعر',
   ];
   if ($l !== 'en') return $ar;
@@ -144,12 +161,12 @@ function sd_txt($l) {
     'v_t' => 'Document verification', 'v_co' => 'Company', 'v_uni' => 'Unified number', 'v_tax' => 'VAT registration', 'v_cr' => 'Commercial registration', 'v_na' => 'National address',
     'v_warn' => 'Do not accept any quotation or transfer request from a personal number or account. Transfers go only to an account in the company name; official contact is only from Sigma\'s published numbers, e-mail and domain.', 'v_scan' => 'Scan the code or enter the document number at', 'v_hash' => 'Version fingerprint', 'v_ver' => 'version',
     'for_sigma' => 'For Sigma', 'client_ok' => 'Client approval', 'accepted_by' => 'Accepted online', 'until' => 'This quotation is valid until',
-    'ft' => ['www.sigmaeast.com', 'Saturday to Thursday 8 am to 6 pm, Friday closed', SD_PHONE . ' · ' . SD_MAIL, 'We reply within an hour during working hours'],
+    'ft' => ['www.sigmaeast.com', 'Saturday to Thursday 8 am to 6 pm, Friday closed', sd_co('phone') . ' · ' . sd_co('mail'), 'We reply within an hour during working hours'],
     'prevail' => 'This contract is made in Arabic and English; the Arabic text prevails in case of any difference.',
     'pre' => 'This contract is concluded on the basis of quotation No. %s approved by the client on %s; its items and prices carry over unchanged except by an approved official request.',
     'party1' => 'First party (lessor)', 'party2' => 'Second party (lessee)', 'eqlist' => 'Rented equipment', 'code' => 'Code', 'chassis' => 'Chassis No.', 'crew_of' => 'part of', 'period' => 'Duration',
     'kq' => 'Quotation', 'kc' => 'Contract', 'sub_q' => '', 'sub_c' => '', 'indep_t' => 'Independence of the payment obligation',
-    'indep' => 'This contract is an equipment rental contract only. The renter shall pay the rent and dues on the dates set out herein; this obligation is not linked to the renter collecting its own dues from the project owner or any other party, and payment may not be delayed, suspended or set off for that reason.',
+    'indep' => 'This contract is an equipment rental contract only. The renter\'s obligation to pay the rent due on the dates set out in this contract, whether weekly or at the end of the calendar month, is not linked to the renter collecting any amounts from the company that owns the project or from any other party. The renter may not postpone or withhold payment on the ground that it has not received its own dues from others, and Sigma is not responsible for any delay in the renter collecting its dues from others.',
     'indep_q' => 'The prices in this quotation are equipment rental prices only. Payment is an independent obligation of the renter and is not linked to the renter collecting its own dues from the project owner or any other party.',
     'c_terms' => 'Basic terms', 'housing' => 'Operator housing and meals', 'qref' => 'Quotation reference',
   ];

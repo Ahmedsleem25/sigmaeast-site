@@ -134,15 +134,16 @@ function sg_audit($action, $target = '', $detail = '') {
   $me = sg_me();
   sigma_append('audit.jsonl', ['at' => date('c'), 'uid' => $me['id'] ?? '', 'who' => $me['name'] ?? ($_SESSION['who'] ?? ''), 'act' => $action, 'target' => mb_substr((string)$target, 0, 160), 'detail' => mb_substr((string)$detail, 0, 600), 'ip' => $_SERVER['REMOTE_ADDR'] ?? '']);
 }
-// short, safe summary of a posted action for the audit log (never passwords or codes)
+// short summary of a posted action for the audit log: which fields were sent, never what was typed in them
+// (final design file, 20 Dec 2026: «إخفاء النص الخام والقيم الحساسة من سجل النشاط»)
 function sg_audit_post($act, $p) {
   $skip = ['csrf', 'act', 'pw', 'pw2', 'code', 'cur', 'new', 'new2', 'secret', 'key'];
   $bits = [];
   foreach ($p as $k => $v) {
-    if (in_array($k, $skip, true) || is_array($v)) continue;
-    $v = trim((string)$v); if ($v === '' ) continue;
-    $bits[] = $k . '=' . mb_substr($v, 0, 60);
-    if (count($bits) >= 8) break;
+    if (in_array($k, $skip, true) || (!is_array($v) && trim((string)$v) === '')) continue;
+    $bits[] = (string)$k;
+    if (count($bits) >= 12) break;
   }
-  sg_audit($act, $p['id'] ?? ($p['uid'] ?? ($p['c'] ?? '')), implode(' · ', $bits));
+  $t = $p['id'] ?? ($p['uid'] ?? ($p['c'] ?? '')); $t = is_array($t) ? '' : preg_replace('/[^A-Za-z0-9\-]/', '', (string)$t);
+  sg_audit($act, $t, $bits ? 'الحقول: ' . implode('، ', $bits) : '');
 }
