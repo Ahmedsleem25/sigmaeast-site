@@ -1,7 +1,7 @@
 <?php
 // Client view of the latest issued quote version: accept it, or send an official change request. Included from quote/index.php.
 if (!defined('SIGMA_DATA')) exit;
-$ver = sd_latest($id); $st = sd_state($id); $no = $ver['req']['no']; $l = $ver['lang'] ?? 'ar'; $en = $l === 'en';
+$ver = sd_latest($id); $st = sd_state($id); $no = $ver['req']['no']; $l = in_array($_GET['l'] ?? '', ['ar', 'en'], true) ? $_GET['l'] : ($ver['lang'] ?? 'ar'); $en = $l === 'en';
 $tok = sd_tok('q:' . $id . ':' . $ver['v']); $note = ''; $bad = false;
 $qs = sd_quote_status($id)[0];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -55,11 +55,11 @@ $QS_EN = ['accepted' => 'Approved by the client', 'change' => 'Change request un
 <title><?= $en ? 'Quotation ' : 'عرض سعر ' ?><?= e($no) ?> | <?= $en ? 'Sigma' : 'سجما' ?></title>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
 <style><?= sd_css() ?></style></head><body>
-<div class="bar"><a class="wa" href="https://wa.me/966507080207?text=<?= rawurlencode(($en ? 'About quotation No. ' : 'بخصوص عرض السعر رقم ') . $no) ?>" target="_blank" rel="noopener"><?= $en ? 'WhatsApp us' : 'تواصل على واتساب' ?></a><button onclick="print()"><?= $en ? 'Save PDF / Print' : 'حفظ PDF / طباعة' ?></button>
+<div class="bar"><?= sd_lang_switch($l) ?><a class="wa" href="https://wa.me/966507080207?text=<?= rawurlencode(($en ? 'About quotation No. ' : 'بخصوص عرض السعر رقم ') . $no) ?>" target="_blank" rel="noopener"><?= $en ? 'WhatsApp us' : 'تواصل على واتساب' ?></a><button onclick="print()"><?= $en ? 'Save PDF / Print' : 'حفظ PDF / طباعة' ?></button>
 <?php if ($qk === 'issued'): ?><a class="ok" href="#accept"><?= $en ? 'Approve the quotation' : 'قبول العرض' ?></a><?php endif; ?><?php if ($qk !== 'accepted'): ?><a class="gh" href="#change"><?= $en ? 'Request an official change' : 'طلب تعديل رسمي' ?></a><?php endif; ?></div>
 <?php if ($note) echo '<p class="note' . ($bad ? ' e' : '') . '" role="status">' . e($note) . '</p>'; ?>
 <p class="note noprint" style="background:#fff;color:var(--tx);border:1px solid var(--ln)"><?= $en ? 'Status' : 'الحالة' ?>: <b style="color:var(--ink)"><?= e($en ? $QS_EN[$qk] ?? $ql : $ql) ?></b><?php foreach ($st['changes'] as $c) if ($c['state'] !== 'open' && !empty($c['reply'])) echo '<br>' . ($en ? 'Reply to your change request: ' : 'رد سجما على طلب التعديل: ') . e($c['reply']); ?></p>
-<?= sd_render_quote($ver, $st) ?>
+<?= sd_render_quote($ver, $st, $l) ?>
 <?php if ($qk === 'issued'): ?><form class="box" id="accept" method="post"><h3><?= $en ? 'Approve this quotation' : 'اعتماد عرض السعر' ?></h3>
 <input type="hidden" name="a" value="accept"><input type="hidden" name="t" value="<?= $tok ?>"><input type="hidden" name="v" value="<?= $ver['v'] ?>">
 <label><?= $en ? 'Approver\'s full name' : 'اسم المعتمد كاملاً' ?><input name="name" required maxlength="80" autocomplete="name"></label>

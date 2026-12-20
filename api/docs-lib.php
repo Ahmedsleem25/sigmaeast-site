@@ -137,6 +137,7 @@ function sd_txt($l) {
     'for_sigma' => 'عن سجما', 'client_ok' => 'اعتماد العميل', 'accepted_by' => 'وافق إلكترونياً', 'until' => 'العرض صالح حتى',
     'ft' => ['www.sigmaeast.com', 'السبت إلى الخميس 8 ص إلى 6 م، والجمعة مغلق', sd_co('phone') . ' · ' . sd_co('mail'), 'نرد خلال ساعة في أوقات العمل'],
     'prevail' => 'حُرّر هذا العقد باللغتين العربية والإنجليزية، والنص العربي هو المعتمد عند أي اختلاف.',
+    'prevail_q' => 'صدر هذا العرض باللغتين العربية والإنجليزية، والنص العربي هو المعتمد عند أي اختلاف.',
     'pre' => 'أُبرم هذا العقد بناءً على عرض السعر رقم %s المعتمد من العميل بتاريخ %s، وتنتقل بنوده وأسعاره إلى هذا العقد دون تغيير إلا بطلب رسمي موافق عليه.',
     'party1' => 'الطرف الأول (المؤجر)', 'party2' => 'الطرف الثاني (المستأجر)', 'eqlist' => 'المعدات المؤجرة', 'code' => 'الكود', 'chassis' => 'رقم الهيكل', 'crew_of' => 'ضمن', 'period' => 'المدة',
     'c_terms' => 'الشروط الأساسية', 'kq' => 'عرض السعر', 'kc' => 'العقد', 'sub_q' => 'Equipment Rental Quotation', 'sub_c' => 'Equipment Rental Contract',
@@ -165,6 +166,7 @@ function sd_txt($l) {
     'for_sigma' => 'For Sigma', 'client_ok' => 'Client approval', 'accepted_by' => 'Accepted online', 'until' => 'This quotation is valid until',
     'ft' => ['www.sigmaeast.com', 'Saturday to Thursday 8 am to 6 pm, Friday closed', sd_co('phone') . ' · ' . sd_co('mail'), 'We reply within an hour during working hours'],
     'prevail' => 'This contract is made in Arabic and English; the Arabic text prevails in case of any difference.',
+    'prevail_q' => 'This quotation is issued in Arabic and English; the Arabic text prevails in case of any difference.',
     'pre' => 'This contract is concluded on the basis of quotation No. %s approved by the client on %s; its items and prices carry over unchanged except by an approved official request.',
     'party1' => 'First party (lessor)', 'party2' => 'Second party (lessee)', 'eqlist' => 'Rented equipment', 'code' => 'Code', 'chassis' => 'Chassis No.', 'crew_of' => 'part of', 'period' => 'Duration',
     'ts_t' => 'Approval of the operating hours sheet',
@@ -183,7 +185,7 @@ function sd_css() { return <<<CSS
 .en{font-family:Montserrat,"Readex Pro",sans-serif;direction:ltr;unicode-bidi:isolate}
 .bar{max-width:820px;margin:16px auto 0;padding:0 12px;display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 .bar button,.bar a{font:500 15px "Readex Pro";border:0;border-radius:6px;padding:10px 18px;cursor:pointer;background:var(--ink);color:#fff;text-decoration:none}
-.bar a.wa{background:#128C4A}.bar .ok{background:var(--or)}.bar .gh{background:#fff;color:var(--ink);border:1px solid var(--ln)}
+.bar a.wa{background:#128C4A}.bar .ok{background:var(--or)}.bar .gh{background:#fff;color:var(--ink);border:1px solid var(--ln)}.bar a.gh[aria-current]{background:var(--ink);color:#fff;border-color:var(--ink)}
 .doc{max-width:820px;margin:12px auto 24px;background:#fff;padding:34px 40px 0;border-right:6px solid var(--or);position:relative}
 .doc[dir=ltr]{border-right:0;border-left:6px solid var(--or)}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:20px}

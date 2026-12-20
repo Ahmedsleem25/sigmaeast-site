@@ -466,7 +466,7 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .card>h2,.tile>h2{color:var(--navy)}.kpi,.tile{border-top:3px solid var(--navy)}.kpi.ok,.tile.ok{border-top-color:var(--ok)}.kpi.dg,.tile.dg{border-top-color:var(--dg)}.kpi.wr,.tile.wr,.kpi.pr,.t-hero{border-top-color:var(--brand)}
 .kpi.wr b,.tile.wr>b{color:var(--pr)}.kpi.wr span::before,.tile.wr .tl::before{background:var(--brand)}
 .att{border-top:3px solid var(--brand)}.att .todo{margin-bottom:0}.att>h2{background:var(--prs);border-radius:var(--r) var(--r) 0 0}.att .todo li.more{display:none}.att.all .todo li.more{display:flex}
-.bd{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;align-items:start}.bdc{background:#e6ebf3;border-radius:12px;padding:10px;min-height:200px;border:2px solid transparent}.bdc.ov{border-color:var(--brand);background:var(--prs)}
+.bd{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:12px;overflow-x:auto;align-items:start}.bdc{background:#e6ebf3;border-radius:12px;padding:10px;min-height:200px;border:2px solid transparent}.bdc.ov{border-color:var(--brand);background:var(--prs)}
 .bdc>h2{font-size:14.5px;color:var(--navy);margin:2px 4px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bdc>h2 .num{background:var(--navy);color:#fff;border-radius:99px;padding:0 8px;font-size:12px}.bdc>h2 small{margin-inline-start:auto;color:var(--mu);font-weight:500}
 .bdl{display:grid;gap:8px}.bdk{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;display:grid;gap:4px;font-size:13px;cursor:grab}.bdk.dg{opacity:.5}.bdk a{text-decoration:none;color:var(--ink)}.bdk a b{font-size:14px}
 .bdm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bdm .w{margin-inline-start:auto;color:var(--mu);font-size:12px}.bdm .w.dg{color:var(--dg)}.bdf{display:flex;gap:6px;margin-top:4px}.bdf select{flex:1;font:inherit;font-size:12.5px;min-height:30px}.bde{margin:6px 4px;font-size:13px}
@@ -503,7 +503,8 @@ th{background:var(--sf2);color:var(--mu);font-weight:600;font-size:12.5px;white-
 tbody tr:hover td,table tr:hover>td{background:#fbfcfd}tr:last-child>td{border-bottom:0}
 td .mu,td small{font-size:12.5px}td.act{white-space:nowrap;text-align:left}td.act>*{vertical-align:middle}td.act form{display:inline}
 tr.ed>td{background:var(--sf2)!important;padding:16px}tr[hidden]{display:none}
-.l2{display:block;font-size:12.5px;color:var(--mu);margin-top:1px}
+.l2{display:block;font-size:12.5px;color:var(--mu);margin-top:1px}.dgt{color:var(--dg)}
+.ldt{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}.ldk{display:flex;flex-direction:column;gap:2px;border:1px solid var(--ln);border-radius:10px;padding:10px 12px;background:var(--sf2);color:var(--ink);text-decoration:none}.ldk:hover{border-color:var(--navy,#13294b)}.ldk span{font-weight:600}.ldk b{font-size:19px}.ldk b.dg{color:var(--dg)}.ldk small{color:var(--mu);font-size:12px}
 /* pills */
 .pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--chip);color:var(--ink2);white-space:nowrap;line-height:1.8}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}.pill.plain::before{display:none}
@@ -621,6 +622,8 @@ if (!$auth): ?>
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
  if (sg_is_admin()) { require_once __DIR__ . '/../api/legal-lib.php'; $lgCl2 = crm_clients(); foreach (legal_open() as $lcid => $lr) if (isset($lgCl2[$lcid])) { $le0 = legal_last($lr); $todo[] = ['pr', 'قضية مفتوحة', $lgCl2[$lcid]['name'], LEGAL_ST[$lr['st']][0] . ($le0 ? ' · آخر حدث: ' . mb_substr($le0['text'], 0, 70) : ''), $le0 ? strip_tags(ard($le0['date'])) : '', '', '?p=cl&c=' . $lcid . '#legal', 'متابعة القضية']; } }
  if (can('req')) { $okC = sd_contracts(); foreach ($reqs as $r) if (($r['status'] ?? '') === 'وافق العميل') { $hasC = false; foreach ($okC as $cc) if (($cc['qid'] ?? '') === $r['id'] && ($cc['state'] ?? '') !== 'void') $hasC = true; if (!$hasC) $todo[] = ['ok', 'العميل وافق على العرض', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · طلب ' . ($r['no'] ?? ''), 'العقد لسه ما صدرش', '', '?q=' . $r['id'] . '#flow', 'إصدار العقد']; } }
+ if (sg_is_admin()) { require_once __DIR__ . '/../api/cfu-lib.php'; $fuCl = crm_clients(); foreach (cfu_all() as $fcid => $fr) if (isset($fuCl[$fcid])) foreach (cfu_live($fr['pr'] ?? []) as $fp) if (($fp['state'] ?? 'open') === 'open' && $fp['date'] <= $today)
+  $todo[] = [$fp['date'] < $today ? 'dg' : 'wr', $fp['date'] < $today ? 'وعد سداد فات موعده' : 'وعد سداد النهارده', $fuCl[$fcid]['name'], number_format($fp['amount'], 2) . ' ريال' . (($fp['note'] ?? '') !== '' ? ' · ' . $fp['note'] : ''), strip_tags(ard($fp['date'])), $fp['date'] < $today ? 'dg' : '', '?p=cl&c=' . $fcid . '#follow', 'متابعة الوعد']; }
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
  // final design file (20 Dec 2026): counts with a direct action for what blocks the work: papers not uploaded, unverified clients,
  // equipment without a default price, missing company payment details, and two-step sign-in for the main admin

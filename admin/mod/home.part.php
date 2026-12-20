@@ -61,9 +61,14 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
 <?php if (count($tdS) > 6): ?><p style="margin:12px 0 0"><button type="button" class="btn s sm" onclick="var c=this.closest('.att');c.classList.toggle('all');this.textContent=c.classList.contains('all')?'أقل':'عرض الكل (<?= count($tdS) ?>)'">عرض الكل (<?= count($tdS) ?>)</button></p><?php endif; ?></section>
 <?php if ($HF): $HT = $HF['T'];
  $hRows = []; foreach ($HF['rows'] as $k => $r) $hRows[$k] = ['n' => $r['name'], 'u' => $r['link'], 'nv' => round($r['nv'], 2), 'np' => round($r['np'], 2), 'nr' => round($r['nrem'], 2), 'lv' => round($r['lv'], 2), 'lp' => round($r['lp'], 2), 'lr' => round($r['lrem'], 2), 'rt' => round($r['ret'], 2)];
+ // client status, last action and nearest payment promise on each client row (final design file, 20 Dec 2026)
+ require_once __DIR__ . '/../../api/cfu-lib.php'; require_once __DIR__ . '/../../api/legal-lib.php'; $fuAll = cfu_all(); $fuLg = legal_all(); $fuOpen = legal_open();
+ foreach ($hRows as $k => &$hr) { if (strpos($k, 'c:') !== 0) continue; $fcid = substr($k, 2); $fr = ($fuAll[$fcid] ?? []) + ['st' => 'active', 'pr' => [], 'acts' => []];
+  $hr['st'] = cfu_status($fcid, $fr, $fuOpen); if ($la = cfu_last_act($fr, $fuLg[$fcid] ?? null)) $hr['la'] = [$la['date'], mb_substr($la['text'], 0, 70)]; if ($np = cfu_next_promise($fr)) $hr['pr'] = [$np['date'], round($np['amount'], 2)]; }
+ unset($hr);
  $hIt = fn($x, $d) => ['k' => $x['key'], 'w' => $x['what'], 'a' => $x['amount'], 'd' => $x[$d], 'g' => $x['days'], 'u' => $x['link'], 's' => $x['src'] ?? 'new'];
  $hMv = fn($x) => ['k' => $x['key'], 'd' => $x['d'], 'a' => $x['a'], 'w' => $x['w'], 't' => $x['t'] ?? '', 'u' => $x['u'] ?? ''];
- $hData = ['today' => $today, 'rows' => $hRows, 'late' => array_map(fn($x) => $hIt($x, 'since'), $HF['late']), 'next' => array_map(fn($x) => $hIt($x, 'on'), $HF['next']), 'col' => array_map($hMv, $HF['col']), 'bill' => array_map($hMv, $HF['bill'])];
+ $hData = ['today' => $today, 'stl' => CFU_ST, 'rows' => $hRows, 'late' => array_map(fn($x) => $hIt($x, 'since'), $HF['late']), 'next' => array_map(fn($x) => $hIt($x, 'on'), $HF['next']), 'col' => array_map($hMv, $HF['col']), 'bill' => array_map($hMv, $HF['bill'])];
  $hKs = $hRows; uasort($hKs, fn($a, $b) => strcmp($a['n'], $b['n'])); $hYrs = []; foreach (array_merge($HF['col'], $HF['bill']) as $x) $hYrs[substr($x['d'], 0, 4)] = 1; $hYrs[substr($today, 0, 4)] = 1; krsort($hYrs); ?>
 <section class="card hmoney" id="hm" aria-label="التحصيل والعملاء"><h2>التحصيل والعملاء <span class="mu">كل العقود والفواتير · للعرض بس</span> <a href="?p=fin">الملخص المالي</a></h2>
 <form class="hm-f" role="search" aria-label="فلاتر الفلوس" onsubmit="return false">
@@ -123,6 +128,8 @@ function bars(el,data,opt){ // data: [{l,v,cls,key,tip}] simple vertical bars, v
 }
 // hover card and click details for one month (Ahmed, 20 Dec 2026: «عند الوقوف علي شهر يتم الضغط عليه ويظهر تفاصيل الشهر»)
 const nm=k=>D.rows[k]?D.rows[k].n:'';
+// status pill, last action and nearest payment promise under the client's name
+const fu=c=>{let o='';if(c.st&&c.st!=='active'&&D.stl[c.st])o+=' <span class="pill '+D.stl[c.st][1]+'">'+esc(D.stl[c.st][0])+'</span>';const b=[];if(c.la)b.push('آخر إجراء '+dt(c.la[0])+': '+esc(c.la[1]));if(c.pr)b.push('<span class="'+(c.pr[0]<D.today?'dgt':'')+'">وعد سداد '+dt(c.pr[0])+' · '+f0(c.pr[1])+'</span>');return o+(b.length?'<span class="l2">'+b.join(' · ')+'</span>':'')};
 function tipOf(lab,items){const t=items.reduce((a,x)=>a+x.a,0),by={};items.forEach(x=>{by[x.k]=(by[x.k]||0)+x.a});
  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>(nm(k)||'عميل')+': '+f0(v));
  return [lab,'الإجمالي: '+f0(t)+' ريال',items.length+' حركة · '+Object.keys(by).length+' عميل'].concat(top).join('\n')}
@@ -139,7 +146,7 @@ function draw(){
  const keys=Object.keys(D.rows).filter(k=>okQ(k)&&okT(k)),late=D.late.filter(x=>okT(x.k)&&okQ(x.k)),lateA=late.filter(x=>inAge(x.g)),next=D.next.filter(x=>okT(x.k)&&okQ(x.k));
  const nextP=next.filter(x=>x.g<=S.p);let V=0,P=0,R=0,RT=0;const per={};
  keys.forEach(k=>{const r=D.rows[k],v=r.nv+r.lv,p=r.np+r.lp,rm=r.nr+r.lr;
-  V+=v;P+=p;R+=rm;RT+=r.rt;per[k]={k,n:r.n,u:r.u,v,rem:rm,late:0,since:'',g:0}});
+  V+=v;P+=p;R+=rm;RT+=r.rt;per[k]={k,n:r.n,u:r.u,v,rem:rm,late:0,since:'',g:0,st:r.st||'',la:r.la||null,pr:r.pr||null}});
  lateA.forEach(x=>{const c=per[x.k];if(!c)return;c.late+=x.a;if(!c.since||x.d<c.since){c.since=x.d;c.g=x.g}});
  const L=lateA.reduce((a,x)=>a+x.a,0),N=nextP.reduce((a,x)=>a+x.a,0);
  let list=Object.values(per).filter(c=>c.v>0||c.rem>0);if(S.a)list=list.filter(c=>c.late>0.009);
@@ -155,7 +162,7 @@ function draw(){
  bars($('hmC3'),mo.map((m,i)=>{const it=next.filter(x=>x.d.slice(0,7)===m),lab=M[+m.slice(5)-1]+' '+m.slice(0,4);return {l:M[+m.slice(5)-1],key:'n'+m,on:S.nm===m,cls:i?'b':'b-now',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('المستحق في '+lab,it)}}),{label:'المبالغ المستحقة في كل شهر من الشهور الست الجاية'});
  monthBox($('hmC3d'),S.nm?'المستحق في '+M[+S.nm.slice(5)-1]+' '+S.nm.slice(0,4):'',S.nm?next.filter(x=>x.d.slice(0,7)===S.nm):null,'لا توجد مبالغ مستحقة في الشهر ده.');
  const shown=S.all?list:list.slice(0,8);
- $('hmCl').innerHTML=shown.length?shown.map(c=>'<tr><td><a href="'+esc(c.u)+'"><b>'+esc(c.n)+'</b></a> <button type="button" class="lnk" data-q="'+esc(c.n)+'" title="عرض هذا العميل بس">تصفية</button></td><td>'+(c.rem>0.009?'<b class="num">'+f0(c.rem)+'</b>':'<span class="pill ok">خالص</span>')+'</td><td>'+(c.late>0.009?'<b class="num">'+f0(c.late)+'</b>':'<span class="mu">—</span>')+'</td><td>'+(c.since?dt(c.since)+' <span class="pill dg">'+c.g+' يوم</span>':'<span class="mu">—</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد عملاء بالفلاتر دي.</td></tr>';
+ $('hmCl').innerHTML=shown.length?shown.map(c=>'<tr><td><a href="'+esc(c.u)+'"><b>'+esc(c.n)+'</b></a> <button type="button" class="lnk" data-q="'+esc(c.n)+'" title="عرض هذا العميل بس">تصفية</button>'+fu(c)+'</td><td>'+(c.rem>0.009?'<b class="num">'+f0(c.rem)+'</b>':'<span class="pill ok">خالص</span>')+'</td><td>'+(c.late>0.009?'<b class="num">'+f0(c.late)+'</b>':'<span class="mu">—</span>')+'</td><td>'+(c.since?dt(c.since)+' <span class="pill dg">'+c.g+' يوم</span>':'<span class="mu">—</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد عملاء بالفلاتر دي.</td></tr>';
  $('hmCn').textContent=list.length+' عميل';$('hmMore').hidden=list.length<=8;$('hmMore').textContent=S.all?'أقل':'عرض كل العملاء ('+list.length+')';
  const shown2=S.all2?nextP:nextP.slice(0,8);
  $('hmNx').innerHTML=shown2.length?shown2.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td><a href="'+esc(x.u)+'">'+esc(x.w)+'</a></td><td><b class="num">'+f0(x.a)+'</b></td><td>'+dt(x.d)+' <span class="pill '+(x.g<=7?'wr':'')+'">'+(x.g===0?'اليوم':'بعد '+x.g+' يوم')+'</span></td></tr>').join(''):'<tr><td colspan="4" class="empty">لا توجد مواعيد سداد في الفترة دي.</td></tr>';
@@ -200,6 +207,12 @@ draw();
 })();
 </script></section>
 <?php endif; ?>
+<?php if (sg_is_admin()): require_once __DIR__ . '/../../api/led-lib.php'; $LDd = led_all(); $LDs = led_summary($LDd); $LDacc = $LDd['acc']; uasort($LDacc, fn($a, $b) => strcmp($a['name'], $b['name']));
+ if ($LDacc): // a tile per account: custody, salary and advances in one account for each person, with the carried balance (final design file, 20 Dec 2026) ?>
+<section class="card" id="ledt" aria-label="حسابات العهد"><h2>حسابات العهد والرواتب والسلف <span class="mu"><?= count($LDacc) ?> حساب</span> <a href="?p=led">كل الحسابات</a></h2>
+<div class="ldt"><?php foreach ($LDacc as $lid => $la) { $sm = $LDs[$lid]; $by = []; foreach (['custody', 'salary', 'advance'] as $tk) { $v = ($sm['in'][$tk] ?? 0) - ($sm['out'][$tk] ?? 0); if (abs($v) > 0.009) $by[] = LED_TYPES[$tk] . ' <span class="num">' . number_format($v, 2) . '</span>'; }
+ echo '<a class="ldk" href="?p=led&amp;a=' . e($lid) . '"><span>' . e($la['name']) . '</span><b class="num' . ($sm['bal'] < 0 ? ' dg' : '') . '">' . number_format($sm['bal'], 2) . '</b><small>رصيد مرحل <span class="num">' . number_format((float)$la['open'], 2) . '</span>' . ($by ? ' · ' . implode(' · ', $by) : '') . '</small></a>'; } ?></div></section>
+<?php endif; endif; ?>
 <div class="bento" aria-label="لوحة المتابعة">
 <?php if ($canReq): ?>
  <a class="tile t-hero" href="?p=req"><span class="tl">طلبات اليوم</span><b><?= $todayN ?></b><small>أمس <span class="num"><?= $yestN ?></span> · آخر 14 يوماً <span class="num"><?= $n14 ?></span></small></a>

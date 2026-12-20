@@ -7,7 +7,7 @@ require __DIR__ . '/../api/fleet-lib.php'; require __DIR__ . '/../api/docs-lib.p
 header('X-Robots-Tag: noindex, nofollow'); header('Cache-Control: no-store'); header('X-Frame-Options: DENY');
 $cid = preg_replace('/[^a-f0-9]/', '', $_GET['id'] ?? ''); $cs = sd_contracts(); $c = $cs[$cid] ?? null;
 if (!$c || !hash_equals(sigma_quote_key('c:' . $cid), (string)($_GET['k'] ?? '')) || $c['state'] === 'void') { http_response_code(404); readfile(__DIR__ . '/../404.html'); exit; }
-$tok = sd_tok('c:' . $cid . ':' . $c['hash']); $note = ''; $bad = false; $en = $c['lang'] === 'en';
+$tok = sd_tok('c:' . $cid . ':' . $c['hash']); $note = ''; $bad = false; $vl = in_array($_GET['l'] ?? '', ['ar', 'en'], true) ? $_GET['l'] : ($c['lang'] === 'en' ? 'en' : 'ar'); $en = $vl === 'en'; // Arabic and English are separate versions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   $name = sigma_clean($_POST['name'] ?? '', 80);
   if (!hash_equals($tok, (string)($_POST['t'] ?? '')) || !sd_same_origin()) { $note = $en ? 'This page is out of date. Reload it and try again.' : 'الصفحة قديمة. حدّثها وحاول مرة أخرى.'; $bad = true; }
@@ -36,10 +36,10 @@ $last = $c['uploads'] ? end($c['uploads']) : null;
 <title><?= $en ? 'Contract ' : 'عقد ' ?><?= e($c['no']) ?> | <?= $en ? 'Sigma' : 'سجما' ?></title>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Montserrat:wght@500;600&display=swap" rel="stylesheet">
 <style><?= sd_css() ?></style></head><body>
-<div class="bar"><a class="wa" href="https://wa.me/966507080207?text=<?= rawurlencode(($en ? 'About contract No. ' : 'بخصوص العقد رقم ') . $c['no']) ?>" target="_blank" rel="noopener"><?= $en ? 'WhatsApp us' : 'تواصل على واتساب' ?></a><button onclick="print()"><?= $en ? 'Download PDF / Print' : 'تنزيل PDF / طباعة' ?></button><?php if (in_array($c['state'], ['issued', 'rejected'], true)): ?><a class="ok" href="#up"><?= $en ? 'Upload the signed copy' : 'رفع النسخة الموقعة' ?></a><?php endif; ?></div>
+<div class="bar"><?= sd_lang_switch($vl) ?><a class="wa" href="https://wa.me/966507080207?text=<?= rawurlencode(($en ? 'About contract No. ' : 'بخصوص العقد رقم ') . $c['no']) ?>" target="_blank" rel="noopener"><?= $en ? 'WhatsApp us' : 'تواصل على واتساب' ?></a><button onclick="print()"><?= $en ? 'Download PDF / Print' : 'تنزيل PDF / طباعة' ?></button><?php if (in_array($c['state'], ['issued', 'rejected'], true)): ?><a class="ok" href="#up"><?= $en ? 'Upload the signed copy' : 'رفع النسخة الموقعة' ?></a><?php endif; ?></div>
 <?php if ($note) echo '<p class="note' . ($bad ? ' e' : '') . '" role="status">' . e($note) . '</p>'; ?>
 <p class="note noprint" style="background:#fff;color:var(--tx);border:1px solid var(--ln)"><?= $en ? 'Status' : 'الحالة' ?>: <b style="color:var(--ink)"><?= e(SD_C_ST[$c['state']][0]) ?></b><?php if ($c['state'] === 'rejected' && $last && !empty($last['review']['reason'])) echo '<br>' . ($en ? 'Reason: ' : 'سبب رفض النسخة السابقة: ') . e($last['review']['reason']); ?></p>
-<?php if ($c['lang'] === 'both') echo sd_render_contract($c, 'ar') . '<div class="pb"></div>' . sd_render_contract($c, 'en'); else echo sd_render_contract($c, $c['lang']); ?>
+<?= sd_render_contract($c, $vl) ?>
 <?php if (in_array($c['state'], ['issued', 'rejected'], true)): ?><form class="box" id="up" method="post" enctype="multipart/form-data"><h3><?= $en ? 'Upload the stamped and signed contract' : 'رفع العقد بعد الختم والتوقيع' ?></h3>
 <p style="margin:0;color:var(--tx);font-size:13px"><?= $en ? 'Print the contract, stamp and sign it, then upload a PDF or a clear photo. Once uploaded, the copy is locked to this version and its file fingerprint.' : 'اطبع العقد واختمه ووقّعه، ثم ارفعه PDF أو صورة واضحة. بعد الرفع تُقفل النسخة على هذا الإصدار وبصمة الملف.' ?></p>
 <input type="hidden" name="t" value="<?= $tok ?>">

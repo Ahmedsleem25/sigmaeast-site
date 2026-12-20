@@ -81,8 +81,8 @@ function sd_sig_html($seal, $sig, $T, $acc) {
 }
 function sd_ft($T, $l = 'ar') { return '<div class="ft"><b>' . e(sd_co($l === 'en' ? 'co_en' : 'co_ar')) . '</b><span>' . implode(' · ', array_map('e', $T['ft'])) . '</span></div><div class="edge"></div>'; }
 
-function sd_render_quote($ver, $st) {
-  sd_co_use($ver['co'] ?? null); $l = $ver['lang'] ?? 'ar'; $T = sd_txt($l); $q = $ver['q']; $R = $ver['req']; $Tt = $ver['T']; $no = $R['no'];
+function sd_render_quote($ver, $st, $lo = null) {
+  sd_co_use($ver['co'] ?? null); $l = in_array($lo, ['ar', 'en'], true) ? $lo : ($ver['lang'] ?? 'ar'); $T = sd_txt($l); $q = $ver['q']; $R = $ver['req']; $Tt = $ver['T']; $no = $R['no'];
   $deliv = $st['delivery'] ?? '';
   $acc = (!empty($st['accepted']) && $st['accepted']['v'] === $ver['v']) ? $T['accepted_by'] . ': ' . e($st['accepted']['name']) . ' · <span class="en">' . e(substr($st['accepted']['at'], 0, 16)) . '</span>' : '';
   ob_start(); ?>
@@ -105,6 +105,7 @@ function sd_render_quote($ver, $st) {
 <?= sd_docs_html($ver['docs'] ?? [], $ver['dst'] ?? [], !empty($ver['op']), $T, $l) ?>
 <?= sd_terms_html($T, sd_settings()['extra_terms'], $q['terms'] ?? '') ?>
 <p style="color:var(--tx);margin-top:12px"><?= $T['until'] ?> <span class="en"><?= e(sd_exp($ver)) ?></span>.</p>
+<?= $l === 'en' ? '<p style="font-weight:600">' . $T['prevail_q'] . '</p>' : '' ?>
 <?= sd_sig_html($ver['seal'], $ver['sig'], $T, $acc) ?>
 <?= sd_ft($T, $l) ?>
 </div>
@@ -135,9 +136,14 @@ function sd_render_contract($c, $l) {
 <h2><?= $T['c_terms'] ?></h2>
 <ul class="l cols"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach ($T['terms'] as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>
 <?php $more = trim(($q['terms'] ?? '') . "\n" . sd_settings()['extra_terms']); if ($more !== '') echo '<h2>' . $T['more'] . '</h2><div class="terms">' . e($more) . '</div>'; ?>
-<?= $c['lang'] === 'both' ? '<p style="font-weight:600">' . $T['prevail'] . '</p>' : '' ?>
+<?= $c['lang'] === 'both' || $l === 'en' ? '<p style="font-weight:600">' . $T['prevail'] . '</p>' : '' ?>
 <?= sd_sig_html($c['seal'], $c['sig'], $T, $acc) ?>
 <?= sd_ft($T, $l) ?>
 </div>
 <?php $o = ob_get_clean(); return $l === 'en' ? $o : sd_ar_dates($o); }
+// the Arabic and English versions are two separate pages; the Arabic one is the authoritative text (final design file, 20 Dec 2026)
+function sd_lang_switch($cur) {
+  $u = fn($l) => '?' . http_build_query(array_merge(array_intersect_key($_GET, ['id' => 1, 'k' => 1]), ['l' => $l]));
+  return '<a class="gh" href="' . e($u('ar')) . '"' . ($cur === 'ar' ? ' aria-current="page"' : '') . '>النسخة العربية (المعتمدة)</a><a class="gh" href="' . e($u('en')) . '"' . ($cur === 'en' ? ' aria-current="page"' : '') . ' lang="en">English version</a>';
+}
 function sd_qr_js() { return '<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script>document.querySelectorAll("[data-qr]").forEach(function(d){new QRCode(d,{text:d.dataset.qr,width:172,height:172,correctLevel:QRCode.CorrectLevel.M})});</script>'; }

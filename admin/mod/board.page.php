@@ -1,5 +1,5 @@
 <?php
-// Work board (?p=board): requests as cards in five columns, moved by drag and drop or by the «نقل إلى» list on each card.
+// Work board (?p=board): requests as cards in six columns (final design file, 20 Dec 2026), moved by drag and drop or by the «نقل إلى» list on each card.
 // Moves into or out of «معتمد» and «عقد», or of a request with money paid, ask for a confirmation; the server checks every rule again.
 if (!defined('SIGMA_DATA')) exit;
 require_once __DIR__ . '/../../api/board-lib.php';
@@ -12,7 +12,7 @@ $val = function ($r) use ($quotes) { $q = $quotes[$r['id']] ?? null; return $q ?
 $ageD = fn($r) => max(0, (int)floor((time() - strtotime($r['ts'] ?? 'now')) / 86400));
 $bdName = []; foreach ($reqs as $r) $bdName[$r['id']] = ($r['name'] ?? '') ?: 'عميل بدون اسم';
 ?>
-<header class="top"><div class="tt"><h1>لوحة العمل</h1><p>كل طلب كارت. اسحبه لعمود تاني أو اختار من «نقل إلى». النقل لـ«معتمد» بيحصل بموافقة العميل من رابطه، و«عقد» بعد إصدار العقد من صفحة الطلب. أي نقل فيه اعتماد أو فلوس أو عقد بيطلب تأكيد وبيتسجل.</p></div><?php if (can('req', 'add')): ?><a class="btn" href="?p=req#add">+ طلب جديد</a><?php endif; ?></header>
+<header class="top"><div class="tt"><h1>لوحة العمل</h1><p>كل طلب كارت. اسحبه لعمود تاني أو اختار من «نقل إلى». النقل لـ«معتمد» بيحصل بموافقة العميل من رابطه، و«عقد» بعد إصدار العقد من صفحة الطلب، و«تفعيل وتسليم» بعد اعتماد العقد الموقع أو التسليم. أي نقل فيه اعتماد أو فلوس أو عقد بيطلب تأكيد وبيتسجل.</p></div><?php if (can('req', 'add')): ?><a class="btn" href="?p=req#add">+ طلب جديد</a><?php endif; ?></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . ($okm2($msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if ($ask && isset($bdName[$ask['id']])): ?><section class="card att" id="bdask"><h2>تأكيد النقل</h2><p style="margin:0 0 12px">نقل طلب <b><?= e($bdName[$ask['id']]) ?></b> إلى «<?= e(BD_COLS[$ask['to']][0]) ?>». النقل ده هيتسجل في سجل النشاط.</p>
@@ -25,8 +25,8 @@ $bdName = []; foreach ($reqs as $r) $bdName[$r['id']] = ($r['name'] ?? '') ?: '�
 <article class="bdk" draggable="<?= $ro ? 'false' : 'true' ?>" data-id="<?= e($r['id']) ?>" data-col="<?= $ck ?>" data-money="<?= bd_has_money($quotes[$r['id']] ?? []) ? 1 : 0 ?>">
 <a href="?q=<?= e($r['id']) ?>"><b><?= e($bdName[$r['id']]) ?></b></a>
 <span class="mu"><?= e(mb_substr($r['equipment'] ?? '', 0, 60)) ?><?= ($r['city'] ?? '') !== '' ? ' · ' . e($r['city']) : '' ?></span>
-<span class="bdm"><?= $v > 0 ? '<b class="num">' . number_format($v, 2) . '</b> ريال' : '<span class="mu">بدون عرض</span>' ?><?= ($r['status'] ?? '') === 'طلب تعديل' ? ' <span class="pill wr">طلب تعديل</span>' : '' ?><?= $ct ? ' <span class="pill ok en">' . e($ct['no']) . '</span>' : '' ?><span class="w<?= $ck === 'new' && $ag >= 1 ? ' dg' : '' ?>"><?= $ag ? 'من ' . $ag . ' يوم' : 'النهاردة' ?></span></span>
-<?php if (!$ro && $ck !== 'ctr'): ?><form method="post" class="bdf"><?= $hid('board_move') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><label><span class="sr">نقل إلى</span><select name="to"><?php foreach (BD_COLS as $k2 => [$l2]) if ($k2 !== $ck && $k2 !== 'ctr') echo '<option value="' . $k2 . '">' . e($l2) . '</option>'; ?></select></label><button class="s sm">نقل</button></form><?php endif; ?>
+<span class="bdm"><?= $v > 0 ? '<b class="num">' . number_format($v, 2) . '</b> ريال' : '<span class="mu">بدون عرض</span>' ?><?= ($r['status'] ?? '') === 'طلب تعديل' ? ' <span class="pill wr">طلب تعديل</span>' : '' ?><?= $ct ? ' <span class="pill ok en">' . e($ct['no']) . '</span>' . ($ck === 'live' ? ' <span class="pill ok">' . (($r['status'] ?? '') === 'تم التسليم' ? 'تم التسليم' : 'مفعّل') . '</span>' : '') : '' ?><span class="w<?= $ck === 'new' && $ag >= 1 ? ' dg' : '' ?>"><?= $ag ? 'من ' . $ag . ' يوم' : 'النهاردة' ?></span></span>
+<?php if (!$ro && !in_array($ck, BD_FIXED, true)): ?><form method="post" class="bdf"><?= $hid('board_move') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><label><span class="sr">نقل إلى</span><select name="to"><?php foreach (BD_COLS as $k2 => [$l2]) if ($k2 !== $ck && !in_array($k2, BD_FIXED, true)) echo '<option value="' . $k2 . '">' . e($l2) . '</option>'; ?></select></label><button class="s sm">نقل</button></form><?php endif; ?>
 </article>
 <?php endforeach; ?></div></section>
 <?php endforeach; ?>
@@ -36,7 +36,7 @@ $bdName = []; foreach ($reqs as $r) $bdName[$r['id']] = ($r['name'] ?? '') ?: '�
 <form method="post" id="bdgo" hidden><?= $hid('board_move') ?><input type="hidden" name="id"><input type="hidden" name="to"><input type="hidden" name="confirm"></form>
 <dialog id="bdq" aria-labelledby="bdqt"><h2 id="bdqt">تأكيد النقل</h2><p id="bdqx"></p><p class="acts"><button type="button" id="bdqy">تأكيد النقل</button> <button type="button" class="gh" id="bdqn">إلغاء</button></p></dialog>
 <script>
-(function(){const G=['ok','ctr'],L=<?= json_encode(array_map(fn($c) => $c[0], BD_COLS), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,f=document.getElementById('bdgo'),dq=document.getElementById('bdq');let drag=null;
+(function(){const G=['ok','ctr','live'],L=<?= json_encode(array_map(fn($c) => $c[0], BD_COLS), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) ?>,f=document.getElementById('bdgo'),dq=document.getElementById('bdq');let drag=null;
 const go=(id,to,c)=>{f.elements['id'].value=id;f.elements['to'].value=to;f.elements['confirm'].value=c?'1':'';f.submit()};
 document.querySelectorAll('.bdk[draggable=true]').forEach(k=>{k.addEventListener('dragstart',e=>{drag=k;k.classList.add('dg');e.dataTransfer.setData('text/plain',k.dataset.id)});k.addEventListener('dragend',()=>{k.classList.remove('dg');document.querySelectorAll('.bdc.ov').forEach(c=>c.classList.remove('ov'))})});
 document.querySelectorAll('.bdc').forEach(c=>{c.addEventListener('dragover',e=>{if(drag&&drag.dataset.col!==c.dataset.col){e.preventDefault();c.classList.add('ov')}});c.addEventListener('dragleave',()=>c.classList.remove('ov'));
