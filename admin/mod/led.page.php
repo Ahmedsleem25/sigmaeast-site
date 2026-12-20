@@ -28,6 +28,13 @@ $mvForm = function ($m) use ($hid, $accs, $today, $ro) { $isNew = !$m; $m = $m ?
   return $o . '</div><p class="acts" style="margin:12px 0 0"><button' . ($ro ? ' disabled' : '') . '>' . ($isNew ? 'تسجيل الحركة' : 'حفظ التعديل') . '</button>' . ($isNew ? '' : ' <a class="btn gh" href="?p=led">إلغاء</a>') . '</p></form>'; };
 $ms = fn($v, $k = 'person', $left = false) => led_money_side($v, $k, $left);
 $sideSel = function ($open) { $l = (float)$open < 0; return '<label>له ولا عليه؟<select name="side"><option value="lah"' . ($l ? ' selected' : '') . '>له: الشركة مديونة له</option><option value="alayh"' . (!$l ? ' selected' : '') . '>عليه: معاه فلوس للشركة (عهدة أو سلفة)</option></select></label>'; };
+// one tile per account (Ahmed, 20 Dec 2026): the name, what is left «متبقي له / عليه», a click opens its statement; a new account gets its own tile
+$ord = ['owner' => 0, 'person' => 1]; $tiles = $accs; uasort($tiles, fn($x, $y) => (($ord[$x['kind'] ?? 'person'] ?? 2) <=> ($ord[$y['kind'] ?? 'person'] ?? 2)) ?: strcmp($x['name'], $y['name']));
+$tileRow = function ($cur) use ($tiles, $SUM, $qs) { if (!$tiles) return ''; $o = '<div class="kpis ldt">';
+  foreach ($tiles as $id => $a) { $k = $a['kind'] ?? 'person'; $b = $SUM[$id]['bal']; [$w, $c] = led_side($b, $k); $cl = ['wr' => 'wr', 'ok' => 'ok', 'dg' => 'dg'][$c] ?? '';
+    $o .= '<a class="kpi ' . $cl . ($id === $cur ? ' on' : '') . '" href="?p=led&amp;a=' . e($id) . $qs . '"' . ($id === $cur ? ' aria-current="page"' : '') . '><span>' . e($a['name']) . '</span><b>' . number_format(abs($b), 2) . '</b>'
+      . '<small>' . ($w !== '' ? '<span class="pill ' . $c . '">' . (in_array($w, ['له', 'عليه'], true) ? 'متبقي ' . $w : $w) . '</span> · ' : '') . e(LED_KINDS[$k] ?? '') . '</small></a>'; }
+  return $o . '</div>'; };
 $tyCell = fn($arr) => implode('<br>', array_map(fn($k, $v) => e(LED_TYPES[$k] ?? $k) . ' <b class="num">' . number_format($v, 2) . '</b>', array_keys($arr), $arr)) ?: '<span class="mu">—</span>';
 ?>
 <header class="top"><div class="tt"><?php if ($A): ?><a class="crumb" href="?p=led<?= $qs ?>">→ الحسابات والعهد</a><?php endif; ?><h1><?= $A ? e($A['name']) : 'الحسابات والعهد' ?></h1>
@@ -37,6 +44,7 @@ $tyCell = fn($arr) => implode('<br>', array_map(fn($k, $v) => e(LED_TYPES[$k] ??
 <?php if ($msg) echo '<p class="msg' . ($okm($msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <datalist id="ledn"><?php foreach ($accs as $a) echo '<option value="' . e($a['name']) . '">'; ?></datalist>
 <?php if ($A): $ST = led_statement($LD, $la, $lfr, $lto); $S = $SUM[$la]; ?>
+<?= $tileRow($la) ?>
 <?php $K = $A['kind'] ?? 'person'; ?><div class="kpis"><div class="kpi"><span>الرصيد المرحّل<?= $lfr ? ' قبل ' . strip_tags(ard($lfr)) : '' ?></span><b style="font-size:inherit"><?= $ms($ST['start'], $K) ?></b><small>ريال</small></div>
 <div class="kpi"><span>استلم في الفترة</span><b><?= number_format(array_sum($S['in']), 2) ?></b><small>ريال · بيزوّد «عليه»</small></div>
 <div class="kpi"><span>دفع في الفترة</span><b><?= number_format(array_sum($S['out']), 2) ?></b><small>ريال · بيزوّد «له»</small></div>
@@ -54,10 +62,7 @@ $tyCell = fn($arr) => implode('<br>', array_map(fn($k, $v) => e(LED_TYPES[$k] ??
 <p class="acts" style="margin:12px 0 0"><button<?= $ro ? ' disabled' : '' ?>>حفظ</button></p></form>
 <details style="margin-top:12px"><summary class="btn dg sm" style="display:inline-flex">حذف الحساب</summary><form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><?= $hid('led_acc_del') ?><input type="hidden" name="id" value="<?= e($la) ?>"><label style="flex:1;min-width:220px">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label><button class="dg"<?= $ro ? ' disabled' : '' ?>>حذف</button></form><p class="mu" style="font-size:13px;margin:6px 0 0">الحساب بيتحذف لما مايبقاش عليه حركات.</p></details></section>
 <?php else: ?>
-<div class="kpis"><div class="kpi"><span>الحسابات</span><b><?= count($accs) ?></b><small>أشخاص وصناديق وبنوك</small></div>
-<div class="kpi wr"><span>عليهم (عهد وسلف عند الأشخاص)</span><b><?= number_format($custOpen, 2) ?></b><small>ريال</small></div>
-<div class="kpi ok"><span>ليهم (الشركة مديونة لهم)</span><b><?= number_format($owed, 2) ?></b><small>ريال</small></div><?php if ($ownerBal !== null) echo '<div class="kpi"><span>جاري المالك</span><b style="font-size:inherit">' . $ms($ownerBal, 'owner', true) . '</b><small>ريال · «له» يعني المالك موّل الشركة من فلوسه</small></div>'; ?>
-<div class="kpi"><span>حركات الشهر</span><b><?= $monN ?></b><small><?= strip_tags(ard($today)) ?></small></div></div>
+<?= $tileRow('') ?><p class="mu" style="font-size:13px;margin:8px 0 16px">اضغط على أي اسم يفتح كشف حسابه. أي حساب جديد بيظهر هنا لوحده. · حركات الشهر: <b class="num"><?= $monN ?></b></p>
 <?php if ($E): ?><section class="card" id="mve"><h2>تعديل حركة <span class="mu"><?= e($nm($E['from'])) ?> ← <?= e($nm($E['to'])) ?></span></h2><?= $mvForm($E) ?>
 <form method="post" style="margin-top:14px;border-top:1px solid var(--ln);padding-top:12px"><?= $hid('led_mv_del') ?><input type="hidden" name="id" value="<?= e($E['id']) ?>"><div class="form w4"><label class="w2">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts" style="margin:10px 0 0"><button class="dg"<?= $ro ? ' disabled' : '' ?>>حذف الحركة</button></p></form>
 <?php if (!empty($E['hist'])) { echo '<details class="qh"><summary class="pill pr">عُدّلت ' . count($E['hist']) . '×</summary><ul>'; foreach (array_reverse($E['hist']) as $h) echo '<li><small class="mu">' . ard(substr($h['at'], 0, 10)) . ' · ' . e($h['by']) . '</small> · السبب: ' . e($h['why']) . '</li>'; echo '</ul></details>'; } ?></section><?php endif; ?>

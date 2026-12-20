@@ -469,6 +469,8 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .fab summary::-webkit-details-marker{display:none}.fab[open] summary{background:var(--navy)}.fabm{position:absolute;bottom:56px;inset-inline-start:0;background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px #0f234026;min-width:230px;padding:6px}
 .fabm a{display:block;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none}.fabm a:hover{background:var(--sf2);color:var(--navy)}
 .card>h2,.tile>h2{color:var(--navy)}.kpi,.tile{border-top:3px solid var(--navy)}.kpi.ok,.tile.ok{border-top-color:var(--ok)}.kpi.dg,.tile.dg{border-top-color:var(--dg)}.kpi.wr,.tile.wr,.kpi.pr,.t-hero{border-top-color:var(--brand)}
+.ldt{margin:0 0 6px}.ldt .kpi b{font-size:24px}.ldt .kpi small{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}.ldt .kpi.on{outline:2px solid var(--brand);outline-offset:2px}
+input[type=date]{direction:ltr;text-align:right}
 .kpi.wr b,.tile.wr>b{color:var(--pr)}.kpi.wr span::before,.tile.wr .tl::before{background:var(--brand)}
 .att{border-top:3px solid var(--brand)}.att .todo{margin-bottom:0}.att>h2{background:var(--prs);border-radius:var(--r) var(--r) 0 0}.att .todo li.more{display:none}.att.all .todo li.more{display:flex}
 .bd{display:grid;grid-template-columns:repeat(6,minmax(200px,1fr));gap:12px;overflow-x:auto;align-items:start}.bdc{background:#e6ebf3;border-radius:12px;padding:10px;min-height:200px;border:2px solid transparent}.bdc.ov{border-color:var(--brand);background:var(--prs)}
@@ -979,6 +981,7 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 </main>
 <?php endif; ?>
 </div></div>
+<script>document.querySelectorAll('input[type=date]').forEach(i=>{const ph=i.placeholder||'اختار التاريخ',t=()=>{if(!i.value){i.type='text';i.placeholder=ph}};i.addEventListener('focus',()=>{if(i.type==='text'){i.type='date';try{i.showPicker()}catch(e){}}});i.addEventListener('blur',t);t()});</script>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const r=document.getElementById(b.dataset.edit);if(!r)return;r.hidden=!r.hidden;document.querySelectorAll('[data-edit="'+b.dataset.edit+'"][aria-expanded]').forEach(x=>x.setAttribute('aria-expanded',String(!r.hidden)));if(!r.hidden){const f=r.querySelector('input,select');f&&f.focus()}});</script>
 <?php endif; ?>
 </body></html>
