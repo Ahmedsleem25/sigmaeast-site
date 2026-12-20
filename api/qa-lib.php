@@ -42,7 +42,8 @@ function qa_list($res, $key, $max = 60) {
   $out = []; $seen = [];
   for ($p = 1; $p <= $max; $p++) {
     [$j, $e, $code] = qa_get($res . '?page=' . $p . '&per_page=100', $key);
-    if ($j === null) return $code === 404 && $p === 1 ? [[], 'missing'] : [null, $e];
+    // a page after the last one can come back as «not found» (404): that is the end of the list, not an error
+    if ($j === null) { if ($code === 404) return $p === 1 ? [[], 'missing'] : [$out, '']; return [null, $e]; }
     $rows = qa_rows($j, $res); if (!$rows) break;
     $sig = md5(json_encode(array_column($rows, 'id'))); if (isset($seen[$sig])) break; $seen[$sig] = 1; // a server that ignores paging
     foreach ($rows as $r) if (is_array($r)) $out[] = $r;
