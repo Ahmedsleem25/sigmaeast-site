@@ -13,6 +13,7 @@ $accs = $LD['acc']; uasort($accs, fn($x, $y) => strcmp($x['name'], $y['name']));
 $qs = ($lfr !== '' ? '&fr=' . $lfr : '') . ($lto !== '' ? '&to=' . $lto : '');
 $live = led_live($LD); $mon = substr($today, 0, 7);
 $monN = count(array_filter($live, fn($m) => substr($m['date'], 0, 7) === $mon));
+$ownerBal = null; foreach ($accs as $id => $a) if (($a['kind'] ?? '') === 'owner') $ownerBal = ($ownerBal ?? 0) + $SUM[$id]['bal'];
 $custOpen = 0.0; $owed = 0.0; foreach ($accs as $id => $a) if (($a['kind'] ?? 'person') === 'person') { if ($SUM[$id]['bal'] > 0.009) $custOpen += $SUM[$id]['bal']; elseif ($SUM[$id]['bal'] < -0.009) $owed -= $SUM[$id]['bal']; }
 $mvForm = function ($m) use ($hid, $accs, $today, $ro) { $isNew = !$m; $m = $m ?: ['date' => $today, 'from' => '', 'to' => '', 'amount' => '', 'type' => 'custody', 'note' => ''];
   $opt = fn($sel) => '<option value="">— اختار حساب أو اكتب اسم جديد تحت —</option>' . implode('', array_map(fn($a) => '<option value="' . e($a['id']) . '"' . ($a['id'] === $sel ? ' selected' : '') . '>' . e($a['name']) . '</option>', $accs));
@@ -55,12 +56,12 @@ $tyCell = fn($arr) => implode('<br>', array_map(fn($k, $v) => e(LED_TYPES[$k] ??
 <?php else: ?>
 <div class="kpis"><div class="kpi"><span>الحسابات</span><b><?= count($accs) ?></b><small>أشخاص وصناديق وبنوك</small></div>
 <div class="kpi wr"><span>عليهم (عهد وسلف عند الأشخاص)</span><b><?= number_format($custOpen, 2) ?></b><small>ريال</small></div>
-<div class="kpi ok"><span>ليهم (الشركة مديونة لهم)</span><b><?= number_format($owed, 2) ?></b><small>ريال</small></div>
+<div class="kpi ok"><span>ليهم (الشركة مديونة لهم)</span><b><?= number_format($owed, 2) ?></b><small>ريال</small></div><?php if ($ownerBal !== null) echo '<div class="kpi"><span>جاري المالك</span><b style="font-size:inherit">' . $ms($ownerBal, 'owner') . '</b><small>ريال · «له» يعني المالك موّل الشركة من فلوسه</small></div>'; ?>
 <div class="kpi"><span>حركات الشهر</span><b><?= $monN ?></b><small><?= strip_tags(ard($today)) ?></small></div></div>
 <?php if ($E): ?><section class="card" id="mve"><h2>تعديل حركة <span class="mu"><?= e($nm($E['from'])) ?> ← <?= e($nm($E['to'])) ?></span></h2><?= $mvForm($E) ?>
 <form method="post" style="margin-top:14px;border-top:1px solid var(--ln);padding-top:12px"><?= $hid('led_mv_del') ?><input type="hidden" name="id" value="<?= e($E['id']) ?>"><div class="form w4"><label class="w2">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts" style="margin:10px 0 0"><button class="dg"<?= $ro ? ' disabled' : '' ?>>حذف الحركة</button></p></form>
 <?php if (!empty($E['hist'])) { echo '<details class="qh"><summary class="pill pr">عُدّلت ' . count($E['hist']) . '×</summary><ul>'; foreach (array_reverse($E['hist']) as $h) echo '<li><small class="mu">' . ard(substr($h['at'], 0, 10)) . ' · ' . e($h['by']) . '</small> · السبب: ' . e($h['why']) . '</li>'; echo '</ul></details>'; } ?></section><?php endif; ?>
-<section class="card" id="mv"><h2>تسجيل حركة <span class="mu">من، إلى، مبلغ، نوع</span></h2><?= $mvForm(null) ?><p class="mu" style="margin:8px 0 0;font-size:13px">«من» = اللي دفع الفلوس، و«إلى» = اللي استلمها. مثال: ناصر دفع لأحمد 300 من فلوسه ← من ناصر إلى أحمد. اللي لأحمد يقل 300، وناصر يبقى ليه 300. اسم مكتوب مش موجود بيتضاف حساب جديد برصيد مرحّل صفر.</p></section>
+<section class="card" id="mv"><h2>تسجيل حركة <span class="mu">من، إلى، مبلغ، نوع</span></h2><?= $mvForm(null) ?><p class="mu" style="margin:8px 0 0;font-size:13px">«من» = اللي دفع الفلوس، و«إلى» = اللي استلمها. مثال: المالك دفع لأحمد 300 من فلوسه ← من «جاري المالك» إلى أحمد. اللي لأحمد يقل 300، وجاري المالك يبقى ليه 300 (المالك موّل الشركة). اسم مكتوب مش موجود بيتضاف حساب جديد برصيد مرحّل صفر.</p></section>
 <section class="card"><h2>الحسابات <span class="mu"><?= $qs ? 'الإجمالي في الفترة' : 'كل الفترات' ?></span></h2><?php if (!$accs) echo '<p class="mu">لسه مفيش حسابات. سجّل أول حركة فوق، أو أضف حساب تحت.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>الحساب</th><th>الرصيد المرحّل</th><th>عهدة</th><th>راتب</th><th>سلفة</th><th>الرصيد الحالي</th></tr></thead><tbody>
 <?php foreach ($accs as $id => $a) { $S = $SUM[$id]; $tt = fn($t) => (($S['in'][$t] ?? 0) - ($S['out'][$t] ?? 0)); $cell = fn($v) => abs($v) > 0.009 ? '<span class="num' . ($v < 0 ? ' dg' : '') . '">' . number_format($v, 2) . '</span>' : '<span class="mu">—</span>';

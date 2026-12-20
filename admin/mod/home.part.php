@@ -211,7 +211,7 @@ draw();
  if ($LDacc): // a tile per account: custody, salary and advances in one account for each person, with the carried balance (final design file, 20 Dec 2026) ?>
 <section class="card" id="ledt" aria-label="حسابات العهد"><h2>حسابات العهد والرواتب والسلف <span class="mu"><?= count($LDacc) ?> حساب</span> <a href="?p=led">كل الحسابات</a></h2>
 <div class="ldt"><?php foreach ($LDacc as $lid => $la) { $sm = $LDs[$lid]; $by = []; foreach (['custody', 'salary', 'advance'] as $tk) { $v = ($sm['in'][$tk] ?? 0) - ($sm['out'][$tk] ?? 0); if (abs($v) > 0.009) $by[] = LED_TYPES[$tk] . ' <span class="num">' . number_format($v, 2) . '</span>'; }
- echo '<a class="ldk" href="?p=led&amp;a=' . e($lid) . '"><span>' . e($la['name']) . '</span><b class="num' . ($sm['bal'] < 0 ? ' dg' : '') . '">' . number_format($sm['bal'], 2) . '</b><small>رصيد مرحل <span class="num">' . number_format((float)$la['open'], 2) . '</span>' . ($by ? ' · ' . implode(' · ', $by) : '') . '</small></a>'; } ?></div></section>
+ echo '<a class="ldk" href="?p=led&amp;a=' . e($lid) . '"><span>' . e($la['name']) . '</span><b>' . led_money_side($sm['bal'], $la['kind'] ?? 'person') . '</b><small>رصيد مرحل <span class="num">' . number_format(abs((float)$la['open']), 2) . '</span> ' . led_side($la['open'], $la['kind'] ?? 'person')[0] . ($by ? ' · ' . implode(' · ', $by) : '') . '</small></a>'; } ?></div></section>
 <?php endif; endif; ?>
 <div class="bento" aria-label="لوحة المتابعة">
 <?php if ($canReq): ?>
