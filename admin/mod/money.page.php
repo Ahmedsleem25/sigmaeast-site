@@ -19,7 +19,7 @@ $mfr = $day($Q['fr'] ?? ''); $mto = $day($Q['to'] ?? ''); $ms = trim(sigma_clean
 $mo = preg_replace('/[^A-Za-z0-9:\-]/', '', (string)($Q['o'] ?? ''));
 // what the row button asked for (Ahmed, 20 Dec 2026, like Qoyod: «تسديد عرض طباعه تعديل لكل فاتوره»): open the payment, only show, open the edit, or print
 $ma = in_array($Q['a'] ?? '', ['view', 'pay', 'edit', 'print'], true) ? $Q['a'] : '';
-$TABS = ['inv' => ['الفواتير والعقود', ['inv', 'ctr', 'inst']], 'crn' => ['الإشعارات والمرتجعات', ['crn', 'ref']], 'rcpt' => ['السندات والتحصيل', ['rcpt', 'pay']], 'all' => ['كشف الحساب', []]];
+$TABS = ['inv' => ['الفواتير والعقود', ['inv', 'ctr', 'inst']], 'crn' => ['الإشعارات والمرتجعات', ['crn', 'ref']], 'rcpt' => ['السندات والتحصيل', ['rcpt', 'pay']], 'ctr' => ['العقود', []], 'all' => ['كشف الحساب', []]];
 $mtab = isset($TABS[$Q['tab'] ?? '']) ? $Q['tab'] : 'inv'; $mst = sigma_clean((string)($Q['st'] ?? ''), 30);
 $QD = qy_all(); $LG = lg_all(); $IA = inv_all();
 // the document's own number and state, read from its record
@@ -54,6 +54,7 @@ if ($mc !== '') { usort($L, fn($a, $b) => strcmp($a['d'], $b['d']) ?: strcmp($b[
 else usort($L, fn($a, $b) => strcmp($b['d'], $a['d']) ?: strcmp($a['dir'], $b['dir']));
 $sB = 0.0; $sC = 0.0; foreach ($L as $x) { if ($x['dir'] === 'bill') $sB += $x['a']; else $sC += $x['a']; }
 $R = $mc !== '' ? $MF['rows'][$mc] : null; $T = $MF['T'];
+if ($mtab === 'ctr' && !$R) $mtab = 'inv'; // the contracts tab is the client's own (Ahmed, 20 Dec 2026), like Qoyod's tabs
 $cl = $MF['rows']; uasort($cl, fn($a, $b) => strcmp($a['name'], $b['name']));
 $here = function ($o = '', $set = []) use ($mc, $mt, $mfr, $mto, $ms, $mtab, $mst) { $a = array_filter(array_merge(['p' => 'money', 'c' => $mc, 't' => $mt, 'fr' => $mfr, 'to' => $mto, 's' => $ms, 'tab' => $mtab === 'inv' ? '' : $mtab, 'st' => $mst, 'o' => $o], $set), fn($v) => $v !== ''); return '?' . http_build_query($a); };
 $num2 = fn($v) => number_format((float)$v, 2, '.', '');
@@ -128,7 +129,7 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
   return $o . ($open !== '' ? '<div>' . $open . '</div>' : '');
 };
 // the tab's lines and their status filter
-$TL = $mtab === 'all' ? $L : array_values(array_filter($L, fn($x) => in_array($x['t'], $TABS[$mtab][1], true)));
+$TL = $mtab === 'all' ? $L : ($mtab === 'ctr' ? [] : array_values(array_filter($L, fn($x) => in_array($x['t'], $TABS[$mtab][1], true))));
 $tabN = []; foreach ($TABS as $k => $tb) $tabN[$k] = $k === 'all' ? count($L) : count(array_filter($L, fn($x) => in_array($x['t'], $tb[1], true)));
 $stOf = function ($x) use ($doc) { if ($x['dir'] === 'col') return $x['a'] < 0 ? ['مرتجع', 'dg'] : ['مقبوض', 'ok']; if ($x['t'] === 'crn') return ['إشعار دائن', 'dg']; $D = $doc($x['src']); return $D['st'] ?: ['', 'plain']; };
 $stList = []; foreach ($TL as $x) { $s0 = $stOf($x)[0]; if ($s0 !== '') $stList[$s0] = 1; }
@@ -177,6 +178,7 @@ $rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="
 <section class="card acl"><h2 class="ach2">تفاصيل بيانات العميل</h2><div class="acg">
  <dl><dt>الحالة</dt><dd><?= $CL ? '<span class="pill ' . (CRM_LEVEL_C[$CL['level'] ?? 'new'] ?? 'plain') . '">' . e(CRM_LEVELS[$CL['level'] ?? 'new'] ?? '') . '</span>' : '—' ?></dd>
  <dt>الاسم</dt><dd><?= e($R['name']) ?></dd>
+ <?php $rCodes = $CL ? array_keys(array_filter($QD['cus'], fn($c) => ($c['cid'] ?? '') === $CL['id'])) : []; sort($rCodes); ?><dt>الرقم المرجعي في قيود</dt><dd class="en"><?= $rCodes ? e(implode('، ', $rCodes)) : '—' ?></dd>
  <dt>الرقم الضريبي</dt><dd class="en"><?= e(($CL['vat'] ?? '') ?: '—') ?></dd>
  <dt>السجل التجاري</dt><dd class="en"><?= e(($CL['cr'] ?? '') ?: '—') ?></dd>
  <dt>الجوال</dt><dd class="en" dir="ltr"><?= e(($CL['phone'] ?? '') ?: '—') ?></dd></dl>
@@ -189,7 +191,12 @@ $rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="
  <div class="kpi"><span>عدد الفواتير والعقود</span><b><?= $invN ?></b><small>&nbsp;</small></div>
  <div class="kpi ok"><span>مجموع كل الفواتير والعقود</span><b><?= number_format($invS, 2) ?></b><small>ريال</small></div>
 </div>
-<?php $gap = round(($open + $sB - $sC) - $R['rem'], 2); if ($mfr . $mto . $mt . $ms === '' && abs($gap) > 1) echo '<p class="msg e">الرصيد الختامي من كشف الحساب ' . ($gap > 0 ? 'أكبر' : 'أقل') . ' من المتبقي على الفواتير بـ ' . number_format(abs($gap), 2) . ' ريال. الفرق ده غالباً حجز جودة أعمال، أو سند قبض أو إشعار دائن اتسجل على الفاتورة ومش موجود كمستند. راجع تبويب «كشف الحساب».</p>'; ?>
+<?php $gap = round(($open + $sB - $sC) - $R['rem'], 2); if ($mfr . $mto . $mt . $ms === '' && abs($gap) > 1) echo '<p class="msg e">الرصيد الختامي من كشف الحساب ' . ($gap > 0 ? 'أكبر' : 'أقل') . ' من المتبقي على الفواتير بـ ' . number_format(abs($gap), 2) . ' ريال. الفرق ده غالباً حجز جودة أعمال، أو سند قبض أو إشعار دائن اتسجل على الفاتورة ومش موجود كمستند. راجع تبويب «كشف حساب».</p>'; ?>
+<?php // the client's contracts (Ahmed, 20 Dec 2026: «مع اضافه خانه العقود»): one line each, opening its invoices
+require_once __DIR__ . '/../../api/qc-lib.php'; $rCtr = $CL ? array_filter((array)($QD['ctr'] ?? []), fn($c) => !empty($c['refs']) && ($QD['cus'][$c['code']]['cid'] ?? '') === $CL['id']) : [];
+$ctrTbl = '<div class="tbl"><table class="acc"><thead><tr><th>رقم العقد</th><th>العقد</th><th>الفواتير</th><th>القيمة</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>الخيارات</th></tr></thead><tbody>';
+foreach ($rCtr as $c) { $M = qc_money($QD, $c['refs'], $today); $ctrTbl .= '<tr><td><b class="en">' . e($c['no']) . '</b></td><td>' . e($c['name']) . '</td><td class="num">' . $M['n'] . '</td><td class="num">' . number_format($M['total'], 2) . '</td><td class="num">' . number_format($M['paid'], 2) . '</td><td class="num"><b class="num">' . number_format($M['rem'], 2) . '</b></td><td><span class="pill ' . QC_ST[$M['st']][1] . '">' . QC_ST[$M['st']][0] . '</span></td><td><a class="btn gh sm" href="?p=sales&amp;v=inv&amp;ctr=' . rawurlencode($c['no']) . '">فواتيره</a></td></tr>'; }
+$ctrTbl .= '</tbody></table></div><p class="acfoot">يتم عرض ' . count($rCtr) . ' عقد</p>'; ?>
 <?php $ag = $AG[$mc] ?? []; if ($ag): ?>
 <section class="card"><h2>أعمار المتأخرات <span class="mu">من تاريخ الاستحقاق</span></h2><div class="kpis k4 agk"><?php foreach ($AGB as $b => $lb) echo '<div class="kpi' . ($b === '90+' ? ' dg' : ($b === '1-30' ? '' : ' wr')) . '"><span>' . $lb . '</span><b>' . number_format($ag[$b] ?? 0, 2) . '</b><small>ريال</small></div>'; ?></div></section>
 <?php endif;
@@ -223,10 +230,10 @@ if (count($OPN) > 1 || ($newRv && $OPN)): ?>
 </tbody><tfoot><tr><th>الإجمالي</th><?php foreach ($AGB as $b => $lb) echo '<th class="num">' . number_format($AG['*'][$b] ?? 0, 2) . '</th>'; ?><th class="num"><?= number_format(array_sum($AG['*']), 2) ?></th></tr></tfoot></table></div></section>
 <?php endif; ?>
 <?php endif; ?>
-<section class="card"><nav class="tabs acx"><?php foreach ($TABS as $k => $tb) echo '<a href="' . e($here('', ['tab' => $k === 'inv' ? '' : $k, 'st' => ''])) . '"' . ($k === $mtab ? ' aria-current="page"' : '') . '>' . ($k === 'all' && !$R ? 'كل الحركات' : $tb[0]) . ' <span class="num">' . $tabN[$k] . '</span></a>'; ?></nav>
+<section class="card"><nav class="tabs acx"><?php $tabN['ctr'] = count($rCtr ?? []); $TBR = ['inv' => 'الفواتير', 'rcpt' => 'السندات', 'all' => 'كشف حساب']; foreach ($TABS as $k => $tb) if ($k !== 'ctr' || $R) echo '<a href="' . e($here('', ['tab' => $k === 'inv' ? '' : $k, 'st' => ''])) . '"' . ($k === $mtab ? ' aria-current="page"' : '') . '>' . ($k === 'all' && !$R ? 'كل الحركات' : ($R && isset($TBR[$k]) ? $TBR[$k] : $tb[0])) . ' <span class="num">' . $tabN[$k] . '</span></a>'; ?></nav>
 <?php if ($stList): ?><form method="get" class="acf"><?php foreach (['p' => 'money', 'c' => $mc, 't' => $mt, 'fr' => $mfr, 'to' => $mto, 's' => $ms, 'tab' => $mtab === 'inv' ? '' : $mtab] as $k => $v) if ($v !== '') echo '<input type="hidden" name="' . $k . '" value="' . e($v) . '">'; ?>
 <select name="st" onchange="this.form.submit()" aria-label="الحالة"><option value="">الحالة: الكل</option><?php foreach (array_keys($stList) as $s0) echo '<option' . ($s0 === $mst ? ' selected' : '') . '>' . e($s0) . '</option>'; ?></select> <noscript><button class="btn gh sm">عرض</button></noscript></form><?php endif; ?>
-<?php if (!$TL) echo '<p class="mu">مفيش بنود هنا بالفلاتر دي.</p>'; else {
+<?php if ($mtab === 'ctr') echo $rCtr ? $ctrTbl : '<p class="mu">مفيش عقود مسجلة للعميل ده.</p>'; elseif (!$TL) echo '<p class="mu">مفيش بنود هنا بالفلاتر دي.</p>'; else {
 $stmt = $mtab === 'all' && $R; $nc = 5 + ($R ? 0 : 1) + ($stmt ? 2 : 0) + ($mtab === 'all' && !$R ? 1 : 0) + ($mtab === 'inv' && !$stmt ? 1 : 0);
 // the buttons beside each row, like Qoyod's: show, pay, print, edit (each opens the same panel the number opens, at the step asked for)
 $SV = ['view' => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'pay' => '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',

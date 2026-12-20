@@ -322,6 +322,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
   'ts' => ['التايم شيت', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'ts', 'التشغيل'],
   'drv' => ['السائقون والمشغلون', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6', 'eq', 'التشغيل'],
+  'sales' => ['المبيعات', 'M12 3v18M16 7.5c0-1.5-1.8-2.5-4-2.5s-4 1-4 2.5 1.8 2.3 4 2.5 4 1 4 2.5-1.8 2.5-4 2.5-4-1-4-2.5', 'admin', 'المبيعات'],
   'money' => ['كل الحسابات', 'M3 6h18v12H3zM12 9v6M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.5-1 1.3-2.5 1.5-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5', 'admin', 'الحسابات'],
   'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3', 'pay', 'الحسابات'],
   'inv' => ['الفواتير الشهرية', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'inv', 'الحسابات'],
@@ -652,18 +653,19 @@ if (!$auth): ?>
 <aside class="side">
  <div class="brand"><img src="../logo.webp" alt="سجما"><div><b>سجما المعمارية</b><small>لوحة الإدارة</small></div></div>
  <nav class="nav" aria-label="القائمة الرئيسية"><?php // seven sections; the open one is the current page's, and hovering or focusing a section opens its pages
- $nvG = []; foreach ($NAV as $k => $n) if ($k !== 'find') $nvG[$n[3]][$k] = $n; $nvI = 0;
+ $nvG = []; foreach ($NAV as $k => $n) if ($k !== 'find' && $k !== 'sales') $nvG[$n[3]][$k] = $n; $nvI = 0;
  $nvA = function ($k, $l, $d) use ($page, $lateC, $expiring) { return '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; };
  $nvIco = ['العمل' => 'M4 7h16v13H4zM9 7V4h6v3', 'التشغيل' => 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'الحسابات' => 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'العملاء والفريق' => 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', 'التقارير' => 'M4 4h16v16H4zM8 15v-3M12 15V9M16 15v-5', 'الإعدادات' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-6l-.5 2.5-1.5 1L5 7l-2 4 2 1v0l-2 1 2 4 2-.5 1.5 1L9 20h6l.5-2.5 1.5-1 2 .5 2-4z'];
  foreach ($nvG as $g => $items) {
   if (count($items) === 1 && $g === 'الرئيسية') { echo $nvA('home', $items['home'][0], $items['home'][1]);
    // «المبيعات» like Qoyod's menu (Ahmed, 20 Dec 2026): each row opens its list, and the + beside it opens a new one where the site makes one
-   $slT = (string)($_GET['tab'] ?? ''); $slS = [
-    ['cl', 'العملاء', '?p=cl', '?p=cl#new', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', $page === 'cl'],
-    ['req', 'عروض الأسعار', '?p=req', '?p=req#add', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', $page === 'req'],
-    ['money', 'فواتير المبيعات', '?p=money', isset($NAV['inv']) ? '?p=inv#mk' : '', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', $page === 'money' && in_array($slT, ['', 'inv'], true)],
-    ['money', 'الإشعارات الدائنة', '?p=money&tab=crn', '', 'M6 3h12v18H6zM9 9h6M9 13h6M10 17h4', $page === 'money' && $slT === 'crn'],
-    ['money', 'سندات العملاء', '?p=money&tab=rcpt', '?p=money&tab=rcpt&new=rv#rv', 'M4 6h16v12H4zM8 10h8M8 14h5', $page === 'money' && $slT === 'rcpt']];
+   $slV = $page === 'sales' ? (string)($_GET['v'] ?? 'inv') : ''; $slS = [
+    ['sales', 'العملاء', '?p=sales&v=cl', isset($NAV['cl']) ? '?p=cl#new' : '', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', $slV === 'cl'],
+    ['sales', 'عروض الأسعار', '?p=sales&v=qt', '?p=req#add', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', $slV === 'qt'],
+    ['sales', 'العقود', '?p=sales&v=ctr', isset($NAV['lg']) ? '?p=lg#addc' : '', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', $slV === 'ctr'],
+    ['sales', 'فواتير المبيعات', '?p=sales&v=inv', isset($NAV['inv']) ? '?p=inv#mk' : '', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', $slV === 'inv'],
+    ['sales', 'الإشعارات الدائنة', '?p=sales&v=crn', '', 'M6 3h12v18H6zM9 9h6M9 13h6M10 17h4', $slV === 'crn'],
+    ['sales', 'سندات العملاء', '?p=sales&v=rcpt', isset($NAV['money']) ? '?p=money&tab=rcpt&new=rv' : '', 'M4 6h16v12H4zM8 10h8M8 14h5', $slV === 'rcpt']];
    $slS = array_filter($slS, fn($r) => isset($NAV[$r[0]]));
    if ($slS) { $slOn = (bool)array_filter($slS, fn($r) => $r[5]); $nvI++;
     echo '<div class="ng ngs' . ($slOn ? ' on' : '') . '"><button type="button" class="ngh" aria-expanded="' . ($slOn ? 'true' : 'false') . '" aria-controls="ng' . $nvI . '">' . ico('M12 3v18M16 7.5c0-1.5-1.8-2.5-4-2.5s-4 1-4 2.5 1.8 2.3 4 2.5 4 1 4 2.5-1.8 2.5-4 2.5-4-1-4-2.5', 18) . '<span>المبيعات</span><i aria-hidden="true"></i></button><div class="ns" id="ng' . $nvI . '">';
