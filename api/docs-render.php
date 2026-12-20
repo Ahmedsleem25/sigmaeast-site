@@ -114,7 +114,7 @@ function sd_render_contract($c, $l) {
   sd_co_use($c['co'] ?? null); $T = sd_txt($l); $R = $c['req']; $q = $c['q']; $Tt = $c['T'];
   $acc = $c['state'] === 'active' ? ($l === 'en' ? 'Signed copy approved on ' : 'اعتُمدت النسخة الموقعة بتاريخ ') . '<span class="en">' . e(substr($c['active_at'] ?? '', 0, 10)) . '</span>' : '';
   ob_start(); ?>
-<div class="doc" lang="<?= $l ?>" dir="<?= $l === 'en' ? 'ltr' : 'rtl' ?>"<?= $l === 'en' ? ' style="text-align:left"' : '' ?>>
+<div class="doc ctr" lang="<?= $l ?>" dir="<?= $l === 'en' ? 'ltr' : 'rtl' ?>"<?= $l === 'en' ? ' style="text-align:left"' : '' ?>>
 <?= sd_head($T, $l, $T['contract'], $T['kc'] . ' · <span class="en">' . e($c['no']) . '</span>', $T['contract'], $T['sub_c']) ?>
 <div class="meta">
  <div><span><?= $T['cno'] ?></span><b class="en"><?= e($c['no']) ?></b></div><div><span><?= $T['qref'] ?></span><b class="en"><?= e($c['qno']) ?></b><br><small style="color:var(--tx)"><?= $T['v_ver'] ?> <span class="en"><?= (int)$c['qv'] ?></span></small></div>
@@ -129,12 +129,11 @@ function sd_render_contract($c, $l) {
 <?php if ($c['eqs']): ?><h2><?= $T['eqlist'] ?></h2><table><tr><th><?= $T['code'] ?></th><th><?= $T['eq_g'] ?></th><th><?= $T['chassis'] ?></th><th><?= $T['crew_of'] ?></th></tr>
 <?php foreach ($c['eqs'] as $r) echo '<tr><td class="n">' . e($r['eq']) . '</td><td>' . e($r['name']) . '</td><td class="n">' . e($r['chassis']) . '</td><td>' . e($r['crew'] ?: '—') . '</td></tr>'; ?></table><?php endif; ?>
 <h2><?= $T['item'] ?></h2><?= sd_items($q['items'], $T, $l) ?>
-<?= sd_totals_html($Tt, $q['vat'], $T) ?>
-<?= sd_pay_html($q, $Tt, $T, $l) ?>
+<div class="pt"><div><?= sd_pay_html($q, $Tt, $T, $l) ?></div><div><?= sd_totals_html($Tt, $q['vat'], $T) ?></div></div>
 <?php if (($c['tv'] ?? 1) >= 2) echo '<h2>' . $T['indep_t'] . '</h2><p class="indep">' . $T['indep'] . '</p>'; ?>
 <?php if (($c['tv'] ?? 1) >= 3) echo '<h2>' . $T['ts_t'] . '</h2><p class="indep">' . $T['ts'] . '</p>'; // Ahmed, 20 Dec 2026: approved timesheet clause, contracts issued from now on ?>
 <h2><?= $T['c_terms'] ?></h2>
-<ul class="l"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach ($T['terms'] as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>
+<ul class="l cols"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach ($T['terms'] as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>
 <?php $more = trim(($q['terms'] ?? '') . "\n" . sd_settings()['extra_terms']); if ($more !== '') echo '<h2>' . $T['more'] . '</h2><div class="terms">' . e($more) . '</div>'; ?>
 <?= $c['lang'] === 'both' ? '<p style="font-weight:600">' . $T['prevail'] . '</p>' : '' ?>
 <?= sd_sig_html($c['seal'], $c['sig'], $T, $acc) ?>
