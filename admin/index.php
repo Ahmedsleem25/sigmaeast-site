@@ -467,7 +467,7 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .ngh:hover{background:#1a3157;color:#fff}.ngh svg{opacity:.8;flex:none}.ngh i{margin-inline-start:auto;width:7px;height:7px;border-inline-end:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);opacity:.6}
 .ng .nsr{display:flex;align-items:center}.ng .nsr>a:first-child{flex:1;min-width:0}.ng .nsp{flex:none;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;font-size:20px;line-height:1;color:var(--side-tx);text-decoration:none;padding:0!important}.ng .nsp:hover{background:#1a3157;color:#fff}
 .ng .ns{display:none;padding:2px 0 6px;margin-inline-start:14px;border-inline-start:1px solid var(--side-ln)}.ng .ns a{font-size:13.5px;padding:7px 12px}
-.ng.on .ns,.ng:hover .ns,.ng:focus-within .ns{display:block}.ng.on>.ngh,.ng:hover>.ngh{color:#fff}.ng.on>.ngh i{transform:rotate(225deg)}
+.ng.on .ns{display:block}.ng.on>.ngh,.ng:hover>.ngh{color:#fff}.ng.on>.ngh i{transform:rotate(225deg)}.ng.cur>.ngh{font-weight:600}
 .gbar{display:flex;align-items:center;gap:12px;padding:12px 40px;background:var(--sf);border-bottom:1px solid var(--ln);position:sticky;top:0;z-index:5}
 .gs{flex:1;max-width:620px}.gs label{display:flex;align-items:center;gap:8px;border:1px solid var(--ln2);border-radius:10px;padding:0 12px;background:var(--sf2);color:var(--mu)}
 .gs input{border:0;background:transparent;font:inherit;flex:1;min-height:38px;padding:0;outline:0;color:var(--ink)}.gs label:focus-within{border-color:var(--navy2);box-shadow:0 0 0 3px #1d3a6626}
@@ -701,7 +701,9 @@ if (!$auth): ?>
   echo '<div class="ng' . ($on ? ' on' : '') . '"><button type="button" class="ngh" aria-expanded="' . ($on ? 'true' : 'false') . '" aria-controls="ng' . $nvI . '">' . ico($nvIco[$g] ?? 'M4 6h16M4 12h16M4 18h16', 18) . '<span>' . $g . '</span><i aria-hidden="true"></i></button><div class="ns" id="ng' . $nvI . '">';
   foreach ($items as $k => [$l, $d]) echo $nvA($k, $l, $d);
   echo '</div></div>'; } ?></nav>
- <script>document.querySelectorAll('.ngh').forEach(b=>b.addEventListener('click',()=>{const g=b.parentNode,o=!g.classList.contains('on');g.classList.toggle('on',o);b.setAttribute('aria-expanded',o)}));</script>
+ <script>(()=>{let M={};try{M=JSON.parse(localStorage.getItem('sg-nav')||'{}')||{}}catch(e){}const key=b=>(b.querySelector('span')||b).textContent.trim();
+document.querySelectorAll('.ngh').forEach(b=>{const g=b.parentNode,k=key(b);if(g.querySelector('[aria-current]'))g.classList.add('cur');if(k in M&&!g.classList.contains('cur')){g.classList.toggle('on',!!M[k]);b.setAttribute('aria-expanded',!!M[k])}
+ b.addEventListener('click',()=>{const o=!g.classList.contains('on');g.classList.toggle('on',o);b.setAttribute('aria-expanded',o);M[k]=o?1:0;try{localStorage.setItem('sg-nav',JSON.stringify(M))}catch(e){}})})})();</script>
  <div class="side-f">
   <div class="who"><span class="av"><?= e(mb_substr(sg_me()['name'] ?? $who, 0, 1)) ?></span><span><?= e(SG_ROLES[sg_me()['role'] ?? ''] ?? 'داخل باسم') ?><b><?= e(sg_me()['name'] ?? $who) ?></b></span></div>
   <form method="post"><?= $hid('logout') ?><button>تسجيل الخروج</button></form>
