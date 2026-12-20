@@ -77,8 +77,11 @@ function inv_build($c, $m, $tsAll = null, $eqAll = null) {
 function inv_totals($inv, $q) {
   $sub = 0; foreach ($inv['lines'] as $l) $sub += round($l['qty'] * $l['units'] * $l['price'], 2);
   $qsub = (float)($inv['qsub'] ?? 0); $disc = $qsub > 0 ? round(min((float)($q['discount'] ?? 0), $qsub) * $sub / $qsub, 2) : 0;
-  $net = round($sub - $disc, 2); $vat = round($net * (float)($q['vat'] ?? 0) / 100, 2);
-  return ['sub' => round($sub, 2), 'disc' => $disc, 'net' => $net, 'vat_pct' => (float)($q['vat'] ?? 0), 'vat' => $vat, 'total' => round($net + $vat, 2)];
+  // a line marked novat carries no VAT, and the main admin can set the invoice's VAT rate by hand (Ahmed, 20 Dec 2026: «جزء ... ضريبه او غير ضريبه»)
+  $tsub = 0; foreach ($inv['lines'] as $l) if (empty($l['novat'])) $tsub += round($l['qty'] * $l['units'] * $l['price'], 2);
+  $pct = isset($inv['vat_pct']) ? (float)$inv['vat_pct'] : (float)($q['vat'] ?? 0);
+  $net = round($sub - $disc, 2); $vbase = $sub > 0 ? round($net * $tsub / $sub, 2) : 0; $vat = round($vbase * $pct / 100, 2);
+  return ['sub' => round($sub, 2), 'disc' => $disc, 'net' => $net, 'vat_pct' => $pct, 'vat' => $vat, 'total' => round($net + $vat, 2)] + ($tsub < $sub - 0.004 ? ['novat' => round($net - $vbase, 2)] : []);
 }
 // rental part of an invoice net (equipment, operator, attachment lines), for the commission
 function inv_comm_base($inv) {

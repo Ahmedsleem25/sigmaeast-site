@@ -2,7 +2,7 @@
 // Accounts and custody: save a movement (new or edited), delete one (kept in the file, marked deleted), save an account.
 // Edits and deletes need a reason; the old values stay in the record's history and every step is in the activity log.
 if (!defined('SIGMA_DATA')) exit;
-if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save'], true) && sg_is_admin()) {
+if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save', 'led_acc_del'], true) && sg_is_admin()) {
   require_once __DIR__ . '/../../api/led-lib.php';
   $ldWho = sg_me()['name'] ?? $who; $LD = led_all(); $id = preg_replace('/[^a-f0-9]/', '', (string)($_POST['id'] ?? '')); $why = sigma_clean($_POST['why'] ?? '', 200);
   $nm = fn($aid) => $LD['acc'][$aid]['name'] ?? '';
@@ -33,6 +33,12 @@ if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save'], true) && sg_is
     else { $m = $LD['mv'][$id]; $LD['mv'][$id]['del'] = ['at' => date('c'), 'by' => $ldWho, 'why' => $why]; led_put($LD);
       sg_audit('حذف حركة حساب', $nm($m['from']) . ' ← ' . $nm($m['to']) . ' · ' . number_format($m['amount'], 2), 'السبب: ' . $why);
       $msg = 'تم حذف الحركة من الأرصدة، ونسختها محفوظة في الملف وسجل النشاط.'; }
+  } elseif ($act === 'led_acc_del') { // an account with no movements left; it moves to «gone» with who, when and why
+    $live = array_filter(led_live($LD), fn($m) => $m['from'] === $id || $m['to'] === $id);
+    if (!isset($LD['acc'][$id])) $msg = 'الحساب غير موجود.';
+    elseif ($live) $msg = 'الحساب عليه ' . count($live) . ' حركة. احذف حركاته أو عدّلها لحساب تاني الأول.';
+    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف.';
+    else { $a = $LD['acc'][$id]; $LD['gone'][$id] = $a + ['del' => ['at' => date('c'), 'by' => $ldWho, 'why' => $why]]; unset($LD['acc'][$id]); led_put($LD); sg_audit('حذف حساب', $a['name'], 'السبب: ' . $why); $msg = 'تم حذف الحساب ' . $a['name'] . '، ونسخته محفوظة في الملف.'; $GLOBALS['LED_GONE'] = 1; }
   } else { // led_acc_save
     $edit = $id !== '' && isset($LD['acc'][$id]);
     $a = ['name' => sigma_clean($_POST['name'] ?? '', 80), 'kind' => isset(LED_KINDS[$_POST['kind'] ?? '']) ? $_POST['kind'] : 'person', 'open' => led_amount($_POST['open'] ?? '0') ?? null, 'open_on' => led_day($_POST['open_on'] ?? ''), 'note' => sigma_clean($_POST['note'] ?? '', 200)];

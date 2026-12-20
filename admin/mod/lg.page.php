@@ -108,6 +108,7 @@ endforeach; ?>
 </div><?php if (isset(QY_EDIT[$k]['vat'])): ?><p class="mu" style="margin:10px 0 0;font-size:13px">الإجمالي = الخاضع للضريبة + غير الخاضع + الضريبة. <button type="button" class="btn gh sm" id="qvat">احسب الضريبة 15% والإجمالي</button></p>
 <script>document.getElementById('qvat').onclick=function(){const f=this.closest('form'),n=x=>parseFloat((f[x].value||'0').replace(/,/g,''))||0,v=Math.round(n('net')*15)/100;f.vat.value=v.toFixed(2);f.total.value=(n('net')+n('notax')+v).toFixed(2)};</script><?php endif; ?>
 <p class="acts" style="margin:12px 0 0"><button>حفظ التعديل</button> <a class="btn gh" href="?p=lg<?= $q ?>#qy">إلغاء</a></p></form>
+<details style="margin-top:12px"><summary class="btn dg sm" style="display:inline-flex">حذف <?= QY_KINDS[$k] ?></summary><form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><?= $hid('qy_del') ?><input type="hidden" name="kind" value="<?= $k ?>"><input type="hidden" name="oref" value="<?= e($r['ref']) ?>"><label style="flex:1;min-width:220px">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label><button class="dg">حذف نهائي من الحسابات</button></form><p class="mu" style="font-size:13px;margin:6px 0 0">بتفضل نسخة منه محفوظة في الملف وسجل النشاط.</p></details>
 <?= $qeHist($r, $k) ?></section>
 <?php endif; ?>
 <?php $qst = in_array($_GET['st'] ?? '', ['late', 'run', 'done'], true) ? $_GET['st'] : '';

@@ -42,3 +42,11 @@ if ($act === 'qy_edit' && sg_is_admin()) {
     }
   }
 }
+if ($act === 'qy_del' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/qy-lib.php';
+  $kind = (string)($_POST['kind'] ?? ''); $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_POST['oref'] ?? ''))); $QD = qy_all();
+  if (!isset(QY_KINDS[$kind])) $msg = 'المستند غير موجود.';
+  else { [$ND, $err] = qy_delete($QD, $kind, $ref, sg_me()['name'] ?? $who, (string)($_POST['why'] ?? ''));
+    if (!$ND) $msg = $err;
+    else { qy_backup_today(); qy_put($ND); sg_audit('حذف ' . QY_KINDS[$kind] . ' من قيود', $ref, 'السبب: ' . sigma_clean($_POST['why'] ?? '', 200)); $msg = 'تم حذف ' . QY_KINDS[$kind] . ' ' . $ref . '. نسخته محفوظة في الملف، ورفع ملف قيود بعد كده مش هيرجّعه.'; } }
+}

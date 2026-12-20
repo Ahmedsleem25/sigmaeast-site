@@ -24,7 +24,7 @@ $note = 'فاتورة داخلية وكشف حساب من سجما، وليست 
 <?php foreach ($I['lines'] as $k => $l) echo '<tr><td>' . e($l['label']) . '</td><td class="num">' . e(qs_num($l['qty'])) . '</td><td>' . ($I['state'] === 'draft' && $iEd ? '<input name="units[' . $k . ']" value="' . e(qs_num($l['units'])) . '" inputmode="decimal" dir="ltr" style="width:90px">' : '<span class="num">' . e(qs_num($l['units'])) . '</span>') . '</td><td>' . e($l['unit']) . '</td><td class="num">' . qs_money($l['price']) . '</td><td class="num">' . qs_money($l['qty'] * $l['units'] * $l['price']) . '</td><td class="mu" style="font-size:12.5px">' . e($l['basis']) . '</td></tr>'; ?>
 <tr><td colspan="5">المجموع</td><td class="num"><?= qs_money($I['T']['sub']) ?></td><td></td></tr>
 <?php if ($I['T']['disc'] > 0): ?><tr><td colspan="5">حصة هذه الفاتورة من خصم العقد</td><td class="num">−<?= qs_money($I['T']['disc']) ?></td><td></td></tr><?php endif; ?>
-<tr><td colspan="5">ضريبة القيمة المضافة <?= e(qs_num($I['T']['vat_pct'])) ?>٪</td><td class="num"><?= qs_money($I['T']['vat']) ?></td><td></td></tr>
+<?php if (!empty($I['T']['novat'])): ?><tr><td colspan="5">منها غير خاضع للضريبة</td><td class="num"><?= qs_money($I['T']['novat']) ?></td><td></td></tr><?php endif; ?><tr><td colspan="5">ضريبة القيمة المضافة <?= e(qs_num($I['T']['vat_pct'])) ?>٪</td><td class="num"><?= qs_money($I['T']['vat']) ?></td><td></td></tr>
 <tr><th colspan="5">الإجمالي</th><th class="num"><?= qs_money($I['T']['total']) ?> ريال</th><th></th></tr></table></div>
 <?php if ($I['state'] === 'draft' && $iEd): ?><div class="form" style="align-items:end;margin-top:10px"><label class="w2">سبب تعديل الكمية<input name="why" maxlength="200"></label><div class="acts"><button class="s">حفظ الكميات</button></div></div><?php endif; ?></form>
 <?php if ($I['ts']): ?><p class="mu" style="font-size:13px">التايم شيت: <?= implode(' · ', array_map(fn($t) => e($t['code']) . ' ' . $t['days'] . ' يوم، ' . e(qs_num($t['hrs'])) . ' ساعة (' . $t['ok'] . ' من ' . $t['n'] . ' معتمد)', $I['ts'])) ?></p><?php endif; ?>
@@ -44,6 +44,17 @@ foreach ($I['refunds'] as $p) echo '<tr><td><span class="pill dg">رد</span></t
 <label>المبلغ<input name="amount" inputmode="decimal" dir="ltr" value="<?= e($left) ?>" required></label><label>تاريخ السداد<input type="date" name="date" max="<?= $today ?>" value="<?= $today ?>" required></label><label>مرجع التحويل<input name="ref" maxlength="80"></label><div class="acts"><button>تسجيل السداد</button></div></form><?php endif; ?>
 <?php if ($paid > 0 && $iOk): ?><details style="margin-top:10px"><summary class="btn s sm" style="display:inline-flex">تسجيل رد مبلغ</summary><form method="post" class="form" style="align-items:end;margin-top:10px"><?= $hid('inv_refund') ?><input type="hidden" name="i" value="<?= e($I['id']) ?>">
 <label>المبلغ<input name="amount" inputmode="decimal" dir="ltr" required></label><label>التاريخ<input type="date" name="date" max="<?= $today ?>" value="<?= $today ?>" required></label><label class="w2">السبب<input name="why" maxlength="200" required></label><div class="acts"><button class="s dg">تسجيل الرد</button></div></form></details><?php endif; ?>
+</section><?php endif; ?>
+<?php if (sg_is_admin() && !sg_previewing() && !in_array($I['state'], ['draft', 'void'], true)): $vpc = $I['T']['vat_pct'] ?? 0; ?>
+<section class="card" id="invfix"><h2>تعديل الفاتورة <span class="mu">للأدمن الرئيسي · بسبب مكتوب</span></h2>
+<details<?= !empty($_POST['act']) && $_POST['act'] === 'inv_fix' ? ' open' : '' ?>><summary class="btn s sm" style="display:inline-flex">فتح التعديل</summary>
+<form method="post" style="margin-top:12px"><?= $hid('inv_fix') ?><input type="hidden" name="i" value="<?= e($I['id']) ?>"><div class="form w4">
+<label>رقم الفاتورة<input name="no" required maxlength="30" dir="ltr" class="en" value="<?= e($I['no']) ?>"></label><label>تاريخ الإصدار<input type="date" name="issued" required value="<?= e(substr($I['issued_at'] ?? '', 0, 10)) ?>"></label>
+<label>تاريخ الاستحقاق<input type="date" name="due" required value="<?= e($I['due']) ?>"></label><label>نسبة الضريبة %<input name="vat_pct" inputmode="decimal" dir="ltr" value="<?= e(qs_num($vpc)) ?>"></label></div>
+<div class="tbl" style="box-shadow:none;margin-top:10px"><table><tr><th>البند</th><th>الكمية</th><th>السعر (ريال)</th><th>من غير ضريبة</th></tr>
+<?php foreach ($I['lines'] as $k => $l) echo '<tr><td>' . e($l['label']) . '</td><td><input name="units[' . $k . ']" inputmode="decimal" dir="ltr" style="width:110px" value="' . e(qs_num($l['units'])) . '"></td><td><input name="price[' . $k . ']" inputmode="decimal" dir="ltr" style="width:130px" value="' . e(number_format((float)$l['price'], 2, '.', '')) . '"></td><td><input type="checkbox" name="novat[' . $k . ']" value="1"' . (!empty($l['novat']) ? ' checked' : '') . ' aria-label="البند ده من غير ضريبة"></td></tr>'; ?>
+</table></div><div class="form w4" style="margin-top:10px"><label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200"></label></div>
+<p class="acts" style="margin:12px 0 0"><button>حفظ التعديل</button></p></form></details>
 </section><?php endif; ?>
 
 <?php if ($I['state'] === 'void'): ?><p class="msg e">أُلغيت بواسطة <?= e($I['void']['by']) ?> في <?= e(substr($I['void']['at'], 0, 16)) ?>: <?= e($I['void']['why']) ?></p>

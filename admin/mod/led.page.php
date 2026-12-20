@@ -47,7 +47,8 @@ $tyCell = fn($arr) => implode('<br>', array_map(fn($k, $v) => e(LED_TYPES[$k] ??
 <label>الاسم<input name="name" required maxlength="80" value="<?= e($A['name']) ?>"></label><label>النوع<select name="kind"><?php foreach (LED_KINDS as $k => $l) echo '<option value="' . $k . '"' . (($A['kind'] ?? '') === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
 <label>الرصيد المرحّل (ريال)<input name="open" inputmode="decimal" dir="ltr" value="<?= e(number_format((float)$A['open'], 2, '.', '')) ?>"></label><label>مرحّل بتاريخ<input type="date" name="open_on" value="<?= e($A['open_on'] ?? '') ?>"></label>
 <label class="w2">ملاحظة<input name="note" maxlength="200" value="<?= e($A['note'] ?? '') ?>"></label><label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200"></label></div>
-<p class="acts" style="margin:12px 0 0"><button<?= $ro ? ' disabled' : '' ?>>حفظ</button></p></form></section>
+<p class="acts" style="margin:12px 0 0"><button<?= $ro ? ' disabled' : '' ?>>حفظ</button></p></form>
+<details style="margin-top:12px"><summary class="btn dg sm" style="display:inline-flex">حذف الحساب</summary><form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><?= $hid('led_acc_del') ?><input type="hidden" name="id" value="<?= e($la) ?>"><label style="flex:1;min-width:220px">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label><button class="dg"<?= $ro ? ' disabled' : '' ?>>حذف</button></form><p class="mu" style="font-size:13px;margin:6px 0 0">الحساب بيتحذف لما مايبقاش عليه حركات.</p></details></section>
 <?php else: ?>
 <div class="kpis"><div class="kpi"><span>الحسابات</span><b><?= count($accs) ?></b><small>أشخاص وصناديق وبنوك</small></div>
 <div class="kpi wr"><span>عهد مفتوحة عند الأشخاص</span><b><?= number_format($custOpen, 2) ?></b><small>ريال · رصيد موجب</small></div>

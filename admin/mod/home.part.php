@@ -62,7 +62,7 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
 <?php if ($HF): $HT = $HF['T'];
  $hRows = []; foreach ($HF['rows'] as $k => $r) $hRows[$k] = ['n' => $r['name'], 'u' => $r['link'], 'nv' => round($r['nv'], 2), 'np' => round($r['np'], 2), 'nr' => round($r['nrem'], 2), 'lv' => round($r['lv'], 2), 'lp' => round($r['lp'], 2), 'lr' => round($r['lrem'], 2), 'rt' => round($r['ret'], 2)];
  $hIt = fn($x, $d) => ['k' => $x['key'], 'w' => $x['what'], 'a' => $x['amount'], 'd' => $x[$d], 'g' => $x['days'], 'u' => $x['link'], 's' => $x['src'] ?? 'new'];
- $hMv = fn($x) => ['k' => $x['key'], 'd' => $x['d'], 'a' => $x['a'], 'w' => $x['w']];
+ $hMv = fn($x) => ['k' => $x['key'], 'd' => $x['d'], 'a' => $x['a'], 'w' => $x['w'], 't' => $x['t'] ?? '', 'u' => $x['u'] ?? ''];
  $hData = ['today' => $today, 'rows' => $hRows, 'late' => array_map(fn($x) => $hIt($x, 'since'), $HF['late']), 'next' => array_map(fn($x) => $hIt($x, 'on'), $HF['next']), 'col' => array_map($hMv, $HF['col']), 'bill' => array_map($hMv, $HF['bill'])];
  $hKs = $hRows; uasort($hKs, fn($a, $b) => strcmp($a['n'], $b['n'])); $hYrs = []; foreach (array_merge($HF['col'], $HF['bill']) as $x) $hYrs[substr($x['d'], 0, 4)] = 1; $hYrs[substr($today, 0, 4)] = 1; krsort($hYrs); ?>
 <section class="card hmoney" id="hm" aria-label="التحصيل والعملاء"><h2>التحصيل والعملاء <span class="mu">كل العقود والفواتير · للعرض بس</span> <a href="?p=fin">الملخص المالي</a></h2>

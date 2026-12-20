@@ -6,8 +6,8 @@ if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
 const LED_FILE = 'ledger.json';
 const LED_TYPES = ['custody' => 'عهدة', 'salary' => 'راتب', 'advance' => 'سلفة', 'expense' => 'مصروف', 'transfer' => 'تحويل', 'income' => 'تحصيل', 'other' => 'أخرى'];
 const LED_KINDS = ['person' => 'شخص', 'cash' => 'صندوق', 'bank' => 'بنك', 'other' => 'أخرى'];
-function led_all() { $d = sigma_json(LED_FILE); return ['acc' => (array)($d['acc'] ?? []), 'mv' => (array)($d['mv'] ?? [])]; }
-function led_put($d) { sigma_json_put(LED_FILE, ['acc' => $d['acc'], 'mv' => $d['mv']]); }
+function led_all() { $d = sigma_json(LED_FILE); return ['acc' => (array)($d['acc'] ?? []), 'mv' => (array)($d['mv'] ?? []), 'gone' => (array)($d['gone'] ?? [])]; }
+function led_put($d) { sigma_json_put(LED_FILE, ['acc' => $d['acc'], 'mv' => $d['mv'], 'gone' => $d['gone'] ?? []]); }
 function led_id() { return bin2hex(random_bytes(5)); }
 function led_amount($v) { $v = str_replace([',', '٬', ' '], '', strtr((string)$v, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9','٫'=>'.'])); return is_numeric($v) ? round((float)$v, 2) : null; }
 function led_day($v) { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) ? $v : ''; }

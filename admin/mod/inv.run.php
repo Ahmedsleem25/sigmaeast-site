@@ -38,6 +38,40 @@ if (str_starts_with($act, 'inv_')) {
       else { $c = sd_contracts()[$I['cid']] ?? null; $I['T'] = inv_totals($I, $c['q'] ?? []); $I['edits'][] = ['by' => $invBy, 'at' => date('c'), 'why' => $why, 'chg' => $chg]; $IA[$iid] = $I; inv_put($IA); sg_audit('تعديل كمية في مسودة فاتورة', $I['cno'], implode('؛ ', $chg) . ' · ' . $why); $msg = 'حُفظ تعديل الكمية في المسودة.'; }
     }
     $GLOBALS['invOpen'] = $iid;
+  } elseif ($act === 'inv_fix') { // main admin: edit an issued invoice's number, dates, quantities, prices and VAT, with a reason (Ahmed, 20 Dec 2026)
+    $why = sigma_clean($_POST['why'] ?? '', 200); $old = $I; $chg = [];
+    if (!sg_is_admin()) $msg = 'التعديل للأدمن الرئيسي.';
+    elseif ($I['state'] === 'draft' || $I['state'] === 'void') $msg = 'المسودة بتتعدل من البنود، والملغاة ما بتتعدلش.';
+    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب التعديل.';
+    else {
+      $no = strtoupper(sigma_clean($_POST['no'] ?? '', 30)); $iss = qs_date($_POST['issued'] ?? ''); $due = qs_date($_POST['due'] ?? '');
+      $dupe = array_filter($IA, fn($x) => $x['id'] !== $I['id'] && ($x['no'] ?? '') === $no);
+      $vp = str_replace(',', '.', trim((string)($_POST['vat_pct'] ?? '')));
+      if ($no === '' || $dupe) $msg = $no === '' ? 'اكتب رقم الفاتورة.' : 'الرقم ' . $no . ' مستخدم لفاتورة تانية.';
+      elseif (!$iss || !$due) $msg = 'اكتب تاريخ الإصدار وتاريخ الاستحقاق.';
+      elseif (!is_numeric($vp) || (float)$vp < 0 || (float)$vp > 100) $msg = 'نسبة الضريبة بين 0 و100.';
+      else {
+        if ($no !== $I['no']) { $chg[] = 'الرقم: ' . $I['no'] . ' ← ' . $no; $I['no'] = $no; }
+        if ($iss !== substr($I['issued_at'] ?? '', 0, 10)) { $chg[] = 'تاريخ الإصدار: ' . substr($I['issued_at'] ?? '', 0, 10) . ' ← ' . $iss; $I['issued_at'] = $iss . substr($I['issued_at'] ?? 'T00:00:00', 10); }
+        if ($due !== $I['due']) { $chg[] = 'الاستحقاق: ' . $I['due'] . ' ← ' . $due; $I['due'] = $due; }
+        $c = sd_contracts()[$I['cid']] ?? null; $curPct = isset($I['vat_pct']) ? (float)$I['vat_pct'] : (float)($c['q']['vat'] ?? 0);
+        if (abs((float)$vp - $curPct) > 0.0001) { $chg[] = 'نسبة الضريبة: ' . qs_num($curPct) . '% ← ' . qs_num($vp) . '%'; $I['vat_pct'] = round((float)$vp, 4); }
+        foreach ($I['lines'] as $k => &$l) {
+          foreach (['units' => 'الكمية', 'price' => 'السعر'] as $f => $fl) { $v = str_replace(',', '', trim((string)($_POST[$f][$k] ?? ''))); if ($v !== '' && is_numeric($v) && (float)$v >= 0 && abs((float)$v - (float)$l[$f]) > 0.00005) { $chg[] = $l['label'] . ' · ' . $fl . ': ' . qs_num($l[$f]) . ' ← ' . qs_num($v); $l[$f] = round((float)$v, 4); } }
+          $nv = !empty($_POST['novat'][$k]); if ($nv !== !empty($l['novat'])) { $chg[] = $l['label'] . ': ' . ($nv ? 'من غير ضريبة' : 'عليه ضريبة'); if ($nv) $l['novat'] = 1; else unset($l['novat']); }
+        } unset($l);
+        if (!$chg) $msg = 'مفيش حاجة اتغيرت.';
+        else {
+          $I['T'] = inv_totals($I, $c['q'] ?? []); $pd = inv_paid_sum($I);
+          $I['state'] = $pd >= $I['T']['total'] - 0.009 && $I['T']['total'] > 0 ? 'paid' : ($pd > 0 ? 'part' : 'issued');
+          $I['edits'][] = ['by' => $invBy, 'at' => date('c'), 'why' => $why, 'chg' => $chg, 'old' => array_intersect_key($old, array_flip(['no', 'issued_at', 'due', 'lines', 'T', 'vat_pct', 'state']))];
+          if (!empty($I['hash'])) $I['hash'] = sd_hash([$I['no'], $I['cno'], $I['month'], $I['lines'], $I['T'], $I['due']]);
+          $IA[$iid] = $I; inv_put($IA); sg_audit('تعديل فاتورة صادرة', $I['no'], implode('؛ ', $chg) . ' · السبب: ' . $why);
+          $msg = 'تم تعديل الفاتورة ' . $I['no'] . '. الإجمالي الجديد ' . qs_money($I['T']['total']) . ' ريال، والقيم اللي قبل التعديل محفوظة في سجلها.';
+        }
+      }
+    }
+    $GLOBALS['invOpen'] = $iid;
   } elseif ($act === 'inv_issue') {
     if ($I['state'] !== 'draft') $msg = 'الفاتورة صادرة بالفعل.';
     elseif (date('Y-m-d') < inv_last_day($I['month'])) $msg = 'فاتورة ' . inv_plabel($I['month']) . ' تصدر في آخر يوم منها (' . inv_last_day($I['month']) . ') أو بعده.';

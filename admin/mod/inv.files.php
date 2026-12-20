@@ -24,7 +24,7 @@ h1{font-size:19px;margin:0}header{display:flex;justify-content:space-between;ali
 <?php foreach ($I['lines'] as $l) if ($l['units'] > 0) echo '<tr><td>' . $E($l['label']) . '<div class="mu">' . $E($l['basis']) . '</div></td><td class="n">' . $E(qs_num($l['qty'])) . '</td><td class="n">' . $E(qs_num($l['units'])) . '</td><td>' . $E($l['unit']) . '</td><td class="n">' . qs_money($l['price']) . '</td><td class="n">' . qs_money($l['qty'] * $l['units'] * $l['price']) . '</td></tr>'; ?>
 <tr><td colspan="5">المجموع</td><td class="n"><?= qs_money($I['T']['sub']) ?></td></tr>
 <?php if ($I['T']['disc'] > 0): ?><tr><td colspan="5">الخصم</td><td class="n">-<?= qs_money($I['T']['disc']) ?></td></tr><?php endif; ?>
-<tr><td colspan="5">ضريبة القيمة المضافة <?= $E(qs_num($I['T']['vat_pct'])) ?>٪</td><td class="n"><?= qs_money($I['T']['vat']) ?></td></tr>
+<?php if (!empty($I['T']['novat'])): ?><tr><td colspan="5">منها غير خاضع للضريبة</td><td class="n"><?= qs_money($I['T']['novat']) ?></td></tr><?php endif; ?><tr><td colspan="5">ضريبة القيمة المضافة <?= $E(qs_num($I['T']['vat_pct'])) ?>٪</td><td class="n"><?= qs_money($I['T']['vat']) ?></td></tr>
 <tr><th colspan="5">الإجمالي (ريال)</th><th class="n"><?= qs_money($I['T']['total']) ?></th></tr>
 <tr><td colspan="5">المسدد</td><td class="n"><?= qs_money($paid) ?></td></tr><tr><th colspan="5">المتبقي</th><th class="n"><?= qs_money($I['T']['total'] - $paid) ?></th></tr></table>
 <p class="mu">بصمة الفاتورة <span class="en"><?= $E(substr($I['hash'] ?? '', 0, 16)) ?></span>. هذه فاتورة داخلية وكشف حساب من سجما، وليست فاتورة إلكترونية معتمدة من هيئة الزكاة والضريبة والجمارك.</p>
