@@ -16,7 +16,8 @@ function led_day($v) { $v = (string)$v; return preg_match('/^\d{4}-\d{2}-\d{2}$/
 function led_side($bal, $kind = 'person') { $b = round((float)$bal, 2); if (abs($b) < 0.005) return ['', 'mu'];
   if (!in_array($kind ?? 'person', ['person', 'owner'], true)) return [$b > 0 ? 'رصيد' : 'سالب', $b > 0 ? 'ok' : 'dg'];
   return $b > 0 ? ['عليه', 'wr'] : ['له', 'ok']; }
-function led_money_side($bal, $kind = 'person') { [$w, $c] = led_side($bal, $kind);
+// the balance now reads «متبقي له» / «متبقي عليه» (Ahmed, 20 Dec 2026); the carried balance keeps plain «له» / «عليه»
+function led_money_side($bal, $kind = 'person', $left = false) { [$w, $c] = led_side($bal, $kind); if ($left && ($w === 'له' || $w === 'عليه')) $w = 'متبقي ' . $w;
   return '<b class="num">' . number_format(abs((float)$bal), 2) . '</b>' . ($w !== '' ? ' <span class="pill ' . $c . '">' . $w . '</span>' : ''); }
 function led_live($d) { return array_filter($d['mv'], fn($m) => empty($m['del'])); }
 // the account with this name, or a new one (a name typed in «من» or «إلى» that is not an account yet becomes one)
