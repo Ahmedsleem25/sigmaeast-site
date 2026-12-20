@@ -70,6 +70,7 @@ foreach ($I['refunds'] as $p) echo '<tr><td><span class="pill dg">رد</span></t
 <?php if (!$act_c): ?><p class="mu">لا يوجد عقد ساري. الفاتورة تُنشأ من عقد اعتُمدت نسخته الموقعة.</p>
 <?php else: ?><form method="post" class="form" style="align-items:end"><?= $hid('inv_make') ?><label class="w2">العقد<select name="c" required><?php foreach ($act_c as $c) echo '<option value="' . e($c['id']) . '">' . e($c['no'] . ' · ' . ($c['req']['name'] ?? '')) . '</option>'; ?></select></label>
 <label>الشهر<input type="month" name="m" value="<?= date('Y-m') ?>" max="<?= date('Y-m') ?>"></label><label>أول يوم في الأسبوع (عقود طقم الأسفلت)<input type="date" name="w" max="<?= date('Y-m-d') ?>"></label><div class="acts"><button>إنشاء المسودة</button></div></form>
+<p class="mu" style="font-size:13px"><b>الفاتورة بتطلع من تايم شيت معتمد مربوط بالعقد بس.</b> لو فيه سجل للعقد في الفترة لسه مسودة أو مرسل أو مرفوض، المسودة ما تتعملش لحد ما يتعتمد.</p>
 <p class="mu" style="font-size:13px">العقد الذي فيه طقم أسفلت يُفوتر أسبوعياً (7 أيام من اليوم الذي تختاره) لأن دفعه كل أسبوع على الأكثر، وباقي العقود شهرياً. بنود الشهر الجزئي تُحسب بنسبة الأيام وتظهر «تقديري» حتى تُعتمد شروط الدفع (قرار من القسم 12).</p><?php endif; ?></section><?php endif; ?>
 <?php if (!$IA): ?><section class="card"><p class="mu">لا توجد فواتير بعد.</p></section>
 <?php else: ?><div class="tbl"><table><tr><th>الفاتورة</th><th>الفترة</th><th>العقد</th><th>العميل</th><th>الإجمالي</th><th>المتبقي</th><th>الاستحقاق</th><th>الحالة</th></tr>

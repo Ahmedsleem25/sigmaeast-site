@@ -3,7 +3,7 @@
 if (!defined('SIGMA_DATA')) exit;
 $meName = sg_me()['name'] ?? $who;
 
-if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_approve', 'ts_unapprove'], true)) {
+if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_approve', 'ts_unapprove', 'ts_send', 'ts_reject', 'ts_approve_month', 'ts_std'], true)) {
   $all = ts_all(); $eq = fl_eq(); $dr = fl_drivers(); $links = ts_links();
   $stamp = fn($r) => $r + ['by' => $meName, 'at' => date('c'), 'approved' => null];
   $dayTotal = function ($date, $eid, $list) { $h = 0; foreach ($list as $x) if ($x['date'] === $date && $x['eq'] === $eid) $h += $x['hrs']; return $h; };
@@ -68,7 +68,10 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
       [$r, $err] = ts_build($_POST + ['date' => $old['date']], $all, $eq, $dr, $links, $id);
       if ($err) $msg = $err;
       else {
-        $all[$id] = array_merge($old, $r, ['upd' => date('c'), 'upd_by' => $meName]); sigma_json_put('ts.json', $all);
+        $nw = array_merge($old, $r, ['upd' => date('c'), 'upd_by' => $meName]);
+        foreach (['wait', 'down'] as $pk) if (!isset($r[$pk])) unset($nw[$pk]);
+        if (!empty($nw['rej'])) { $nw['rejh'][] = $nw['rej']; unset($nw['rej']); } unset($nw['sent']); // an edited line goes back to draft
+        $all[$id] = $nw; sigma_json_put('ts.json', $all);
         sg_audit('تعديل دوام', $eq[$r['eq']]['code'], $old['from'] . '–' . $old['to'] . ' ← ' . $r['from'] . '–' . $r['to'] . ' (' . ts_fmt($r['hrs']) . ' س)');
         $msg = 'حُفظ التعديل. مجموع المعدة في هذا اليوم ' . ts_fmt($dayTotal($r['date'], $r['eq'], $all)) . ' ساعة.';
       }
@@ -77,9 +80,47 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
 
   if ($act === 'ts_approve') {
     $date = ts_date($_POST['date'] ?? ''); $ids = array_map(fn($v) => preg_replace('/[^a-f0-9]/', '', (string)$v), (array)($_POST['ids'] ?? [])); $n = 0;
-    foreach ($all as $k => $x) if (empty($x['approved']) && (($date && $x['date'] === $date) || in_array($k, $ids, true))) { $all[$k]['approved'] = ['by' => $meName, 'at' => date('c')]; $n++; }
-    if (!$n) $msg = 'لا توجد سجلات غير معتمدة هنا.';
+    foreach ($all as $k => $x) if (empty($x['approved']) && empty($x['rej']) && (($date && $x['date'] === $date) || in_array($k, $ids, true))) { $all[$k]['approved'] = ['by' => $meName, 'at' => date('c')]; $n++; }
+    if (!$n) $msg = 'لا توجد سجلات غير معتمدة هنا. المرفوض يتعدل الأول وبعدين يتبعت تاني.';
     else { sigma_json_put('ts.json', $all); sg_audit('اعتماد تايم شيت', $date ?: implode(',', $ids), $n . ' سجل'); $msg = 'تم اعتماد ' . $n . ' سجل' . ($date ? ' ليوم ' . $date : '') . '.'; }
+  }
+  if ($act === 'ts_send') { // send draft (or corrected) lines of a day, or picked lines, for approval
+    $date = ts_date($_POST['date'] ?? ''); $ids = array_map(fn($v) => preg_replace('/[^a-f0-9]/', '', (string)$v), (array)($_POST['ids'] ?? [])); $n = 0;
+    foreach ($all as $k => $x) if (in_array(ts_state($x), ['draft', 'rej'], true) && (($date && $x['date'] === $date) || in_array($k, $ids, true))) {
+      if (!empty($x['rej'])) { $all[$k]['rejh'][] = $x['rej']; unset($all[$k]['rej']); }
+      $all[$k]['sent'] = ['by' => $meName, 'at' => date('c')]; $n++; }
+    if (!$n) $msg = 'مفيش سجلات مسودة أو مرفوضة هنا تتبعت.';
+    else { sigma_json_put('ts.json', $all); sg_audit('إرسال تايم شيت للاعتماد', $date ?: implode(',', $ids), $n . ' سجل'); $msg = 'تم إرسال ' . $n . ' سجل للاعتماد' . ($date ? ' ليوم ' . $date : '') . '.'; }
+  }
+  if ($act === 'ts_reject') {
+    $ids = array_map(fn($v) => preg_replace('/[^a-f0-9]/', '', (string)$v), (array)($_POST['ids'] ?? [$_POST['id'] ?? ''])); $why = sigma_clean($_POST['why'] ?? '', 200); $n = 0;
+    if (mb_strlen($why) < 3) $msg = 'اكتب سبب الرفض.';
+    else {
+      foreach ($ids as $k) if (isset($all[$k]) && empty($all[$k]['approved'])) { $all[$k]['rej'] = ['by' => $meName, 'at' => date('c'), 'why' => $why]; unset($all[$k]['sent']); $n++; }
+      if (!$n) $msg = 'السجل معتمد أو مش موجود. المعتمد يتلغى اعتماده الأول.';
+      else { sigma_json_put('ts.json', $all); sg_audit('رفض تايم شيت', implode(',', array_map(fn($k) => ($eq[$all[$k]['eq'] ?? '']['code'] ?? '') . ' ' . ($all[$k]['date'] ?? ''), array_filter($ids, fn($k) => isset($all[$k])))), $why); $msg = 'تم رفض ' . $n . ' سجل بسبب: ' . $why . '. يتعدل ويتبعت تاني.'; }
+    }
+  }
+  if ($act === 'ts_approve_month') { // bulk approval of a whole month, main admin only
+    $ym = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $_POST['m'] ?? '') ? $_POST['m'] : ''; $n = 0;
+    if (!sg_is_admin()) $msg = 'الاعتماد الجماعي للشهر للأدمن الرئيسي.';
+    elseif (!$ym) $msg = 'اختر الشهر.';
+    else {
+      foreach ($all as $k => $x) if (substr($x['date'], 0, 7) === $ym && in_array(ts_state($x), ['draft', 'sent'], true)) { $all[$k]['approved'] = ['by' => $meName, 'at' => date('c'), 'bulk' => $ym]; $n++; }
+      if (!$n) $msg = 'مفيش سجلات مستنية اعتماد في الشهر ده.';
+      else { sigma_json_put('ts.json', $all); sg_audit('اعتماد جماعي لشهر تايم شيت', $ym, $n . ' سجل'); $msg = 'تم اعتماد ' . $n . ' سجل في شهر ' . $ym . '. المرفوض فضل زي ما هو.'; }
+    }
+  }
+  if ($act === 'ts_std') { // standard working hours a day, for overtime
+    $v = trim(str_replace([',', '٫'], '.', sd_digits((string)($_POST['std'] ?? ''))));
+    if (!sg_is_admin()) $msg = 'ساعات اليوم الأساسية بيحددها الأدمن الرئيسي.';
+    elseif ($v !== '' && (!is_numeric($v) || (float)$v <= 0 || (float)$v > 24)) $msg = 'ساعات اليوم الأساسية رقم بين 1 و24، أو سيبها فاضية ترجع 10.';
+    else {
+      $st = sigma_json('settings.json', []); $old = $st['ts_std'] ?? '';
+      if ($v === '') unset($st['ts_std']); else $st['ts_std'] = round((float)$v, 2);
+      sigma_json_put('settings.json', $st); sg_audit('ساعات اليوم الأساسية للتايم شيت', $old === '' ? '10' : (string)$old, $v === '' ? '10' : $v);
+      $msg = $v === '' ? 'رجعت ساعات اليوم الأساسية لـ 10 ساعات.' : 'تم حفظ ساعات اليوم الأساسية: ' . $v . ' ساعة. اللي فوقها في اليوم يتحسب إضافي.';
+    }
   }
   if ($act === 'ts_unapprove') {
     $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? '');

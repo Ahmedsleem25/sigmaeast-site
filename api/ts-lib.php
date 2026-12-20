@@ -6,6 +6,7 @@ if (!defined('SIGMA_DATA')) exit;
 const TS_SHIFTS = ['' => 'بدون وردية', 'day' => 'وردية نهارية', 'night' => 'وردية ليلية'];
 const TS_ATT = ['breaker' => 'الدقاق', 'bucket' => 'الباكت'];
 
+function sd_digits_safe($v) { return function_exists('sd_digits') ? sd_digits($v) : strtr($v, ['٠'=>'0','١'=>'1','٢'=>'2','٣'=>'3','٤'=>'4','٥'=>'5','٦'=>'6','٧'=>'7','٨'=>'8','٩'=>'9','٫'=>'.']); }
 function ts_all() { return sigma_json('ts.json'); }
 function ts_links() { return sigma_json('links.json'); }
 function ts_time($v) { return preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', (string)$v) ? (string)$v : ''; }
@@ -79,10 +80,52 @@ function ts_rental($eqId, $date, $eq) {
   return null;
 }
 
+// timesheet states (final design file): draft, sent for approval, approved, rejected with a reason.
+// Derived from the record, so lines saved before Dec 20 2026 read as draft or approved with nothing rewritten.
+const TS_ST = ['draft' => ['مسودة', 'plain'], 'sent' => ['مرسل للاعتماد', 'pr'], 'ok' => ['معتمد', 'ok'], 'rej' => ['مرفوض', 'dg']];
+function ts_state($r) { if (!empty($r['approved'])) return 'ok'; if (!empty($r['rej'])) return 'rej'; if (!empty($r['sent'])) return 'sent'; return 'draft'; }
+function ts_pill($r) {
+  $s = ts_state($r); $tip = $s === 'ok' ? ($r['approved']['by'] ?? '') : ($s === 'sent' ? ($r['sent']['by'] ?? '') : '');
+  return '<span class="pill ' . TS_ST[$s][1] . '"' . ($tip !== '' ? ' title="' . e($tip) . '"' : '') . '>' . TS_ST[$s][0] . '</span>' . ($s === 'rej' ? '<br><small class="dgt">' . e($r['rej']['why'] ?? '') . '</small>' : '');
+}
+// standard hours of a working day, set by the main admin; overtime is counted only once it is set
+// Ahmed, 20 Dec 2026: «اقصي عدد ساعات يومي 10 الاساسي والباقي اضافي» — 10 hours unless the main admin sets another number
+const TS_STD_DEFAULT = 10;
+function ts_std() { $h = (float)(sigma_json('settings.json', [])['ts_std'] ?? TS_STD_DEFAULT); return $h > 0 && $h <= 24 ? $h : TS_STD_DEFAULT; }
+// waiting and downtime are parts of the from–to time; operating = total − waiting − downtime
+function ts_parts($r) { $w = (float)($r['wait'] ?? 0); $d = (float)($r['down'] ?? 0); return ['op' => max(0, round($r['hrs'] - $w - $d, 2)), 'wait' => $w, 'down' => $d]; }
+// overtime of one machine or driver: hours of each day above the standard day
+function ts_ot($dayHours, $std) { if ($std <= 0) return 0; $o = 0; foreach ($dayHours as $h) $o += max(0, $h - $std); return round($o, 2); }
+// days in a month (up to today) when a machine on a rental booking has no timesheet line and is not in maintenance
+function ts_missing($ym, $all, $eq, $today = null) {
+  $today = $today ?? date('Y-m-d'); $m1 = $ym . '-01'; $m2 = min(date('Y-m-t', strtotime($m1)), $today); $has = []; $miss = [];
+  if ($m2 < $m1) return [];
+  foreach ($all as $r) if (substr($r['date'], 0, 7) === $ym) $has[$r['eq'] . '|' . $r['date']] = 1;
+  foreach (fl_bookings() as $b) {
+    if (($b['state'] ?? '') === 'cancelled' || ($b['kind'] ?? '') !== 'rent' || $b['to'] < $m1 || $b['from'] > $m2) continue;
+    foreach (fl_targets_eq($b['target'], $eq) as $eid) {
+      if (!isset($eq[$eid]) || ($eq[$eid]['status'] ?? '') === 'retired') continue;
+      for ($d = max($m1, $b['from']); $d <= min($m2, $b['to']); $d = date('Y-m-d', strtotime($d . ' +1 day')))
+        if (empty($has[$eid . '|' . $d]) && !ts_in_maint($eid, $d, $eq)) $miss[$eid][$d] = 1;
+    }
+  }
+  return array_map('array_keys', $miss);
+}
+// the month the close warning is about: the current month in its last 3 days, the previous month in the first 2 days
+// (the renter approves within 48 hours of the month end)
+function ts_close_month($today = null) {
+  $t = $today ?? date('Y-m-d'); $last = date('Y-m-t', strtotime($t));
+  if ($t >= date('Y-m-d', strtotime($last . ' -2 days'))) return [substr($t, 0, 7), $last];
+  if ((int)substr($t, 8, 2) <= 2) { $pm = date('Y-m', strtotime(substr($t, 0, 7) . '-01 -1 day')); return [$pm, date('Y-m-t', strtotime($pm . '-01'))]; }
+  return [null, null];
+}
+// timesheet of a contract in an invoice period: [lines, lines not approved]
+function ts_of_contract($qid, $p1, $p2, $all = null) { $n = 0; $bad = 0; foreach ($all ?? ts_all() as $r) if (($r['qid'] ?? '') === $qid && $qid !== '' && $r['date'] >= $p1 && $r['date'] <= $p2) { $n++; if (ts_state($r) !== 'ok') $bad++; } return [$n, $bad]; }
+
 // build and validate one line; returns [record, error]
 function ts_build($in, $all, $eq, $dr, $links, $skip = '') {
   $date = ts_date($in['date'] ?? ''); $from = ts_time($in['from'] ?? ''); $to = ts_time($in['to'] ?? '');
-  $eid = preg_replace('/[^a-f0-9]/', '', (string)($in['eq'] ?? '')); $shift = array_key_exists($in['shift'] ?? '', TS_SHIFTS) ? (string)$in['shift'] : '';
+  $eid = preg_replace('/[^a-f0-9]/', '', (string)($in['eq'] ?? '')); $shift = array_key_exists($in['shift'] ?? '', TS_SHIFTS) ? (string)($in['shift'] ?? '') : '';
   if (!$date) return [null, 'التاريخ غير صحيح.'];
   if ($date > date('Y-m-d', strtotime('+1 day'))) return [null, 'لا يُسجل دوام لتاريخ قادم.'];
   if (!isset($eq[$eid])) return [null, 'اختر المعدة بكودها.'];
@@ -96,8 +139,11 @@ function ts_build($in, $all, $eq, $dr, $links, $skip = '') {
   $site = sigma_clean($in['site'] ?? '', 120) ?: ($rent['site'] ?? ($eq[$eid]['site'] ?? ''));
   $att = []; if (($eq[$eid]['kind'] ?? '') === 'excavator') foreach (TS_ATT as $k => $l) { $v = (float)str_replace(',', '.', (string)($in['att_' . $k] ?? '')); if ($v > 0) $att[$k] = min($hrs, round($v, 2)); }
   if (array_sum($att) > $hrs + 0.001) return [null, 'ساعات الملحق أكثر من ساعات اليوم.'];
+  $num = fn($k) => max(0, round((float)str_replace([',', '٫'], '.', sd_digits_safe((string)($in[$k] ?? ''))), 2));
+  $wait = $num('wait'); $down = $num('down');
+  if ($wait + $down > $hrs + 0.001) return [null, 'ساعات الانتظار والتوقف أكثر من ساعات اليوم.'];
   $r = ['id' => $skip ?: fl_id(), 'date' => $date, 'eq' => $eid, 'drv' => $did, 'src' => $src, 'from' => $from, 'to' => $to, 'hrs' => $hrs, 'shift' => $shift,
-    'site' => $site, 'ctr' => $rent['ctr'] ?? '', 'qid' => $rent['qid'] ?? '', 'att' => $att, 'note' => sigma_clean($in['note'] ?? '', 200)];
+    'site' => $site, 'ctr' => $rent['ctr'] ?? '', 'qid' => $rent['qid'] ?? '', 'att' => $att, 'note' => sigma_clean($in['note'] ?? '', 200)] + ($wait > 0 ? ['wait' => $wait] : []) + ($down > 0 ? ['down' => $down] : []);
   if (ts_in_maint($eid, $date, $eq)) return [null, 'المعدة ' . $eq[$eid]['code'] . ' في صيانة بهذا التاريخ حسب التقويم.'];
   if ($c = ts_conflict($r, $all, $skip)) return [null, ts_conflict_msg($c, $eq, $dr)];
   return [$r, ''];
@@ -108,15 +154,16 @@ function ts_month($month, $all = null) {
   $E = []; $D = [];
   foreach ($all ?? ts_all() as $r) {
     if (substr($r['date'], 0, 7) !== $month) continue;
-    $e = &$E[$r['eq']]; $e = $e ?? ['hrs' => 0, 'days' => [], 'att' => [], 'nodrv' => 0, 'sites' => [], 'ctr' => [], 'n' => 0, 'ok' => 0];
+    $e = &$E[$r['eq']]; $e = $e ?? ['hrs' => 0, 'days' => [], 'att' => [], 'nodrv' => 0, 'sites' => [], 'ctr' => [], 'n' => 0, 'ok' => 0, 'op' => 0, 'wait' => 0, 'down' => 0, 'dh' => [], 'st' => []];
     $e['hrs'] += $r['hrs']; $e['days'][$r['date']] = 1; $e['n']++; if (!empty($r['approved'])) $e['ok']++;
+    $pp = ts_parts($r); foreach ($pp as $pk => $pv) $e[$pk] += $pv; $e['dh'][$r['date']] = ($e['dh'][$r['date']] ?? 0) + $r['hrs']; $sk = ts_state($r); $e['st'][$sk] = ($e['st'][$sk] ?? 0) + 1;
     foreach ($r['att'] ?? [] as $k => $v) $e['att'][$k] = ($e['att'][$k] ?? 0) + $v;
     if ($r['drv'] === '') $e['nodrv'] += $r['hrs'];
     if ($r['site'] !== '') $e['sites'][$r['site']] = 1; if ($r['ctr'] !== '') $e['ctr'][$r['ctr']] = 1;
     unset($e);
     if ($r['drv'] !== '') {
-      $d = &$D[$r['drv']]; $d = $d ?? ['hrs' => 0, 'days' => [], 'by' => []];
-      $d['hrs'] += $r['hrs']; $d['days'][$r['date']] = 1;
+      $d = &$D[$r['drv']]; $d = $d ?? ['hrs' => 0, 'days' => [], 'by' => [], 'dh' => [], 'wait' => 0, 'down' => 0];
+      $d['hrs'] += $r['hrs']; $d['days'][$r['date']] = 1; $d['dh'][$r['date']] = ($d['dh'][$r['date']] ?? 0) + $r['hrs']; $d['wait'] += (float)($r['wait'] ?? 0); $d['down'] += (float)($r['down'] ?? 0);
       $d['by'][$r['eq']] = $d['by'][$r['eq']] ?? ['hrs' => 0, 'days' => []]; $d['by'][$r['eq']]['hrs'] += $r['hrs']; $d['by'][$r['eq']]['days'][$r['date']] = 1;
       unset($d);
     }

@@ -14,6 +14,8 @@ if (str_starts_with($act, 'inv_')) {
     elseif (!in_array($c['state'], ['active'], true)) $msg = 'الفاتورة تُنشأ من عقد ساري فقط.';
     elseif ($wk ? $m > date('Y-m-d') : $m > date('Y-m')) $msg = $wk ? 'لا تُنشأ فاتورة لأسبوع لم يبدأ.' : 'لا تُنشأ فاتورة لشهر قادم.';
     elseif ($overlap) { $o = reset($overlap); $msg = 'هذه الفترة تتداخل مع فاتورة ' . ($o['no'] ?: 'مسودة') . ' (' . inv_plabel($o['month']) . ') لنفس العقد.'; }
+    elseif (($tsc = ts_of_contract($c['qid'], inv_first_day($m), inv_last_day($m))) && !$tsc[0]) $msg = 'مفيش تايم شيت مربوط بالعقد ' . $c['no'] . ' في ' . inv_plabel($m) . '. الفاتورة بتطلع من تايم شيت معتمد مربوط بالعقد بس.';
+    elseif ($tsc[1]) $msg = 'فيه ' . $tsc[1] . ' سجل تايم شيت للعقد ' . $c['no'] . ' في ' . inv_plabel($m) . ' لسه مش معتمد (مسودة أو مرسل أو مرفوض). اعتمدهم من صفحة التايم شيت الأول.';
     elseif ($cur && $cur['state'] !== 'draft') $msg = 'يوجد فاتورة ' . $cur['no'] . ' لهذا العقد عن ' . inv_plabel($m) . '. ألغها أولاً بسبب مكتوب إذا احتجت فاتورة جديدة.';
     else {
       $b = inv_build($c, $m);
@@ -76,6 +78,7 @@ if (str_starts_with($act, 'inv_')) {
     if ($I['state'] !== 'draft') $msg = 'الفاتورة صادرة بالفعل.';
     elseif (date('Y-m-d') < inv_last_day($I['month'])) $msg = 'فاتورة ' . inv_plabel($I['month']) . ' تصدر في آخر يوم منها (' . inv_last_day($I['month']) . ') أو بعده.';
     elseif ($I['T']['total'] <= 0) $msg = 'إجمالي الفاتورة صفر.';
+    elseif (($tsc = ts_of_contract($I['qid'], inv_first_day($I['month']), inv_last_day($I['month']))) && (!$tsc[0] || $tsc[1])) $msg = !$tsc[0] ? 'مفيش تايم شيت مربوط بالعقد في الفترة دي، فالفاتورة ما تصدرش.' : 'فيه ' . $tsc[1] . ' سجل تايم شيت للفترة دي اتغير أو لسه مش معتمد. اعتمدهم وابني المسودة تاني قبل الإصدار.';
     else {
       $I['no'] = inv_next_no(); $I['state'] = 'issued'; $I['issued_at'] = date('c'); $I['issued_by'] = $invBy;
       $I['hash'] = sd_hash([$I['no'], $I['cno'], $I['month'], $I['lines'], $I['T'], $I['due']]); $IA[$iid] = $I; inv_put($IA);

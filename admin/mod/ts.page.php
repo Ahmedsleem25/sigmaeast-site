@@ -17,7 +17,9 @@ $eqOpts = function ($sel = '') use ($eq) { $h = '<option value="">اختر ال�
 $drOpts = function ($sel = 'auto', $withAuto = true) use ($dr) { $h = ($withAuto ? '<option value="auto"' . ($sel === 'auto' ? ' selected' : '') . '>السائق المرتبط بالمعدة</option>' : '') . '<option value="none"' . ($sel === 'none' ? ' selected' : '') . '>بدون سائق (مشغّل العميل أو بلا مشغّل)</option>';
   foreach ($dr as $x) if ($x['status'] !== 'off' || $x['id'] === $sel) $h .= '<option value="' . e($x['id']) . '"' . ($sel === $x['id'] ? ' selected' : '') . '>' . e($x['code'] . ' · ' . $x['name']) . '</option>'; return $h; };
 $shOpts = function ($sel = '') { $h = ''; foreach (TS_SHIFTS as $k => $l) $h .= '<option value="' . $k . '"' . ($sel === $k ? ' selected' : '') . '>' . $l . '</option>'; return $h; };
-$attTxt = function ($r) { $o = []; foreach ($r['att'] ?? [] as $k => $h) $o[] = TS_ATT[$k] . ' ' . ts_fmt($h); return $o ? '<br><small class="mu">' . implode(' · ', $o) . ' س</small>' : ''; };
+$attTxt = function ($r) { $o = []; foreach ($r['att'] ?? [] as $k => $h) $o[] = TS_ATT[$k] . ' ' . ts_fmt($h); if (!empty($r['wait'])) $o[] = 'انتظار ' . ts_fmt($r['wait']); if (!empty($r['down'])) $o[] = 'توقف ' . ts_fmt($r['down']); return $o ? '<br><small class="mu">' . implode(' · ', $o) . ' س</small>' : ''; };
+$wdIn = fn($r = []) => '<label>منها انتظار (ساعة)<input name="wait" inputmode="decimal" placeholder="0" value="' . e(!empty($r['wait']) ? ts_fmt($r['wait']) : '') . '"></label><label>منها توقف (ساعة)<input name="down" inputmode="decimal" placeholder="0" value="' . e(!empty($r['down']) ? ts_fmt($r['down']) : '') . '"></label>';
+$std = ts_std();
 $where = function ($r) use ($ctrs) { $c = $r['ctr'] !== '' ? ($ctrs[$r['ctr']]['no'] ?? '') : ''; return e($r['site'] ?: '—') . ($c ? '<br><small class="mu en">' . e($c) . '</small>' : ''); };
 $tabs = function ($cur) use ($d, $ym, $myDrv) { $T = $myDrv !== null ? ['month' => 'تايم شيتي', 'links' => 'معدتي'] : ['day' => 'اليوم', 'month' => 'مجموع الشهر', 'links' => 'ربط السائقين بالمعدات'];
   $h = '<nav class="tabs" aria-label="عرض التايم شيت">'; foreach ($T as $k => $l) $h .= '<a href="?p=ts&v=' . $k . '&d=' . $d . '&m=' . $ym . '"' . ($k === $cur ? ' aria-current="page"' : '') . '>' . $l . '</a>'; return $h . '</nav>'; };
@@ -31,30 +33,34 @@ $tabs = function ($cur) use ($d, $ym, $myDrv) { $T = $myDrv !== null ? ['month' 
 
 <?php if ($v === 'day'):
   $day = array_filter($all, fn($r) => $r['date'] === $d); uasort($day, fn($a, $b) => strcmp(($eq[$a['eq']]['code'] ?? '') . $a['from'], ($eq[$b['eq']]['code'] ?? '') . $b['from']));
-  $dayH = array_sum(array_column($day, 'hrs')); $pend = count(array_filter($day, fn($r) => empty($r['approved']))); ?>
+  $dayH = array_sum(array_column($day, 'hrs')); $pend = count(array_filter($day, fn($r) => in_array(ts_state($r), ['draft', 'sent'], true)));
+  $dst = []; foreach ($day as $r) { $k = ts_state($r); $dst[$k] = ($dst[$k] ?? 0) + 1; } $toSend = ($dst['draft'] ?? 0) + ($dst['rej'] ?? 0); ?>
 <section class="card"><div class="bar" style="justify-content:space-between;margin-bottom:12px">
  <div class="bar"><a class="btn gh sm" href="?p=ts&d=<?= date('Y-m-d', strtotime($d . ' -1 day')) ?>" aria-label="اليوم السابق">›</a>
  <form method="get" class="bar" style="margin:0"><input type="hidden" name="p" value="ts"><input type="date" name="d" value="<?= $d ?>" max="<?= $today ?>" onchange="this.form.submit()" aria-label="التاريخ"></form>
  <a class="btn gh sm" href="?p=ts&d=<?= date('Y-m-d', strtotime($d . ' +1 day')) ?>" aria-label="اليوم التالي">‹</a><?= $d === $today ? ' <span class="pill plain">اليوم</span>' : '' ?></div>
  <?php if ($cAdd): ?><form method="post" style="margin:0"><?= $hid('ts_copy') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh" title="ينسخ سجلات <?= date('Y-m-d', strtotime($d . ' -1 day')) ?> إلى هذا اليوم دون تكرار ما هو مسجل">نسخ اليوم السابق</button></form><?php endif; ?></div>
-<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>مجموع ساعات اليوم</span><b class="num"><?= ts_fmt($dayH) ?></b></div><div class="kpi"><span>معدات اشتغلت</span><b><?= count(array_unique(array_column($day, 'eq'))) ?></b></div><div class="kpi"><span>بانتظار الاعتماد</span><b><?= $pend ?></b></div></div>
+<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>مجموع ساعات اليوم</span><b class="num"><?= ts_fmt($dayH) ?></b></div><div class="kpi"><span>معدات اشتغلت</span><b><?= count(array_unique(array_column($day, 'eq'))) ?></b></div><div class="kpi"><span>مسودة</span><b><?= $dst['draft'] ?? 0 ?></b></div><div class="kpi"><span>مرسل للاعتماد</span><b><?= $dst['sent'] ?? 0 ?></b></div><div class="kpi"><span>معتمد</span><b><?= $dst['ok'] ?? 0 ?></b></div><div class="kpi"><span>مرفوض</span><b<?= !empty($dst['rej']) ? ' class="dgt"' : '' ?>><?= $dst['rej'] ?? 0 ?></b></div></div>
 <?php if (!$day) echo '<p class="empty">لا توجد سجلات لهذا اليوم. سجّل من النموذج تحت، أو انسخ اليوم السابق.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>المعدة</th><th>السائق / المشغّل</th><th>من – إلى</th><th>الساعات</th><th>الموقع / العقد</th><th>الحالة</th><th></th></tr></thead><tbody>
 <?php foreach ($day as $r): $lock = !empty($r['approved']); ?>
 <tr><td><span class="en"><?= e($eq[$r['eq']]['code'] ?? '') ?></span> <span class="mu"><?= e($eq[$r['eq']]['name'] ?? '') ?></span></td>
 <td><?= $r['drv'] ? e($drName($r['drv'])) : '<span class="mu">بدون سائق</span>' ?><?= $r['shift'] ? '<br><small class="mu">' . TS_SHIFTS[$r['shift']] . '</small>' : '' ?></td>
 <td class="num"><?= e($r['from'] . ' – ' . $r['to']) ?></td><td><b class="num"><?= ts_fmt($r['hrs']) ?></b><?= $attTxt($r) ?></td><td><?= $where($r) ?></td>
-<td><?= $lock ? '<span class="pill ok" title="' . e($r['approved']['by']) . '">معتمد</span>' : '<span class="pill wr">غير معتمد</span>' ?></td>
+<td><?= ts_pill($r) ?></td>
 <td class="acts"><?php if (!$lock && $cEd): ?><details style="display:inline-block"><summary class="btn gh sm">تعديل</summary><form method="post" class="form w4" style="margin-top:8px;min-width:320px"><?= $hid('ts_edit') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>">
 <label>المعدة<select name="eq" required><?= $eqOpts($r['eq']) ?></select></label><label>السائق<select name="drv"><?= $drOpts($r['drv'] ?: 'none') ?></select></label>
 <label>من<input type="time" name="from" value="<?= e($r['from']) ?>" required></label><label>إلى<input type="time" name="to" value="<?= e($r['to']) ?>" required></label>
-<label>الوردية<select name="shift"><?= $shOpts($r['shift']) ?></select></label><label>الموقع<input name="site" value="<?= e($r['site']) ?>" maxlength="120"></label>
+<label>الوردية<select name="shift"><?= $shOpts($r['shift']) ?></select></label><label>الموقع<input name="site" value="<?= e($r['site']) ?>" maxlength="120"></label><?= $wdIn($r) ?>
 <?php if (($eq[$r['eq']]['kind'] ?? '') === 'excavator') foreach (TS_ATT as $k => $l) echo '<label>ساعات ' . $l . '<input name="att_' . $k . '" inputmode="decimal" value="' . e(isset($r['att'][$k]) ? ts_fmt($r['att'][$k]) : '') . '"></label>'; ?>
 <p class="acts" style="margin:0"><button class="btn sm">حفظ</button></p></form></details> <?php endif;
 if (!$lock && $cDel): ?><details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px"><?= $hid('ts_del') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input name="reason" required placeholder="سبب الحذف"><button class="btn sm dg">تأكيد</button></form></details> <?php endif;
+if (!$lock && $cOk): ?><details style="display:inline-block"><summary class="btn gh sm dg">رفض</summary><form method="post" class="bar" style="margin-top:6px"><?= $hid('ts_reject') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input name="why" required minlength="3" maxlength="200" placeholder="سبب الرفض"><button class="btn sm dg">تأكيد الرفض</button></form></details> <?php endif;
 if ($lock && $cOk): ?><form method="post" style="display:inline"><?= $hid('ts_unapprove') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><button class="btn gh sm">إلغاء الاعتماد</button></form><?php endif; ?></td></tr>
 <?php endforeach; ?></tbody><tfoot><tr><td colspan="3"><b>مجموع اليوم</b></td><td><b class="num"><?= ts_fmt($dayH) ?></b></td><td colspan="3"></td></tr></tfoot></table></div>
-<?php if ($cOk && $pend): ?><form method="post" style="margin-top:12px"><?= $hid('ts_approve') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh">اعتماد سجلات هذا اليوم (<?= $pend ?>)</button></form><?php endif; } ?>
+<div class="bar" style="margin-top:12px"><?php if ($cAdd && $toSend): ?><form method="post" style="margin:0"><?= $hid('ts_send') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh">إرسال سجلات اليوم للاعتماد (<?= $toSend ?>)</button></form><?php endif; ?>
+<?php if ($cOk && $pend): ?><form method="post" style="margin:0"><?= $hid('ts_approve') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh">اعتماد سجلات هذا اليوم (<?= $pend ?>)</button></form><?php endif; ?></div>
+<p class="mu" style="font-size:13px;margin-bottom:0">المسودة بتتبعت للاعتماد، والمعتمِد يعتمد أو يرفض بسبب. المرفوض يتعدل ويتبعت تاني، والمعتمد بس هو اللي بتطلع منه الفاتورة.</p><?php } ?>
 </section>
 
 <?php if ($cAdd): ?>
@@ -67,9 +73,10 @@ if ($lock && $cOk): ?><form method="post" style="display:inline"><?= $hid('ts_un
 <label>من الساعة<input type="time" name="from" value="07:00" required></label><label>إلى الساعة<input type="time" name="to" value="17:00" required></label>
 <label>العقد / الموقع<input name="site" maxlength="120" placeholder="يُملأ من حجز المعدة تلقائياً"></label>
 <label>مجموع اليوم<output data-tot class="num" style="font-weight:700;font-size:18px;padding:8px 0">10</output></label>
+<?= $wdIn() ?>
 <?php foreach (TS_ATT as $k => $l) echo '<label data-att hidden>ساعات ' . $l . ' (للبوكلين)<input name="att_' . $k . '" inputmode="decimal" placeholder="0"></label>'; ?>
 <label class="w2">ملاحظة<input name="note" maxlength="200"></label></div>
-<p class="mu" style="margin:10px 0 0">«السائق المرتبط بالمعدة» يأخذ السائق من جدول الربط في هذا الوقت، وإن لم يوجد تُسجل الساعات على المعدة وحدها. وقت نهاية قبل البداية يعني أن الوردية عبرت منتصف الليل.</p>
+<p class="mu" style="margin:10px 0 0">«السائق المرتبط بالمعدة» يأخذ السائق من جدول الربط في هذا الوقت، وإن لم يوجد تُسجل الساعات على المعدة وحدها. وقت نهاية قبل البداية يعني أن الوردية عبرت منتصف الليل. الانتظار والتوقف جزء من وقت من–إلى، والباقي ساعات تشغيل.</p>
 <p class="acts" style="margin:12px 0 0"><button>تسجيل اليوم</button></p></form></section>
 
 <section class="card"><details><summary><h2 style="display:inline">إدخال جماعي</h2> <span class="mu">وقت وموقع موحدان لعدة معدات بزر واحد</span></summary>
@@ -107,24 +114,40 @@ f.from.addEventListener('input',calc);f.to.addEventListener('input',calc);s.addE
 <div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>ساعات الشهر</span><b class="num"><?= ts_fmt($tot) ?></b></div><div class="kpi"><span>أيام العمل</span><b><?= $days ?></b></div></div>
 <?php if (!$mRows) echo '<p class="empty">لا توجد ساعات مسجلة في هذا الشهر.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>التاريخ</th><th><?= $fDrv ? 'المعدة' : 'السائق' ?></th><th>من – إلى</th><th>الساعات</th><th>الموقع / العقد</th><th>الحالة</th></tr></thead><tbody>
-<?php foreach ($mRows as $r): ?><tr><td><?= ard($r['date']) ?></td><td><?= $fDrv ? '<span class="en">' . e($eq[$r['eq']]['code'] ?? '') . '</span>' : ($r['drv'] ? e($drName($r['drv'])) : '<span class="mu">بدون سائق</span>') ?></td><td class="num"><?= e($r['from'] . ' – ' . $r['to']) ?></td><td><b class="num"><?= ts_fmt($r['hrs']) ?></b><?= $attTxt($r) ?></td><td><?= $where($r) ?></td><td><?= !empty($r['approved']) ? '<span class="pill ok">معتمد</span>' : '<span class="pill wr">غير معتمد</span>' ?></td></tr><?php endforeach; ?>
+<?php foreach ($mRows as $r): ?><tr><td><?= ard($r['date']) ?></td><td><?= $fDrv ? '<span class="en">' . e($eq[$r['eq']]['code'] ?? '') . '</span>' : ($r['drv'] ? e($drName($r['drv'])) : '<span class="mu">بدون سائق</span>') ?></td><td class="num"><?= e($r['from'] . ' – ' . $r['to']) ?></td><td><b class="num"><?= ts_fmt($r['hrs']) ?></b><?= $attTxt($r) ?></td><td><?= $where($r) ?></td><td><?= ts_pill($r) ?></td></tr><?php endforeach; ?>
 </tbody><tfoot><tr><td colspan="3"><b>مجموع الشهر</b></td><td><b class="num"><?= ts_fmt($tot) ?></b></td><td colspan="2"></td></tr></tfoot></table></div><?php }
 if ($fDrv && $D): ?><h3 class="sub">توزيع ساعاته على المعدات</h3><div class="tbl"><table><thead><tr><th>المعدة</th><th>أيام</th><th>ساعات</th></tr></thead><tbody>
 <?php foreach ($D[$fDrv]['by'] as $eid => $x) echo '<tr><td><span class="en">' . e($eq[$eid]['code'] ?? '') . '</span> ' . e($eq[$eid]['name'] ?? '') . '</td><td>' . count($x['days']) . '</td><td><b class="num">' . ts_fmt($x['hrs']) . '</b></td></tr>'; ?></tbody></table></div><?php endif; ?>
 <?php if ($myDrv === null) echo '<p style="margin-top:12px"><a href="' . $base . $ym . '">← كل المعدات والسائقين</a></p>'; ?>
-<?php else: ?>
+<?php else:
+  $mst = []; foreach ($mRows as $r) { $k = ts_state($r); $mst[$k] = ($mst[$k] ?? 0) + 1; }
+  $miss = ts_missing($ym, $all, $eq, $today); $missN = array_sum(array_map('count', $miss));
+  [$cm, $cLast] = ts_close_month($today); $closing = $cm === $ym; $rejRows = array_filter($mRows, fn($r) => ts_state($r) === 'rej'); ?>
+<h2>حالة تايم شيت الشهر</h2>
+<?php if ($closing && ($missN || !empty($mst['draft']) || !empty($mst['sent']) || !empty($mst['rej']))): ?><p class="msg e">الشهر بيتقفل <?= ard($cLast) ?>، والمستأجر بيعتمد الكشف خلال 48 ساعة من نهايته. لسه فيه<?= $missN ? ' ' . $missN . ' يوم من غير تسجيل لمعدات محجوزة' : '' ?><?= ($mst['draft'] ?? 0) + ($mst['sent'] ?? 0) ? ($missN ? ' و' : ' ') . (($mst['draft'] ?? 0) + ($mst['sent'] ?? 0)) . ' سجل مستني اعتماد' : '' ?><?= !empty($mst['rej']) ? ' و' . $mst['rej'] . ' سجل مرفوض' : '' ?>.</p><?php endif; ?>
+<div class="kpis" style="margin-bottom:14px"><?php foreach (TS_ST as $k => [$l, $c]) echo '<div class="kpi"><span>' . $l . '</span><b' . ($k === 'rej' && !empty($mst[$k]) ? ' class="dgt"' : '') . '>' . ($mst[$k] ?? 0) . '</b></div>'; ?><div class="kpi"><span>أيام ناقصة</span><b<?= $missN ? ' class="dgt"' : '' ?>><?= $missN ?></b></div></div>
+<?php if ($miss): ?><details><summary>الأيام الناقصة: معدات محجوزة على إيجار ومفيش لها تسجيل</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>المعدة</th><th>الأيام</th></tr></thead><tbody>
+<?php foreach ($miss as $eid => $ds) echo '<tr><td><span class="en">' . e($eq[$eid]['code'] ?? '') . '</span> ' . e($eq[$eid]['name'] ?? '') . '</td><td>' . implode('، ', array_map(fn($x) => '<a href="?p=ts&d=' . $x . '">' . (int)substr($x, 8, 2) . '</a>', $ds)) . '</td></tr>'; ?>
+</tbody></table></div></details><?php endif; ?>
+<?php if ($rejRows): ?><details open><summary>السجلات المرفوضة وأسبابها</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>التاريخ</th><th>المعدة</th><th>السبب</th><th>رفضها</th></tr></thead><tbody>
+<?php foreach ($rejRows as $r) echo '<tr><td><a href="?p=ts&d=' . e($r['date']) . '">' . ard($r['date']) . '</a></td><td><span class="en">' . e($eq[$r['eq']]['code'] ?? '') . '</span></td><td>' . e($r['rej']['why'] ?? '') . '</td><td>' . e($r['rej']['by'] ?? '') . '</td></tr>'; ?>
+</tbody></table></div></details><?php endif; ?>
+<?php if ($cOk && sg_is_admin()): ?><div class="bar" style="margin:12px 0;gap:16px;align-items:end">
+<?php if (($mst['draft'] ?? 0) + ($mst['sent'] ?? 0)): ?><details><summary class="btn">اعتماد الشهر كله (<?= ($mst['draft'] ?? 0) + ($mst['sent'] ?? 0) ?> سجل)</summary><form method="post" class="bar" style="margin-top:8px"><?= $hid('ts_approve_month') ?><input type="hidden" name="m" value="<?= $ym ?>"><span class="mu">هيتعتمد كل اللي مستني اعتماد في <?= $mLabel($ym) ?>، والمرفوض هيفضل زي ما هو.</span><button class="btn sm">تأكيد الاعتماد</button></form></details><?php endif; ?>
+<form method="post" class="bar" style="margin:0"><?= $hid('ts_std') ?><label>ساعات اليوم الأساسية (للإضافي)<input name="std" inputmode="decimal" style="width:90px" value="<?= $std ? e(ts_fmt($std)) : '' ?>" placeholder="10"></label><button class="btn gh sm">حفظ</button></form></div><?php endif; ?>
+<p class="mu" style="font-size:13px">اليوم الأساسي <?= e(ts_fmt($std)) ?> ساعات، وأي ساعة بعدها في نفس اليوم تتحسب إضافي.</p>
 <h2>مجموع كل معدة</h2>
 <?php if (!$E) echo '<p class="empty">لا توجد ساعات مسجلة في هذا الشهر.</p>'; else { ?>
-<div class="tbl"><table><thead><tr><th>المعدة</th><th>أيام العمل</th><th>الساعات</th><th>منها بلا سائق</th><th>ملحق البوكلين</th><th>الموقع / العقد</th><th>معتمد</th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>المعدة</th><th>أيام العمل</th><th>الساعات</th><th>تشغيل</th><th>انتظار</th><th>توقف</th><th>إضافي</th><th>منها بلا سائق</th><th>ملحق البوكلين</th><th>الموقع / العقد</th><th>معتمد</th></tr></thead><tbody>
 <?php foreach ($eq as $eid => $e): if (!isset($E[$eid])) continue; $x = $E[$eid]; $att = []; foreach ($x['att'] as $k => $h) $att[] = TS_ATT[$k] . ' ' . ts_fmt($h); ?>
-<tr><td><a href="<?= $base . $ym ?>&eq=<?= e($eid) ?>"><span class="en"><?= e($e['code']) ?></span></a> <span class="mu"><?= e($e['name']) ?></span></td><td><?= count($x['days']) ?></td><td><b class="num"><?= ts_fmt($x['hrs']) ?></b></td><td class="num"><?= $x['nodrv'] ? ts_fmt($x['nodrv']) : '—' ?></td><td><?= $att ? e(implode(' · ', $att)) . ' س' : '—' ?></td>
+<tr><td><a href="<?= $base . $ym ?>&eq=<?= e($eid) ?>"><span class="en"><?= e($e['code']) ?></span></a> <span class="mu"><?= e($e['name']) ?></span></td><td><?= count($x['days']) ?></td><td><b class="num"><?= ts_fmt($x['hrs']) ?></b></td><td class="num"><?= ts_fmt($x['op']) ?></td><td class="num"><?= $x['wait'] ? ts_fmt($x['wait']) : '—' ?></td><td class="num"><?= $x['down'] ? ts_fmt($x['down']) : '—' ?></td><td class="num"><?= $std ? ts_fmt(ts_ot($x['dh'], $std)) : '—' ?></td><td class="num"><?= $x['nodrv'] ? ts_fmt($x['nodrv']) : '—' ?></td><td><?= $att ? e(implode(' · ', $att)) . ' س' : '—' ?></td>
 <td><?= e(implode('، ', array_keys($x['sites'])) ?: '—') ?><?php foreach (array_keys($x['ctr']) as $c) echo '<br><small class="en mu">' . e($ctrs[$c]['no'] ?? '') . '</small>'; ?></td><td><?= $x['ok'] ?> / <?= $x['n'] ?></td></tr>
-<?php endforeach; ?></tbody><tfoot><tr><td><b>المجموع</b></td><td></td><td><b class="num"><?= ts_fmt(array_sum(array_column($E, 'hrs'))) ?></b></td><td colspan="4"></td></tr></tfoot></table></div><?php } ?>
+<?php endforeach; ?></tbody><tfoot><tr><td><b>المجموع</b></td><td></td><td><b class="num"><?= ts_fmt(array_sum(array_column($E, 'hrs'))) ?></b></td><td class="num"><?= ts_fmt(array_sum(array_column($E, 'op'))) ?></td><td class="num"><?= ts_fmt(array_sum(array_column($E, 'wait'))) ?></td><td class="num"><?= ts_fmt(array_sum(array_column($E, 'down'))) ?></td><td class="num"><?= $std ? ts_fmt(array_sum(array_map(fn($x) => ts_ot($x['dh'], $std), $E))) : '—' ?></td><td colspan="4"></td></tr></tfoot></table></div><?php } ?>
 <h2 style="margin-top:22px">مجموع كل سائق (موزعة على المعدات)</h2>
 <?php if (!$D) echo '<p class="empty">لا توجد ساعات لسائقين في هذا الشهر.</p>'; else { ?>
-<div class="tbl"><table><thead><tr><th>السائق</th><th>أيام العمل</th><th>الساعات</th><th>على المعدات</th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>السائق</th><th>أيام العمل</th><th>الساعات</th><th>انتظار / توقف</th><th>إضافي</th><th>على المعدات</th></tr></thead><tbody>
 <?php foreach ($dr as $did => $x): if (!isset($D[$did])) continue; $y = $D[$did]; $by = []; foreach ($y['by'] as $eid => $z) $by[] = '<span class="en">' . e($eq[$eid]['code'] ?? '') . '</span>: ' . ts_fmt($z['hrs']) . ' س (' . count($z['days']) . ' يوم)'; ?>
-<tr><td><a href="<?= $base . $ym ?>&drv=<?= e($did) ?>"><?= e($x['name']) ?></a> <span class="mu en"><?= e($x['code']) ?></span></td><td><?= count($y['days']) ?></td><td><b class="num"><?= ts_fmt($y['hrs']) ?></b></td><td><?= implode('<br>', $by) ?></td></tr>
+<tr><td><a href="<?= $base . $ym ?>&drv=<?= e($did) ?>"><?= e($x['name']) ?></a> <span class="mu en"><?= e($x['code']) ?></span></td><td><?= count($y['days']) ?></td><td><b class="num"><?= ts_fmt($y['hrs']) ?></b></td><td class="num"><?= $y['wait'] || $y['down'] ? ts_fmt($y['wait']) . ' / ' . ts_fmt($y['down']) : '—' ?></td><td class="num"><?= $std ? ts_fmt(ts_ot($y['dh'], $std)) : '—' ?></td><td><?= implode('<br>', $by) ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?>
 <?php // monthly hours sheet per contract, ready for invoicing (amounts wait on the open payment decisions)
 $byC = []; foreach ($mRows as $r) if ($r['ctr'] !== '' && isset($ctrs[$r['ctr']])) { $z = &$byC[$r['ctr']][$r['eq']]; $z = $z ?? ['hrs' => 0, 'days' => [], 'att' => []]; $z['hrs'] += $r['hrs']; $z['days'][$r['date']] = 1; foreach ($r['att'] ?? [] as $k => $h) $z['att'][$k] = ($z['att'][$k] ?? 0) + $h; unset($z); }
