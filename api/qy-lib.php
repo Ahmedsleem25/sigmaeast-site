@@ -75,21 +75,21 @@ function qy_import($P, $who, &$cls, $file = '') {
     $gap = round($tot - $paid - $due, 2); $draft = mb_strpos($st, 'مسود') !== false;
     $rec = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($i['desc'] ?? '', 300), 'net' => qy_num($i['net'] ?? ''), 'vat' => qy_num($i['vat'] ?? ''), 'total' => $tot, 'paid' => $paid, 'due' => $due,
       'ret' => !$draft && $gap > 0.5 ? $gap : 0.0, 'status' => $st, 'draft' => $draft, 'due_on' => qy_add($day, '+1 month'), 'ret_on' => qy_add($day, '+1 year'), 'at' => $now];
-    if (!empty($d['inv'][$ref]['edited']) || isset($d['renamed']['inv'][$ref]) || isset($d['gone']['inv'][$ref])) { $n['kept']++; continue; } // edited by hand in the admin: the upload leaves it as it is
+    if (!empty($d['inv'][$ref]['edited']) || isset($d['renamed']['inv'][$ref]) || isset($d['gone']['inv'][$ref]) || (($d['inv'][$ref]['src'] ?? '') === 'wafeq')) { $n['kept']++; continue; } // edited by hand in the admin: the upload leaves it as it is
     $n[isset($d['inv'][$ref]) ? 'inv_upd' : 'inv_new']++; $d['inv'][$ref] = $rec;
   }
   foreach ($P['rcpt'] as $r) {
     $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
     if (mb_strpos($r['type'] ?? '', 'قبض') === false) continue; // «صرف» is money paid to suppliers, not customer money
     if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
-    if (!empty($d['rcpt'][$ref]['edited']) || isset($d['renamed']['rcpt'][$ref]) || isset($d['gone']['rcpt'][$ref])) { $n['kept']++; continue; }
+    if (!empty($d['rcpt'][$ref]['edited']) || isset($d['renamed']['rcpt'][$ref]) || isset($d['gone']['rcpt'][$ref]) || (($d['rcpt'][$ref]['src'] ?? '') === 'wafeq')) { $n['kept']++; continue; }
     $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
     $d['rcpt'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'party' => sigma_clean(qy_party($r['party'] ?? ''), 160), 'desc' => sigma_clean($r['desc'] ?? '', 300), 'amount' => qy_num($r['amount'] ?? ''), 'unalloc' => qy_num($r['unalloc'] ?? ''), 'at' => $now]; $n['rcpt']++;
   }
   foreach ($P['crn'] as $r) {
     $ref = strtoupper(trim($r['ref'] ?? '')); $day = qy_day($r['date'] ?? '');
     if (!preg_match('/^[A-Z0-9\-]{2,20}$/', $ref) || $day === '') { $n['skip']++; continue; }
-    if (!empty($d['crn'][$ref]['edited']) || isset($d['renamed']['crn'][$ref]) || isset($d['gone']['crn'][$ref])) { $n['kept']++; continue; }
+    if (!empty($d['crn'][$ref]['edited']) || isset($d['renamed']['crn'][$ref]) || isset($d['gone']['crn'][$ref]) || (($d['crn'][$ref]['src'] ?? '') === 'wafeq')) { $n['kept']++; continue; }
     $code = $ensure(qy_code($r['party'] ?? ''), qy_party($r['party'] ?? ''));
     $d['crn'][$ref] = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($r['desc'] ?? '', 300), 'net' => qy_num($r['net'] ?? ''), 'vat' => qy_num($r['vat'] ?? ''), 'total' => qy_num($r['total'] ?? ''), 'due' => qy_num($r['due'] ?? ''), 'status' => sigma_clean($r['status'] ?? '', 30), 'at' => $now]; $n['crn']++;
   }
