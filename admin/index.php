@@ -311,6 +311,7 @@ $page = isset($_GET['q']) ? 'req' : (isset($_GET['rates']) ? 'rates' : preg_repl
 $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahmed's seven sections (20 Dec 2026)
   'home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'home', 'الرئيسية'],
   'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'req', 'العمل'],
+  'board' => ['لوحة العمل', 'M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v13h-4z', 'req', 'العمل'],
   'ctr' => ['العقود', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', 'ctr', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
   'idle' => ['المعدات الفاضية', 'M4 7h16v10H4zM8 11h8M12 7V4', 'eq', 'التشغيل'],
@@ -464,6 +465,11 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .card>h2,.tile>h2{color:var(--navy)}.kpi,.tile{border-top:3px solid var(--navy)}.kpi.ok,.tile.ok{border-top-color:var(--ok)}.kpi.dg,.tile.dg{border-top-color:var(--dg)}.kpi.wr,.tile.wr,.kpi.pr,.t-hero{border-top-color:var(--brand)}
 .kpi.wr b,.tile.wr>b{color:var(--pr)}.kpi.wr span::before,.tile.wr .tl::before{background:var(--brand)}
 .att{border-top:3px solid var(--brand)}.att .todo{margin-bottom:0}.att>h2{background:var(--prs);border-radius:var(--r) var(--r) 0 0}.att .todo li.more{display:none}.att.all .todo li.more{display:flex}
+.bd{display:grid;grid-template-columns:repeat(5,minmax(210px,1fr));gap:12px;overflow-x:auto;align-items:start}.bdc{background:#e6ebf3;border-radius:12px;padding:10px;min-height:200px;border:2px solid transparent}.bdc.ov{border-color:var(--brand);background:var(--prs)}
+.bdc>h2{font-size:14.5px;color:var(--navy);margin:2px 4px 10px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bdc>h2 .num{background:var(--navy);color:#fff;border-radius:99px;padding:0 8px;font-size:12px}.bdc>h2 small{margin-inline-start:auto;color:var(--mu);font-weight:500}
+.bdl{display:grid;gap:8px}.bdk{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;display:grid;gap:4px;font-size:13px;cursor:grab}.bdk.dg{opacity:.5}.bdk a{text-decoration:none;color:var(--ink)}.bdk a b{font-size:14px}
+.bdm{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.bdm .w{margin-inline-start:auto;color:var(--mu);font-size:12px}.bdm .w.dg{color:var(--dg)}.bdf{display:flex;gap:6px;margin-top:4px}.bdf select{flex:1;font:inherit;font-size:12.5px;min-height:30px}.bde{margin:6px 4px;font-size:13px}
+#bdq{border:1px solid var(--ln);border-radius:14px;padding:18px 20px;max-width:420px}#bdq h2{font-size:16px;color:var(--navy);margin:0 0 8px}
 .hm-ch figure.w2{grid-column:1/-1}.ch .b-ok{fill:#3f9a6b}.num.dg{color:var(--dg)}.hm-pd{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}.hm-pd [hidden]{display:none}.fnd .lr{margin:-6px 0}
 @media(max-width:900px){.side .nav{display:block;overflow:visible}.nav .ng:hover:not(.on) .ns,.nav .ng:focus-within:not(.on) .ns{display:none}.gbar{position:static}}
 @media(max-width:700px){.gbar{padding:10px 14px}.fab span{display:none}.fab summary{padding:14px}}
@@ -611,6 +617,7 @@ if (!$auth): ?>
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
  if (sg_is_admin()) { require_once __DIR__ . '/../api/legal-lib.php'; $lgCl2 = crm_clients(); foreach (legal_open() as $lcid => $lr) if (isset($lgCl2[$lcid])) { $le0 = legal_last($lr); $todo[] = ['pr', 'قضية مفتوحة', $lgCl2[$lcid]['name'], LEGAL_ST[$lr['st']][0] . ($le0 ? ' · آخر حدث: ' . mb_substr($le0['text'], 0, 70) : ''), $le0 ? strip_tags(ard($le0['date'])) : '', '', '?p=cl&c=' . $lcid . '#legal', 'متابعة القضية']; } }
+ if (can('req')) { $okC = sd_contracts(); foreach ($reqs as $r) if (($r['status'] ?? '') === 'وافق العميل') { $hasC = false; foreach ($okC as $cc) if (($cc['qid'] ?? '') === $r['id'] && ($cc['state'] ?? '') !== 'void') $hasC = true; if (!$hasC) $todo[] = ['ok', 'العميل وافق على العرض', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · طلب ' . ($r['no'] ?? ''), 'العقد لسه ما صدرش', '', '?q=' . $r['id'] . '#flow', 'إصدار العقد']; } }
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
 ?>
 <div class="app">
