@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   elseif (($_POST['a'] ?? '') === 'send') {
     if (!sd_rate('pcode-' . $cid, 5, 3600)) { $note = 'طلبت رموز كتير في الساعة دي. استنى شوية وحاول تاني.'; $bad = true; }
     else {
-      $code = (string)random_int(100000, 999999); $PT[$cid] = ['h' => hash_hmac('sha256', $code, sigma_secret()), 'exp' => time() + PT_CODE_MIN * 60, 'tries' => 0]; sigma_json_put('portal.json', $PT);
+      $code = (string)random_int(100000, 999999); $PT[$cid] = ['h' => hash_hmac('sha256', $code, sigma_secret()), 'exp' => time() + PT_CODE_MIN * 60, 'tries' => 0]; sigma_json_put('portal.json', $PT); $pc = $PT[$cid];
       $ok = sd_mail($em, 'رمز الدخول لصفحة حسابك في سجما', 'رمز الدخول لصفحة حساب العقد ' . $c['no'] . ":\n\n" . $code . "\n\nالرمز صالح " . PT_CODE_MIN . " دقيقة. لو ما طلبتش الرمز، تجاهل الرسالة." . sd_mail_foot());
       $note = $ok ? 'بعتنا رمز من 6 أرقام على ' . sd_mask($em) . '. اكتبه تحت.' : 'ما قدرناش نبعت الرمز دلوقتي. حاول بعد شوية.'; $bad = !$ok;
     }
