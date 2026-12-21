@@ -99,6 +99,33 @@ function sd_checklist($targets, $withOp, $eq = null, $crews = null) {
 function sd_contracts() { return sigma_json('contracts.json'); }
 function sd_contract_of($qid) { foreach (sd_contracts() as $c) if ($c['qid'] === $qid && $c['state'] !== 'void') return $c; return null; }
 function sd_contract_url($cid) { return SIGMA_SITE . '/contract/?id=' . rawurlencode($cid) . '&k=' . sigma_quote_key('c:' . $cid); }
+// Approval through the client's official e-mail (Ahmed, 21 Dec 2026: «الايميل الرسمي للعميل ... ويرسل نسخه الي الايميل يكون من خلالها الموافقه»).
+// A quote version or a contract that carries an e-mail is approved only from the personal link sent to that address.
+function sd_mtok($scope, $email) { return substr(hash_hmac('sha256', 'mail:' . $scope . ':' . strtolower(trim((string)$email)), sigma_secret()), 0, 32); }
+function sd_mask($m) { [$u, $d] = array_pad(explode('@', (string)$m, 2), 2, ''); return mb_substr($u, 0, 2) . '•••@' . $d; }
+function sd_email_ok($m) { return (bool)filter_var(trim((string)$m), FILTER_VALIDATE_EMAIL); }
+function sd_mail($to, $subject, $body) {
+  if (!sd_email_ok($to)) return false;
+  $log = getenv('SIGMA_MAIL_LOG'); // local tests only: the message is written to a file instead of sent
+  if ($log) { file_put_contents($log, json_encode(['to' => $to, 's' => $subject, 'b' => $body], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); return true; }
+  $from = sd_co('mail') ?: SD_MAIL;
+  $h = 'From: =?UTF-8?B?' . base64_encode(sd_co('co_ar')) . "?= <$from>\r\nReply-To: $from\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n";
+  return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $h);
+}
+function sd_quote_mlink($id, $ver) { return sigma_quote_url($id) . '&m=' . sd_mtok('q:' . $id . ':' . $ver['v'], $ver['req']['email']); }
+function sd_contract_mlink($c) { return sd_contract_url($c['id']) . '&m=' . sd_mtok('c:' . $c['id'] . ':' . $c['hash'], $c['req']['email']); }
+function sd_mail_foot() { return "\n\nلأي استفسار: " . sd_co('phone') . "\n" . sd_co('co_ar') . "\nwww.sigmaeast.com"; }
+function sd_send_quote($id, $ver) {
+  $b = 'السلام عليكم ' . ($ver['req']['name'] ?? '') . "،\n\nهذا عرض السعر رقم " . $ver['req']['no'] . ' (النسخة ' . $ver['v'] . ') بإجمالي ' . qs_money($ver['T']['total']) . " ريال شامل الضريبة.\n\nللاطلاع على العرض والموافقة عليه أو طلب تعديل رسمي:\n" . sd_quote_mlink($id, $ver)
+    . "\n\nالموافقة على العرض تتم من هذا الرابط فقط، وتُسجل باسم المعتمد ووقت الموافقة ورقم النسخة على هذا البريد الرسمي، وتُعد اعتماداً للعرض. العرض صالح حتى " . sd_exp($ver) . '.' . sd_mail_foot();
+  return sd_mail($ver['req']['email'], 'عرض سعر رقم ' . $ver['req']['no'] . ' من ' . sd_co('co_ar'), $b);
+}
+function sd_send_contract($c) {
+  $b = 'السلام عليكم ' . ($c['req']['name'] ?? '') . "،\n\nهذا عقد التأجير رقم " . $c['no'] . ' المرتبط بعرض السعر رقم ' . $c['qno'] . ' بإجمالي ' . qs_money($c['T']['total']) . " ريال شامل الضريبة.\n\nللاطلاع على العقد والموافقة عليه:\n" . sd_contract_mlink($c)
+    . "\n\nالموافقة على العقد تتم من هذا الرابط فقط، وتُسجل باسم المعتمد ووقت الموافقة على هذا البريد الرسمي، وتُعد اعتماداً للعقد. وتقدر كمان ترفع نسخة مختومة وموقعة من نفس الرابط." . sd_mail_foot();
+  return sd_mail($c['req']['email'], 'عقد تأجير رقم ' . $c['no'] . ' من ' . sd_co('co_ar'), $b);
+}
+
 const SD_C_ST = ['issued' => ['صادر بانتظار توقيع العميل', 'wr'], 'uploaded' => ['رفع العميل النسخة الموقعة، بانتظار المراجعة', 'pr'], 'rejected' => ['رُفضت النسخة الموقعة، بانتظار نسخة جديدة', 'dg'], 'active' => ['معتمد وساري', 'ok'], 'ended' => ['منتهي بسبب خلاف', 'dg'], 'void' => ['ملغي', 'plain']];
 
 // ---------- verify lookup (public, by document number only) ----------
@@ -144,7 +171,7 @@ function sd_txt($l) {
     'prevail' => 'حُرّر هذا العقد باللغتين العربية والإنجليزية، والنص العربي هو المعتمد عند أي اختلاف.',
     'prevail_q' => 'صدر هذا العرض باللغتين العربية والإنجليزية، والنص العربي هو المعتمد عند أي اختلاف.',
     'pre' => 'أُبرم هذا العقد بناءً على عرض السعر رقم %s المعتمد من العميل بتاريخ %s، وتنتقل بنوده وأسعاره إلى هذا العقد دون تغيير إلا بطلب رسمي موافق عليه.',
-    'party1' => 'الطرف الأول (المؤجر)', 'party2' => 'الطرف الثاني (المستأجر)', 'eqlist' => 'المعدات المؤجرة', 'code' => 'الكود', 'chassis' => 'رقم الهيكل', 'crew_of' => 'ضمن', 'period' => 'المدة',
+    'email' => 'البريد الرسمي', 'party1' => 'الطرف الأول (المؤجر)', 'party2' => 'الطرف الثاني (المستأجر)', 'eqlist' => 'المعدات المؤجرة', 'code' => 'الكود', 'chassis' => 'رقم الهيكل', 'crew_of' => 'ضمن', 'period' => 'المدة',
     'c_terms' => 'الشروط الأساسية', 'kq' => 'عرض السعر', 'kc' => 'العقد', 'sub_q' => 'Equipment Rental Quotation', 'sub_c' => 'Equipment Rental Contract',
     'ts_t' => 'بند اعتماد كشف ساعات التشغيل', 'end_t' => 'إنهاء العقد عند الإخلال',
     'ts' => 'تُسجَّل ساعات تشغيل المعدات في كشف ساعات التشغيل يوميًا طوال مدة العقد، ويلتزم المستأجر أو من يمثله بالتوقيع على الكشف اليومي مع سائق المعدة، ويُقفل الكشف في آخر يوم عمل من كل شهر ميلادي، أو في تاريخ انتهاء العمل بالمشروع أيهما أسبق. ويلتزم المستأجر باعتماد الكشف خلال (48) ثمانٍ وأربعين ساعة من نهاية الشهر الميلادي أو من انتهاء العمل بالمشروع، ويُعد الكشف المعتمد أساسًا لإصدار الفاتورة واستحقاق الأجرة. وإذا لم يعترض المستأجر كتابيًا على الكشف خلال المدة المذكورة، عُدَّ الكشف معتمدًا منه ونافذًا في حقه.',
@@ -173,7 +200,7 @@ function sd_txt($l) {
     'prevail' => 'This contract is made in Arabic and English; the Arabic text prevails in case of any difference.',
     'prevail_q' => 'This quotation is issued in Arabic and English; the Arabic text prevails in case of any difference.',
     'pre' => 'This contract is concluded on the basis of quotation No. %s approved by the client on %s; its items and prices carry over unchanged except by an approved official request.',
-    'party1' => 'First party (lessor)', 'party2' => 'Second party (lessee)', 'eqlist' => 'Rented equipment', 'code' => 'Code', 'chassis' => 'Chassis No.', 'crew_of' => 'part of', 'period' => 'Duration',
+    'email' => 'Official e-mail', 'party1' => 'First party (lessor)', 'party2' => 'Second party (lessee)', 'eqlist' => 'Rented equipment', 'code' => 'Code', 'chassis' => 'Chassis No.', 'crew_of' => 'part of', 'period' => 'Duration',
     'ts_t' => 'Approval of the operating hours sheet', 'end_t' => 'Ending the contract on breach',
     'ts' => 'The operating hours of the equipment are recorded daily in the operating hours sheet throughout the term of this contract, and the renter or its representative shall sign the daily sheet together with the equipment driver. The sheet is closed on the last working day of each calendar month or on the date the work on the project ends, whichever comes first. The renter shall approve the sheet within forty-eight (48) hours of the end of the calendar month or of the end of the work on the project, and the approved sheet is the basis for issuing the invoice and for the rent falling due. If the renter does not object to the sheet in writing within that period, the sheet is deemed approved by the renter and binding on it.',
     'kq' => 'Quotation', 'kc' => 'Contract', 'sub_q' => '', 'sub_c' => '', 'indep_t' => 'Independence of the payment obligation',

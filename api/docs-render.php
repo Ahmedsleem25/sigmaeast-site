@@ -86,7 +86,7 @@ function sd_ft($T, $l = 'ar') { return '<div class="ft"><b>' . e(sd_co($l === 'e
 function sd_render_quote($ver, $st, $lo = null) {
   sd_co_use($ver['co'] ?? null); $l = in_array($lo, ['ar', 'en'], true) ? $lo : ($ver['lang'] ?? 'ar'); $T = sd_txt($l); $q = $ver['q']; $R = $ver['req']; $Tt = $ver['T']; $no = $R['no'];
   $deliv = $st['delivery'] ?? '';
-  $acc = (!empty($st['accepted']) && $st['accepted']['v'] === $ver['v']) ? $T['accepted_by'] . ': ' . e($st['accepted']['name']) . ' · <span class="en">' . e(substr($st['accepted']['at'], 0, 16)) . '</span>' : '';
+  $acc = (!empty($st['accepted']) && $st['accepted']['v'] === $ver['v']) ? $T['accepted_by'] . ': ' . e($st['accepted']['name']) . (!empty($st['accepted']['email']) ? ' · <span class="en">' . e($st['accepted']['email']) . '</span>' : '') . ' · <span class="en">' . e(substr($st['accepted']['at'], 0, 16)) . '</span>' : '';
   ob_start(); ?>
 <div class="doc" lang="<?= $l ?>" dir="<?= $l === 'en' ? 'ltr' : 'rtl' ?>"<?= $l === 'en' ? ' style="text-align:left"' : '' ?>>
 <?= sd_head($T, $l, $T['quote'], $T['kq'] . ' · <span class="en">' . e($no) . '</span>', $T['quote'], $T['sub_q']) ?>
@@ -94,7 +94,7 @@ function sd_render_quote($ver, $st, $lo = null) {
  <div><span><?= $T['no'] ?></span><b class="en"><?= e($no) ?></b></div><div><span><?= $T['req'] ?></span><b class="en"><?= e($R['no']) ?></b><br><small style="color:var(--tx)"><?= $T['reqd'] ?> <span class="en"><?= e(substr($R['ts'] ?? '', 0, 10)) ?></span></small></div>
  <div><span><?= $T['date'] ?></span><b class="en"><?= e($q['date']) ?></b><br><small style="color:var(--tx)"><?= $T['valid'] ?> <span class="en"><?= e(sd_exp($ver)) ?></span></small></div>
  <div><span><?= $T['wa'] ?></span><b class="en"><?= e(sd_co('phone')) ?></b></div>
- <div><span><?= $T['client'] ?></span><b><?= e($R['name'] ?? '') ?></b></div>
+ <div><span><?= $T['client'] ?></span><b><?= e($R['name'] ?? '') ?></b><?= !empty($R['email']) ? '<br><small class="en" style="color:var(--tx)">' . e($R['email']) . '</small>' : '' ?></div>
  <div><span><?= $T['site'] ?></span><b><?= e($R['city'] ?? '') ?></b><?= !empty($R['site']) ? '<br><small style="color:var(--tx)">' . e($R['site']) . '</small>' : '' ?><?= !empty($R['map']) && preg_match('#^https://#', $R['map']) ? '<br><a href="' . e($R['map']) . '" target="_blank" rel="noopener nofollow">' . $T['map'] . '</a>' : '' ?></div>
  <div><span><?= $T['start'] ?></span><b class="en"><?= e($R['start'] ?: '—') ?></b></div>
  <div><span><?= $T['deliv'] ?></span><b<?= $deliv ? ' class="en"' : ' style="font-weight:400;color:var(--tx);font-size:12px"' ?>><?= $deliv ? e($deliv) : $T['deliv_tbd'] ?></b></div>
@@ -115,7 +115,8 @@ function sd_render_quote($ver, $st, $lo = null) {
 
 function sd_render_contract($c, $l) {
   sd_co_use($c['co'] ?? null); $T = sd_txt($l); $R = $c['req']; $q = $c['q']; $Tt = $c['T'];
-  $acc = $c['state'] === 'active' ? ($l === 'en' ? 'Signed copy approved on ' : 'اعتُمدت النسخة الموقعة بتاريخ ') . '<span class="en">' . e(substr($c['active_at'] ?? '', 0, 10)) . '</span>' : '';
+  $acc = $c['state'] === 'active' ? (!empty($c['eacc']) ? ($l === 'en' ? 'Approved by ' : 'وافق عليه ') . e($c['eacc']['name']) . ($l === 'en' ? ' from ' : ' من البريد ') . '<span class="en">' . e($c['eacc']['email']) . '</span> · <span class="en">' . e(substr($c['eacc']['at'], 0, 16)) . '</span>'
+    : ($l === 'en' ? 'Signed copy approved on ' : 'اعتُمدت النسخة الموقعة بتاريخ ') . '<span class="en">' . e(substr($c['active_at'] ?? '', 0, 10)) . '</span>') : '';
   ob_start(); ?>
 <div class="doc ctr" lang="<?= $l ?>" dir="<?= $l === 'en' ? 'ltr' : 'rtl' ?>"<?= $l === 'en' ? ' style="text-align:left"' : '' ?>>
 <?= sd_head($T, $l, $T['contract'], $T['kc'] . ' · <span class="en">' . e($c['no']) . '</span>', $T['contract'], $T['sub_c']) ?>
@@ -123,7 +124,7 @@ function sd_render_contract($c, $l) {
  <div><span><?= $T['cno'] ?></span><b class="en"><?= e($c['no']) ?></b></div><div><span><?= $T['qref'] ?></span><b class="en"><?= e($c['qno']) ?></b><br><small style="color:var(--tx)"><?= $T['v_ver'] ?> <span class="en"><?= (int)$c['qv'] ?></span></small></div>
  <div><span><?= $T['date'] ?></span><b class="en"><?= e(substr($c['at'], 0, 10)) ?></b></div><div><span><?= $T['deliv'] ?></span><b class="en"><?= e($c['delivery'] ?: '—') ?></b></div>
  <div><span><?= $T['party1'] ?></span><b><?= e(sd_co($l === 'en' ? 'co_en' : 'co_ar')) ?></b><br><small class="en" style="color:var(--tx)">CR <?= e(sd_co('cr')) ?> · VAT <?= e(sd_co('tax')) ?></small></div>
- <div><span><?= $T['party2'] ?></span><b><?= e($R['name'] ?? '') ?></b></div>
+ <div><span><?= $T['party2'] ?></span><b><?= e($R['name'] ?? '') ?></b><?= !empty($R['email']) ? '<br><small style="color:var(--tx)">' . $T['email'] . ' <span class="en">' . e($R['email']) . '</span></small>' : '' ?></div>
  <div><span><?= $T['site'] ?></span><b><?= e($R['city'] ?? '') ?></b><?= !empty($R['site']) ? '<br><small style="color:var(--tx)">' . e($R['site']) . '</small>' : '' ?></div>
  <div><span><?= $T['period'] ?></span><b><?= e($R['period'] ?? '') ?></b><br><small style="color:var(--tx)"><?= $T['start'] ?> <span class="en"><?= e($R['start'] ?: '—') ?></span></small></div>
 </div>

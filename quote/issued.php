@@ -4,6 +4,10 @@ if (!defined('SIGMA_DATA')) exit;
 $ver = sd_latest($id); $st = sd_state($id); $no = $ver['req']['no']; $l = in_array($_GET['l'] ?? '', ['ar', 'en'], true) ? $_GET['l'] : ($ver['lang'] ?? 'ar'); $en = $l === 'en';
 $tok = sd_tok('q:' . $id . ':' . $ver['v']); $note = ''; $bad = false;
 $qs = sd_quote_status($id)[0];
+// a version issued with the client's official e-mail is approved only from the link sent to it, with the company papers (Ahmed, 21 Dec 2026)
+require_once __DIR__ . '/../api/files-lib.php';
+$qEm = (string)($ver['req']['email'] ?? ''); $qMail = $qEm !== ''; $qMok = $qMail && hash_equals(sd_mtok('q:' . $id . ':' . $ver['v'], $qEm), (string)($_GET['m'] ?? ''));
+const Q_DOCS = ['cr' => ['السجل التجاري', 'Commercial register'], 'na' => ['العنوان الوطني', 'National address'], 'vat' => ['شهادة ضريبة القيمة المضافة', 'VAT registration certificate']];
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) $_POST['a'] = 'big'; // the upload was larger than the server accepts
   $a = $_POST['a'] ?? ''; $name = sigma_clean($_POST['name'] ?? '', 80);
@@ -14,13 +18,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($qs === 'accepted') { $note = $en ? 'This quotation is already approved.' : 'هذا العرض معتمد بالفعل.'; }
     elseif ($qs === 'expired') { $note = $en ? 'This quotation has expired. Send a change request to get an updated one.' : 'انتهت صلاحية العرض. أرسل طلب تعديل لتحصل على عرض محدّث.'; $bad = true; }
     elseif ($qs === 'change') { $note = $en ? 'Your change request is under review. We will send an updated version.' : 'طلب التعديل قيد المراجعة، وسنرسل لك نسخة محدثة.'; $bad = true; }
+    elseif ($qMail && !$qMok) { $note = $en ? 'Approval is made only from the link we sent to your official e-mail ' . sd_mask($qEm) . '.' : 'الموافقة على العرض تتم من الرابط اللي وصلكم على الإيميل الرسمي ' . sd_mask($qEm) . ' بس.'; $bad = true; }
     elseif (mb_strlen($name) < 3 || empty($_POST['ok'])) { $note = $en ? 'Write the approver\'s name and tick the approval box.' : 'اكتب اسم المعتمد وعلّم على خانة الموافقة.'; $bad = true; }
     else {
-      $st['accepted'] = ['v' => $ver['v'], 'at' => date('c'), 'name' => $name, 'role' => sigma_clean($_POST['role'] ?? '', 60), 'ip' => substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . sigma_secret()), 0, 16), 'hash' => $ver['hash']];
+      $qDocs = []; $dErr = '';
+      if ($qMail) foreach (Q_DOCS as $dk => $dl) { // the three company papers, each a PDF or photo up to 8 MB, kept private on the server
+        $up = $_FILES['d'] ?? null; $one = $up ? ['name' => $up['name'][$dk] ?? '', 'type' => $up['type'][$dk] ?? '', 'tmp_name' => $up['tmp_name'][$dk] ?? '', 'error' => $up['error'][$dk] ?? 4, 'size' => $up['size'][$dk] ?? 0] : null;
+        $ext = strtolower(pathinfo($one['name'] ?? '', PATHINFO_EXTENSION));
+        if (!$one || $one['error'] === 4) { $dErr = $en ? 'Upload the ' . strtolower($dl[1]) . '.' : 'ارفع ' . $dl[0] . '.'; break; }
+        if (!in_array($ext, ['pdf', 'jpg', 'jpeg', 'png'], true) || $one['size'] > 8 * 1048576) { $dErr = $en ? $dl[1] . ': upload a PDF or a photo (JPG or PNG) up to 8 MB.' : $dl[0] . ': ارفعه PDF أو صورة JPG أو PNG حتى 8 ميجابايت.'; break; }
+        $sv = files_save($one); if (is_string($sv)) { $dErr = $dl[0] . ': ' . $sv; break; }
+        $qDocs[$dk] = $sv + ['sha' => hash_file('sha256', files_path($sv['n']))];
+      }
+      if ($dErr !== '') { foreach ($qDocs as $f) files_delete($f['n']); $note = $dErr; $bad = true; }
+      else {
+      $st['accepted'] = ['v' => $ver['v'], 'at' => date('c'), 'name' => $name, 'role' => sigma_clean($_POST['role'] ?? '', 60), 'ip' => substr(hash('sha256', ($_SERVER['REMOTE_ADDR'] ?? '') . sigma_secret()), 0, 16), 'hash' => $ver['hash']]
+        + ($qMail ? ['email' => $qEm, 'via' => 'email', 'docs' => $qDocs] : []);
       sd_state_put($id, $st);
       sigma_status_set($id, 'وافق العميل', $ver['T']['total'], 'موافقة العميل', 'نسخة ' . $ver['v'] . ' · ' . $name);
       sigma_append('audit.jsonl', ['at' => date('c'), 'uid' => 'client', 'who' => 'العميل: ' . $name, 'act' => 'موافقة العميل على عرض السعر', 'target' => $no, 'detail' => 'نسخة ' . $ver['v'] . ' · الإجمالي ' . qs_money($ver['T']['total']), 'ip' => $st['accepted']['ip']]);
       $note = $en ? 'Thank you. Your approval is recorded. Sigma will confirm the booking and send the contract.' : 'شكراً لك. سُجلت موافقتك، وسجما ستؤكد الحجز وترسل لك العقد.';
+      }
     }
   } elseif ($a === 'cr') {
     require_once __DIR__ . '/../api/cr-lib.php'; $cd = cr_get($id);
@@ -60,7 +78,10 @@ $QS_EN = ['accepted' => 'Approved by the client', 'change' => 'Change request un
 <?php if ($note) echo '<p class="note' . ($bad ? ' e' : '') . '" role="status">' . e($note) . '</p>'; ?>
 <p class="note noprint" style="background:#fff;color:var(--tx);border:1px solid var(--ln)"><?= $en ? 'Status' : 'الحالة' ?>: <b style="color:var(--ink)"><?= e($en ? $QS_EN[$qk] ?? $ql : $ql) ?></b><?php foreach ($st['changes'] as $c) if ($c['state'] !== 'open' && !empty($c['reply'])) echo '<br>' . ($en ? 'Reply to your change request: ' : 'رد سجما على طلب التعديل: ') . e($c['reply']); ?></p>
 <?= sd_render_quote($ver, $st, $l) ?>
-<?php if ($qk === 'issued'): ?><form class="box" id="accept" method="post"><h3><?= $en ? 'Approve this quotation' : 'اعتماد عرض السعر' ?></h3>
+<?php if ($qk === 'issued' && $qMail && !$qMok): ?><section class="box noprint" id="accept"><h3><?= $en ? 'Approve this quotation' : 'اعتماد عرض السعر' ?></h3><p style="margin:0;color:var(--tx)"><?= $en ? 'Approval is made only from the link we sent to your official e-mail ' . e(sd_mask($qEm)) . '. If it has not arrived, contact us.' : 'الموافقة على العرض تتم من الرابط اللي وصلكم على الإيميل الرسمي ' . e(sd_mask($qEm)) . '. لو ما وصلكمش، تواصلوا معانا.' ?></p></section>
+<?php elseif ($qk === 'issued'): ?><form class="box" id="accept" method="post"<?= $qMail ? ' enctype="multipart/form-data"' : '' ?>><h3><?= $en ? 'Approve this quotation' : 'اعتماد عرض السعر' ?></h3>
+<?php if ($qMail): ?><p style="margin:0;color:var(--tx);font-size:13px"><?= $en ? 'Approving from this link is recorded against your official e-mail ' . e($qEm) . '. Attach your company papers (PDF or photo, up to 8 MB each). They are kept privately with Sigma.' : 'الموافقة من هذا الرابط بتتسجل على إيميلكم الرسمي ' . e($qEm) . '. ارفقوا أوراق الشركة (PDF أو صورة حتى 8 ميجابايت لكل ملف)، وبتتحفظ عند سجما بس.' ?></p>
+<?php foreach (Q_DOCS as $dk => $dl) echo '<label>' . e($dl[$en ? 1 : 0]) . '<input type="file" name="d[' . $dk . ']" required accept=".pdf,.jpg,.jpeg,.png"></label>'; endif; ?>
 <input type="hidden" name="a" value="accept"><input type="hidden" name="t" value="<?= $tok ?>"><input type="hidden" name="v" value="<?= $ver['v'] ?>">
 <label><?= $en ? 'Approver\'s full name' : 'اسم المعتمد كاملاً' ?><input name="name" required maxlength="80" autocomplete="name"></label>
 <label><?= $en ? 'Title in the company (optional)' : 'صفته في الشركة (اختياري)' ?><input name="role" maxlength="60"></label>

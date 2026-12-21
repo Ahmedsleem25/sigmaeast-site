@@ -22,6 +22,7 @@ require_once __DIR__ . '/../api/fleet-lib.php';
 require_once __DIR__ . '/../api/docs-lib.php';
 require_once __DIR__ . '/../api/ho-lib.php';
 require_once __DIR__ . '/../api/end-lib.php';
+require_once __DIR__ . '/../api/portal-lib.php';
 require_once __DIR__ . '/../api/inv-lib.php';
 require_once __DIR__ . '/../api/crm-lib.php';
 require_once __DIR__ . '/../api/docs-render.php';
@@ -240,6 +241,7 @@ if ($auth) {
   // open an uploaded file (signed-in only)
   if (isset($_GET['file'])) {
     if ($_GET['file'] === 'co' && can('co')) { $c = sigma_json('companies.json')[preg_replace('/[^a-f0-9]/', '', $_GET['c'] ?? '')] ?? null; foreach ($c['files'] ?? [] as $f) if ($f['n'] === ($_GET['n'] ?? '')) files_send($f['n'], $f['o']); }
+    if ($_GET['file'] === 'qdoc' && can('req')) { $f = sd_state(preg_replace('/[^a-f0-9]/', '', $_GET['id'] ?? ''))['accepted']['docs'][(string)($_GET['d'] ?? '')] ?? null; if (!empty($f['n'])) files_send($f['n'], $f['o']); } // client papers sent with the approval
     if ($_GET['file'] === 'pay' && can('pay')) { $p = sigma_json('quotes.json')[preg_replace('/[^a-f0-9]/', '', $_GET['id'] ?? '')]['inst'][(int)($_GET['i'] ?? -1)] ?? null; if (!empty($p['file'])) files_send($p['file']['n'], $p['file']['o']); }
     foreach (glob(__DIR__ . '/mod/*.files.php') as $mf) require $mf; // module downloads (each checks its own permission)
     http_response_code(404); exit('الملف غير موجود.');

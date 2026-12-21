@@ -12,6 +12,12 @@ $fsel = $fst['targets'] ?: [];
 $fcanReq = can('req', 'edit'); $fcanCtr = can('ctr', 'add'); $fcanBk = can('eq', 'edit');
 ?>
 <section class="card" id="flow"><h2>نسخة العميل والموافقة والعقد <span class="pill <?= $fpill[$fqk] ?>"><?= e($fql) ?></span></h2>
+<?php // the client's official e-mail: required before issuing; the quote and contract go to it and are approved from it (Ahmed, 21 Dec 2026)
+$fem = crm_req_meta()[$qid]['email'] ?? ($R['email'] ?? ''); $fmails = $fst['mails'] ?? []; ?>
+<div class="note" style="margin-bottom:12px<?= $fem === '' ? ';border-inline-start:4px solid #b42318' : '' ?>"><b>الإيميل الرسمي للعميل:</b> <?= $fem !== '' ? '<span class="en">' . e($fem) . '</span>' : '<span style="color:#b42318">مش مكتوب. العرض ما بيصدرش من غيره.</span>' ?>
+<?php if ($fcanReq && !sg_previewing()): ?><form method="post" class="form" style="align-items:end;margin-top:8px"><?= $hid('q_email') ?><input type="hidden" name="id" value="<?= e($qid) ?>"><label class="w2"><?= $fem !== '' ? 'تغيير الإيميل (للنسخ الجاية)' : 'اكتب الإيميل الرسمي للعميل' ?><input type="email" name="email" dir="ltr" maxlength="120" required value="<?= e($fem) ?>"></label><div class="acts"><button class="s sm">حفظ الإيميل</button></div></form><?php endif; ?>
+<?php if ($fmails): $lm = end($fmails); ?><p class="mu" style="margin:8px 0 0;font-size:13px">آخر إرسال: النسخة <?= (int)$lm['v'] ?> إلى <span class="en"><?= e($lm['to']) ?></span> · <?= ard(substr($lm['at'], 0, 10)) ?> <span class="en"><?= e(substr($lm['at'], 11, 5)) ?></span> · <?= $lm['ok'] ? 'اتبعت' : '<b style="color:#b42318">ما اتبعتش</b>' ?></p><?php endif; ?>
+<?php if ($flat && !empty($flat['req']['email']) && $fqk === 'issued' && $fcanReq && !sg_previewing()): ?><form method="post" style="margin-top:8px"><?= $hid('q_mail') ?><input type="hidden" name="id" value="<?= e($qid) ?>"><button class="s sm">إعادة إرسال الإيميل</button></form><?php endif; ?></div>
 <?php if ($flat): ?><p class="mu" style="margin:0 0 12px">آخر نسخة: <b class="num" style="color:var(--ink)"><?= (int)$flat['v'] ?></b> · صدرت <?= ard(substr($flat['at'], 0, 10)) ?> بواسطة <?= e($flat['by']) ?> · صالحة حتى <?= ard(sd_exp($flat)) ?> · الإجمالي <b class="num" style="color:var(--ink)"><?= qs_money($flat['T']['total']) ?></b> · بصمة <span class="en"><?= e(substr($flat['hash'], 0, 12)) ?></span></p><?php endif; ?>
 
 <?php foreach ($fst['changes'] as $c) if ($c['state'] === 'open'): ?>
@@ -22,7 +28,8 @@ $fcanReq = can('req', 'edit'); $fcanCtr = can('ctr', 'add'); $fcanBk = can('eq',
 <?php endif; ?>
 
 <?php if ($fqk === 'accepted'): $acc = $fst['accepted']; $booked = array_filter($fst['booked'], fn($b) => ($fbk[$b]['state'] ?? '') === 'active'); ?>
-<div class="note" style="border-inline-start:4px solid #067647;margin-bottom:12px"><b>وافق العميل على النسخة <?= (int)$acc['v'] ?></b> · <?= e($acc['name']) ?><?= $acc['role'] ? ' (' . e($acc['role']) . ')' : '' ?> · <span class="en"><?= e(substr($acc['at'], 0, 16)) ?></span></div>
+<div class="note" style="border-inline-start:4px solid #067647;margin-bottom:12px"><b>وافق العميل على النسخة <?= (int)$acc['v'] ?></b> · <?= e($acc['name']) ?><?= $acc['role'] ? ' (' . e($acc['role']) . ')' : '' ?> · <span class="en"><?= e(substr($acc['at'], 0, 16)) ?></span><?= !empty($acc['email']) ? ' · من الإيميل الرسمي <span class="en">' . e($acc['email']) . '</span>' : '' ?>
+<?php if (!empty($acc['docs'])) { echo '<br>أوراق الشركة: '; $dn = ['cr' => 'السجل التجاري', 'na' => 'العنوان الوطني', 'vat' => 'شهادة ضريبة القيمة المضافة']; echo implode(' · ', array_map(fn($k, $f) => '<a href="?file=qdoc&amp;id=' . e($qid) . '&amp;d=' . $k . '">' . ($dn[$k] ?? $k) . '</a> <span class="mu">' . files_size($f['size']) . '</span>', array_keys($acc['docs']), $acc['docs'])); } ?></div>
 <h3 class="sub">تأكيد الحجز وموعد التسليم</h3>
 <?php if ($booked): ?><p>الحجز مؤكد: <?= implode('، ', array_map(fn($b) => e(fl_target_label($fbk[$b]['target'], $feq, $fcrews)), $booked)) ?> · من <?= ard($fbk[reset($booked)]['from']) ?> إلى <?= ard($fbk[reset($booked)]['to']) ?> · <a href="?p=cal&m=<?= e(substr($fbk[reset($booked)]['from'], 0, 7)) ?>">فتح التقويم</a></p>
 <?php elseif (!$flat['targets']): ?><p class="mu">لم تُحدَّد معدات في النسخة المعتمدة، فالحجز يتم من صفحة التقويم.</p>

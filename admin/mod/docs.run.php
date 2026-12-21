@@ -3,7 +3,7 @@
 if (!defined('SIGMA_DATA')) exit;
 $meName = sg_me()['name'] ?? $who;
 $sd_date = fn($v) => preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)$v) ? (string)$v : '';
-$sd_req = function ($id) { foreach (sigma_read('requests.jsonl') as $x) if (($x['id'] ?? '') === $id) return $x; return null; };
+$sd_req = function ($id) { foreach (sigma_read('requests.jsonl') as $x) if (($x['id'] ?? '') === $id) { $em = crm_req_meta()[$id]['email'] ?? ''; if ($em !== '') $x['email'] = $em; return $x; } return null; }; // an official e-mail added in the admin is kept in the request's meta
 $sd_setstatus = fn($id, $s, $value = null, $why = '') => sigma_status_set($id, $s, $value, $meName, $why);
 
 if ($act === 'q_issue') {
@@ -16,13 +16,14 @@ if ($act === 'q_issue') {
   elseif (!$R || !$q) $msg = 'احفظ بنود عرض السعر أولاً ثم أصدر النسخة.';
   elseif (!array_filter($q['items'], fn($it) => ($it['who'] ?? 'sigma') === 'sigma' && $it['price'] > 0)) $msg = 'لا يوجد بند مسعّر. سعّر بنداً واحداً على الأقل.';
   elseif ($crewErr = qs_crew_err($q)) $msg = $crewErr;
+  elseif (!sd_email_ok($R['email'] ?? '')) $msg = 'اكتب الإيميل الرسمي للعميل أولاً من خانة «الإيميل الرسمي للعميل»، لأن العرض بيتبعت عليه والموافقة بتتم منه.';
   elseif ($ctr && $ctr['state'] !== 'rejected' && $ctr['state'] !== 'issued') $msg = 'يوجد عقد ' . $ctr['no'] . ' لهذا العرض. ألغِ العقد أولاً بطلب رسمي قبل إصدار نسخة جديدة.';
   else {
     $all = sd_versions(); $vs = $all[$id] ?? []; $s = sd_settings(); $op = ($R['op'] ?? '') === 'with' || ($R['operator'] ?? '') === 'مع مشغّل';
     $T = qs_totals($q);
     $ver = ['v' => count($vs) + 1, 'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'q' => $q, 'T' => $T,
       'req' => ['no' => $R['no'] ?? strtoupper($id), 'ts' => $R['ts'] ?? '', 'name' => $R['name'] ?? '', 'phone' => $R['phone'] ?? '', 'city' => $R['city'] ?? '', 'site' => $R['site'] ?? '', 'map' => $R['map'] ?? '',
-        'start' => $R['start'] ?? '', 'period' => $R['period'] ?? '', 'equipment' => $R['equipment'] ?? '', 'operator' => $R['operator'] ?? '', 'cost' => $R['cost'] ?? []],
+        'start' => $R['start'] ?? '', 'period' => $R['period'] ?? '', 'equipment' => $R['equipment'] ?? '', 'operator' => $R['operator'] ?? '', 'cost' => $R['cost'] ?? [], 'email' => strtolower(trim($R['email']))],
       'targets' => $targets, 'docs' => sd_checklist($targets, $op, $eq, $crews), 'dst' => $dst, 'op' => $op, 'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'tv' => 2, 'co' => sd_co_all()]; // tv 2: payment independence clause; co: company details printed on it
     $ver['q']['date'] = date('Y-m-d');
     $ver['hash'] = sd_hash([$ver['v'], $ver['lang'], $ver['q'], $ver['T'], $ver['req'], $ver['docs'], $ver['dst'], $ver['seal'], $ver['sig']]);
@@ -33,7 +34,9 @@ if ($act === 'q_issue') {
     if ($ctr && $ctr['state'] === 'issued') { $cs = sd_contracts(); $cs[$ctr['id']]['state'] = 'void'; $cs[$ctr['id']]['void'] = ['by' => $meName, 'at' => date('c'), 'reason' => 'صدرت نسخة جديدة من العرض']; sigma_json_put('contracts.json', $cs); }
     if (in_array(sigma_status_of($id), ['جديد', 'قيد التسعير', 'طلب تعديل', 'أُرسل العرض'], true)) $sd_setstatus($id, 'أُرسل العرض', $T['total'], 'إصدار النسخة ' . $ver['v']);
     sg_audit('إصدار نسخة عرض سعر', $ver['req']['no'], 'نسخة ' . $ver['v'] . ' · ' . ($lang === 'en' ? 'إنجليزي' : 'عربي') . ' · ' . qs_money($T['total']) . ' · بصمة ' . substr($ver['hash'], 0, 12));
-    $msg = 'تم إصدار النسخة ' . $ver['v'] . ' من العرض. رابط العميل وزر الواتساب جاهزان.';
+    $sent = sd_send_quote($id, $ver); $st = sd_state($id); $st['mails'][] = ['k' => 'q', 'v' => $ver['v'], 'to' => $ver['req']['email'], 'at' => date('c'), 'ok' => $sent, 'by' => $meName]; sd_state_put($id, $st);
+    sg_audit($sent ? 'إرسال عرض السعر على إيميل العميل' : 'تعذر إرسال عرض السعر على الإيميل', $ver['req']['no'], 'نسخة ' . $ver['v'] . ' · ' . $ver['req']['email']);
+    $msg = 'تم إصدار النسخة ' . $ver['v'] . ' من العرض' . ($sent ? ' وإرسالها على الإيميل الرسمي ' . $ver['req']['email'] . '. الموافقة بتتم من الرابط اللي وصل عليه.' : '. ما قدرناش نبعت الإيميل، فاضغط «إعادة إرسال الإيميل».');
   }
 }
 if ($act === 'q_change') {
@@ -88,6 +91,9 @@ if ($act === 'c_issue') {
     $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
     sg_audit('إصدار عقد', $c['no'], 'مرتبط بعرض ' . $c['qno'] . ' نسخة ' . $c['qv'] . ' · ' . qs_money($c['T']['total']));
     $msg = 'تم إصدار العقد ' . $c['no'] . '. أرسل رابطه للعميل ليختمه ويوقعه ويرفعه.';
+    if (sd_email_ok($c['req']['email'] ?? '')) { $sent = sd_send_contract($c); $cs = sd_contracts(); $cs[$cid]['mails'][] = ['to' => $c['req']['email'], 'at' => date('c'), 'ok' => $sent, 'by' => $meName]; sigma_json_put('contracts.json', $cs);
+      sg_audit($sent ? 'إرسال العقد على إيميل العميل' : 'تعذر إرسال العقد على الإيميل', $c['no'], $c['req']['email']);
+      $msg = 'تم إصدار العقد ' . $c['no'] . ($sent ? ' وإرساله على الإيميل الرسمي ' . $c['req']['email'] . '. العميل يوافق عليه من الرابط اللي في الإيميل، أو يرفع نسخة مختومة وموقعة.' : '. ما قدرناش نبعت الإيميل، فاضغط «إعادة إرسال الإيميل» من صفحة العقد.'); }
   }
 }
 if (in_array($act, ['c_review', 'c_void', 'c_end', 'c_held'], true)) {
@@ -139,6 +145,38 @@ if (in_array($act, ['c_review', 'c_void', 'c_end', 'c_held'], true)) {
     elseif (in_array($c['state'], ['active', 'ended'], true)) $msg = 'العقد موقّع ومعتمد، فما بيتلغيش. لو فيه خلاف استخدم «إنهاء العقد بسبب خلاف».';
     else { $c['state'] = 'void'; $c['void'] = ['by' => $meName, 'at' => date('c'), 'reason' => $reason]; $cs[$cid] = $c; sigma_json_put('contracts.json', $cs); sg_audit('إلغاء عقد', $c['no'], $reason); $msg = 'أُلغي العقد ' . $c['no'] . '.'; }
   }
+}
+// resend the latest quote version or the contract to the client's official e-mail, and set that e-mail on a request (kept in its meta)
+if ($act === 'q_mail') {
+  $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $ver = sd_latest($id);
+  if (!$ver || !sd_email_ok($ver['req']['email'] ?? '')) $msg = 'آخر نسخة من العرض ملهاش إيميل رسمي. اكتب الإيميل وأصدر نسخة جديدة.';
+  elseif (!sd_rate('qmail-' . $id, 5, 3600)) $msg = 'اتبعت الإيميل كذا مرة في الساعة دي. استنى شوية.';
+  else { $sent = sd_send_quote($id, $ver); $st = sd_state($id); $st['mails'][] = ['k' => 'q', 'v' => $ver['v'], 'to' => $ver['req']['email'], 'at' => date('c'), 'ok' => $sent, 'by' => $meName]; sd_state_put($id, $st);
+    sg_audit($sent ? 'إعادة إرسال عرض السعر على الإيميل' : 'تعذر إرسال عرض السعر على الإيميل', $ver['req']['no'], $ver['req']['email']); $msg = $sent ? 'تم إرسال العرض على ' . $ver['req']['email'] . '.' : 'ما قدرناش نبعت الإيميل. جرّب تاني بعد شوية.'; }
+}
+if ($act === 'c_mail') {
+  $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $cs = sd_contracts(); $c = $cs[$cid] ?? null;
+  if (!$c || !sd_email_ok($c['req']['email'] ?? '')) $msg = 'العقد ده صدر من غير إيميل رسمي، فيتعامل بالنسخة الموقعة المرفوعة.';
+  elseif (!in_array($c['state'], ['issued', 'rejected'], true)) $msg = 'العقد مش مستني موافقة العميل.';
+  elseif (!sd_rate('cmail-' . $cid, 5, 3600)) $msg = 'اتبعت الإيميل كذا مرة في الساعة دي. استنى شوية.';
+  else { $sent = sd_send_contract($c); $cs[$cid]['mails'][] = ['to' => $c['req']['email'], 'at' => date('c'), 'ok' => $sent, 'by' => $meName]; sigma_json_put('contracts.json', $cs);
+    sg_audit($sent ? 'إعادة إرسال العقد على الإيميل' : 'تعذر إرسال العقد على الإيميل', $c['no'], $c['req']['email']); $msg = $sent ? 'تم إرسال العقد على ' . $c['req']['email'] . '.' : 'ما قدرناش نبعت الإيميل. جرّب تاني بعد شوية.'; }
+}
+// the client's account page for a contract: a note shown to the client, stop the link, or make a new QR (the old one stops working)
+if ($act === 'c_portal') {
+  $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $cs = sd_contracts(); $c = $cs[$cid] ?? null; $do = (string)($_POST['do'] ?? '');
+  if (!$c) $msg = 'العقد غير موجود.';
+  elseif ($do === 'note') { $cs[$cid]['portal_note'] = mb_substr(trim(strip_tags((string)($_POST['note'] ?? ''))), 0, 600); sigma_json_put('contracts.json', $cs); sg_audit('ملحوظة صفحة حساب العميل', $c['no'], mb_substr($cs[$cid]['portal_note'], 0, 80) ?: '(مُسحت)'); $msg = 'حُفظت الملحوظة اللي بتظهر للعميل.'; }
+  elseif ($do === 'new') { $cs[$cid]['portal_rev'] = pt_rev($c) + 1; unset($cs[$cid]['portal_off']); sigma_json_put('contracts.json', $cs); sg_audit('رابط جديد لصفحة حساب العميل', $c['no'], 'الرابط القديم اتوقف'); $msg = 'تم عمل رابط وQR جديد، والقديم اتوقف.'; }
+  elseif ($do === 'off') { $cs[$cid]['portal_off'] = ['by' => $meName, 'at' => date('c')]; sigma_json_put('contracts.json', $cs); sg_audit('إيقاف صفحة حساب العميل', $c['no'], ''); $msg = 'تم إيقاف صفحة حساب العميل.'; }
+  elseif ($do === 'on') { unset($cs[$cid]['portal_off']); sigma_json_put('contracts.json', $cs); sg_audit('تشغيل صفحة حساب العميل', $c['no'], ''); $msg = 'تم تشغيل صفحة حساب العميل.'; }
+}
+if ($act === 'q_email') {
+  $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $em = strtolower(trim((string)($_POST['email'] ?? '')));
+  if (!$sd_req($id)) $msg = 'الطلب غير موجود.';
+  elseif (!sd_email_ok($em) || mb_strlen($em) > 120) $msg = 'اكتب إيميل صحيح.';
+  else { $meta = crm_req_meta(); $old = $meta[$id]['email'] ?? ($sd_req($id)['email'] ?? ''); $meta[$id]['email'] = $em; crm_req_meta_put($meta);
+    sg_audit('تعديل الإيميل الرسمي للعميل', $sd_req($id)['no'] ?? $id, ($old ?: '—') . ' ← ' . $em); $msg = 'حُفظ الإيميل الرسمي للعميل. يظهر في النسخة الجاية من العرض وفي العقد.'; }
 }
 if ($act === 'st_save') {
   // final design file (20 Dec 2026): the IBAN was found empty after an earlier save. Arabic digits are read as digits,

@@ -491,6 +491,7 @@ footer .fwarn{font-size:13px;opacity:.8;margin:10px 0 0}
   <form class="qf" id="rq" novalidate>
     <label class="w2"><span data-en="Company or name (as in the commercial register)">اسم الشركة أو الاسم (كما في السجل التجاري)</span><input id="rName" maxlength="120" autocomplete="organization" required></label>
     <label class="w2"><span data-en="Mobile (WhatsApp)">الجوال (واتساب)</span><input id="rPhone" maxlength="20" inputmode="tel" dir="ltr" placeholder="05X XXX XXXX" autocomplete="tel" required></label>
+    <label class="w2"><span data-en="Company's official e-mail (the quote and contract are sent to it for approval)">الإيميل الرسمي للشركة (عليه يوصلكم العرض والعقد للموافقة)</span><input id="rEmail" type="email" maxlength="120" dir="ltr" autocomplete="email" placeholder="name@company.com" required></label>
     <div class="w4 eqrows"><p class="lbl" data-en="Equipment, quantity and period">المعدات والعدد والمدة</p><div id="rRows"></div>
       <button type="button" class="btn o add" id="rAdd"><span aria-hidden="true">+</span> <span data-en="Add another machine">إضافة معدة أخرى</span></button></div>
     <label><span data-en="Start date">تاريخ البدء</span><input id="rStart" type="date"></label>
@@ -507,7 +508,7 @@ footer .fwarn{font-size:13px;opacity:.8;margin:10px 0 0}
       <label><span data-en="National address (short code)">العنوان الوطني (الرمز المختصر)</span><input id="rNat" maxlength="8" dir="ltr" placeholder="ABCD1234"></label>
       <label><span data-en="Contact person">اسم مسؤول التواصل</span><input id="rCName" maxlength="80" autocomplete="name"></label>
       <label><span data-en="Job title">صفته</span><input id="rCRole" maxlength="60" autocomplete="organization-title"></label>
-      <label class="w2"><span data-en="Billing e-mail">بريد الفوترة</span><input id="rEmail" type="email" maxlength="120" dir="ltr" autocomplete="email"></label></div>
+</div>
       <p data-en="We ask for the commercial register and VAT certificate when you confirm the booking. We never ask for passwords or verification codes.">نطلب صورة السجل التجاري وشهادة الضريبة عند تأكيد الحجز. لا نطلب منك أبداً كلمة مرور أو رمز تحقق.</p></details>
     <label class="w4"><span data-en="Notes (optional)">ملاحظات (اختياري)</span><textarea id="rNote" maxlength="400"></textarea></label>
     <div class="w4 terms"><b data-en="Fixed terms in every quote">الشروط الثابتة في كل عرض سعر</b><ul id="termsL"></ul><p data-en="We send the quote as a link on WhatsApp with your request number. From the same link you accept it or send a formal change request, and nothing is booked before you accept.">نرسل لك عرض السعر برابط على واتساب مع رقم طلبك. من نفس الرابط توافق على العرض أو ترسل طلب تعديل رسمي، ولا يُحجز شيء قبل موافقتك.</p></div>
@@ -783,7 +784,7 @@ const attTx=a=>{const x=ATT.find(t=>t[0]==a);return a&&x?' + '+x[1][A()]:''};
 const whoTx=v=>v=='sigma'?tr('على سجما','Sigma'):v=='renter'?tr('على المستأجر','Renter'):'';
 const rcptText=(r,no)=>{const L1=[tr('طلب عرض سعر من موقع سجما','Quote request from the Sigma website')];
  if(no)L1.push(tr('رقم الطلب: ','Request no.: ')+no);
- L1.push(tr('الاسم: ','Name: ')+r.name,tr('الجوال: ','Mobile: ')+r.phone,...r.items.map((x,i)=>(r.items.length>1?`${i+1}) `:tr('المعدة: ','Equipment: '))+x.eq+attTx(x.att)+(x.qty>1?` × ${x.qty}`:'')+' · '+unitTx(x.dn,x.du)),
+ L1.push(tr('الاسم: ','Name: ')+r.name,tr('الجوال: ','Mobile: ')+r.phone,tr('الإيميل الرسمي: ','Official e-mail: ')+r.email,...r.items.map((x,i)=>(r.items.length>1?`${i+1}) `:tr('المعدة: ','Equipment: '))+x.eq+attTx(x.att)+(x.qty>1?` × ${x.qty}`:'')+' · '+unitTx(x.dn,x.du)),
   tr('موقع التأجير: ','Rental location: ')+r.city+(r.site?` (${r.site})`:''));
  if(r.start)L1.push(tr('تاريخ البدء: ','Start date: ')+r.start+(r.end?tr(' · الانتهاء المتوقع: ',' · expected end: ')+r.end:''));
  L1.push(tr('التشغيل: ','Operation: ')+(r.op=='with'?tr('مع مشغّل','With operator'):tr('بدون مشغّل','Without operator'))+(r.hours?tr(` · ${r.hours} ساعة يومياً`,` · ${r.hours} h a day`):'')+(r.shifts?tr(` · ${r.shifts==2?'ورديتان':'وردية واحدة'}`,` · ${r.shifts} shift${r.shifts>1?'s':''}`):''));
@@ -797,8 +798,8 @@ const showRcpt=x=>{lastRcpt=x;const box=$('rOk');
  $('rq').hidden=true;box.hidden=false;$('rNew').onclick=()=>{lastRcpt=null;box.hidden=true;$('rq').hidden=false;$('rq').reset();rows=[ROW0()];dyn();syncOp();$('rName').focus()}};
 let busy=false;
 $('rq').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
- const bad=[];[['rName',v=>v.length>1],['rPhone',okPhone],['rCity',v=>v.length>1],['rEnd',v=>!v||!$('rStart').value||v>=$('rStart').value]].forEach(([id,ok])=>{const el=$(id),b=!ok(el.value.trim());el.setAttribute('aria-invalid',b);if(b)bad.push(el)});
- if(bad.length){$('rErr').textContent=tr('أكمل الحقول المطلوبة: الاسم، ورقم جوال صحيح، وموقع التأجير. وتاريخ الانتهاء يكون بعد تاريخ البدء.','Please complete the required fields: name, a valid mobile number and the rental location. The end date must be after the start date.');bad[0].focus();return}
+ const bad=[];[['rName',v=>v.length>1],['rPhone',okPhone],['rEmail',v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)],['rCity',v=>v.length>1],['rEnd',v=>!v||!$('rStart').value||v>=$('rStart').value]].forEach(([id,ok])=>{const el=$(id),b=!ok(el.value.trim());el.setAttribute('aria-invalid',b);if(b)bad.push(el)});
+ if(bad.length){$('rErr').textContent=tr('أكمل الحقول المطلوبة: الاسم، ورقم جوال صحيح، والإيميل الرسمي للشركة، وموقع التأجير. وتاريخ الانتهاء يكون بعد تاريخ البدء.','Please complete the required fields: name, a valid mobile number, the company\'s official e-mail and the rental location. The end date must be after the start date.');bad[0].focus();return}
  $('rErr').textContent='';busy=true;const r=gather();const win=window.open('','_blank');let no='';
  try{if(location.protocol.startsWith('http')){const res=await fetch('api/quote.php',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(r)});const j=await res.json();if(j&&j.ok)no=j.no||''}}catch(err){}
  const text=rcptText(r,no),url=WA+encodeURIComponent(text);

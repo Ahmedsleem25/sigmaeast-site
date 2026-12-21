@@ -17,6 +17,7 @@ if ($fl[$vid] > 10) { http_response_code(429); exit('{"ok":0}'); }
 require __DIR__ . '/quote-lib.php'; require __DIR__ . '/crm-lib.php';
 $rec = crm_build_request($in, 'website', $vid);
 if (!$rec) { http_response_code(422); exit('{"ok":0}'); }
+if (($rec['email'] ?? '') === '') { http_response_code(422); exit('{"ok":0,"need":"email"}'); } // the official e-mail is required (Ahmed, 21 Dec 2026)
 // a row for a category that is fully busy now joins the waiting list
 require __DIR__ . '/fleet-lib.php'; $rec = fl_wait_mark($rec);
 // employee link (?ref=EMP-NN): the request is registered under that employee, unless the company or mobile already has an owner
