@@ -49,8 +49,10 @@ function sd_totals_html($Tt, $vat, $T) {
 }
 function sd_pay_html($q, $Tt, $T, $l) {
   $s = ['acct' => sd_co('acct'), 'bank' => sd_co('bank'), 'iban' => sd_co('iban')];
-  $h = '<h2>' . $T['paytitle'] . '</h2><p style="margin:0 0 6px">' . e($q['pay']) . '</p><table><tr><th>' . $T['inst'] . '</th><th>' . $T['pct'] . '</th><th>' . $T['amt'] . '</th></tr>';
-  foreach ($q['inst'] as $p) $h .= '<tr><td>' . e($p[0]) . '</td><td class="n">' . e(qs_num($p[1])) . '%</td><td class="n">' . qs_money($Tt['total'] * $p[1] / 100) . '</td></tr>';
+  $h = '<h2>' . $T['paytitle'] . '</h2><p style="margin:0 0 6px">' . e($q['pay']) . '</p><table><tr><th>' . $T['inst'] . '</th><th>' . $T['pct'] . '</th><th>' . $T['amt'] . '</th><th>' . $T['due'] . '</th></tr>';
+  // the due date of each instalment as it was when this version was issued (Ahmed, 21 Dec 2026: dates show on the printed quote and contract)
+  foreach ($q['inst'] as $p) $h .= '<tr><td>' . e($p[0]) . '</td><td class="n">' . e(qs_num($p[1])) . '%</td><td class="n">' . qs_money($Tt['total'] * $p[1] / 100) . '</td><td class="n">'
+    . (qs_date($p['due'] ?? '') !== '' ? '<span class="en">' . e($p['due']) . '</span>' : '<span style="color:var(--tx);font-size:12px">' . $T['due_tbd'] . '</span>') . '</td></tr>';
   $h .= '</table><p class="h72">' . $T['72'] . '</p><p style="margin:4px 0;color:var(--tx)">' . $T['bank'] . ': ' . $T['acct'] . ' <b>' . e($l === 'en' ? sd_co('co_en') : $s['acct']) . '</b>'
     . ($s['bank'] !== '' ? ' · ' . $T['bankn'] . ' <b>' . e($s['bank']) . '</b>' : '') . ($s['iban'] !== '' ? ' · ' . $T['iban'] . ' <b class="en">' . e($s['iban']) . '</b>' : '') . '</p>';
   return $h;

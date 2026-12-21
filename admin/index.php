@@ -911,7 +911,7 @@ foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
 </div>
 <datalist id="pays"><option>تحويل بنكي</option><option>نقداً</option><option>شيك</option><option>تحويل بنكي أو شيك</option></datalist>
 <h3 class="sub">الدفعات ومواعيدها</h3>
-<p class="mu" style="margin:0 0 10px;font-size:13.5px">موعد الاستحقاق يظهر في صفحة الدفعات، وتنبيه المتأخرات يشتغل بعد موافقة العميل على العرض. العميل يشوف في العرض اسم الدفعة ونسبتها ومبلغها بس.</p>
+<p class="mu" style="margin:0 0 10px;font-size:13.5px">موعد الاستحقاق يظهر للعميل في العرض والعقد المطبوعين، وفي صفحة الدفعات، وتنبيه المتأخرات يشتغل بعد موافقة العميل على العرض. الدفعة اللي من غير موعد تظهر «يُحدد عند التأكيد». تاريخ السداد لا يظهر للعميل.</p>
 <div id="inst">
 <?php foreach (array_merge($Q['inst'], [['', 0]]) as $i => $p): ?><div class="inst-r">
  <label>الدفعة<input name="inst[<?= $i ?>][label]" value="<?= e($p[0]) ?>" placeholder="مثال: دفعة مقدمة عند التأكيد"></label>
