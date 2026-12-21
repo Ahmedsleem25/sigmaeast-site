@@ -159,7 +159,18 @@ $due = date('Y-m-d H:i', strtotime($next . '-01 00:00 +72 hours')); ?>
 <div class="tbl" style="margin-bottom:12px"><table><thead><tr><th colspan="3"><span class="en"><?= e($c['no']) ?></span> · <?= e($c['req']['name'] ?? '') ?> <span class="pill plain"><?= e(SD_C_ST[$c['state']] ?? $c['state']) ?></span></th></tr><tr><th>المعدة</th><th>أيام</th><th>ساعات</th></tr></thead><tbody>
 <?php foreach ($rows as $eid => $z) { $att = []; foreach ($z['att'] as $k => $h) $att[] = TS_ATT[$k] . ' ' . ts_fmt($h); echo '<tr><td><span class="en">' . e($eq[$eid]['code'] ?? '') . '</span> ' . e($eq[$eid]['name'] ?? '') . ($eq[$eid]['chassis'] ?? '' ? ' <small class="mu en">' . e($eq[$eid]['chassis']) . '</small>' : '') . '</td><td>' . count($z['days']) . '</td><td><b class="num">' . ts_fmt($z['hrs']) . '</b>' . ($att ? '<br><small class="mu">' . e(implode(' · ', $att)) . ' س</small>' : '') . '</td></tr>'; } ?>
 </tbody></table></div><?php endforeach; ?>
-<?php endif; ?></section>
+<?php endif; ?>
+<?php if ($myDrv === null): require_once __DIR__ . '/../../api/tsdoc-lib.php'; require_once __DIR__ . '/../../api/maillog-lib.php'; $TC = tsd_month_contracts($ym, $all); $MLa = ml_all(); ?>
+<h2 style="margin-top:22px" id="tsmail">إرسال التايم شيت المعتمد للعميل</h2>
+<p class="mu" style="margin-top:0">بعد اعتماد كل سطور الشهر للعقد، يُرسل التايم شيت إلى الإيميل الرسمي للعميل برابط للاطلاع والطباعة، ويُسجّل الإرسال في صفحة العميل وصفحة حسابه.</p>
+<?php if (!$TC) echo '<p class="empty">لا توجد سطور تايم شيت مربوطة بعقد في هذا الشهر.</p>'; else { ?>
+<div class="tbl"><table><thead><tr><th>العقد</th><th>العميل</th><th>السطور المعتمدة</th><th>الساعات</th><th>آخر إرسال</th><th></th></tr></thead><tbody>
+<?php foreach ($TC as $tcid => [$tc, $tl]): [$tn, $tok2, $th] = tsd_count($tl); $why = tsd_block($tc, $tl); $last = null; foreach ($MLa as $x) if (($x['kind'] ?? '') === 'ts' && ($x['ctr'] ?? '') === $tcid && ($x['ym'] ?? '') === $ym && !empty($x['ok'])) $last = $x; ?>
+<tr><td><b class="en"><?= e($tc['no']) ?></b></td><td><?= e($tc['req']['name'] ?? '') ?><?= ($tc['req']['email'] ?? '') !== '' ? '<br><small class="mu en">' . e($tc['req']['email']) . '</small>' : '' ?></td><td class="num"><?= $tok2 ?> / <?= $tn ?></td><td class="num"><?= ts_fmt($th) ?></td><td><?= $last ? ml_when($last['at']) . '<br><small class="mu">' . e($last['by']) . '</small>' : '—' ?></td>
+<td class="acts"><a class="btn gh sm" href="<?= e(tsd_url($tcid, $ym)) ?>" target="_blank" rel="noopener">عرض وطباعة</a>
+<?php if ($cOk && $why === ''): ?><form method="post" style="display:inline"><?= $hid('ts_mail') ?><input type="hidden" name="c" value="<?= e($tcid) ?>"><input type="hidden" name="m" value="<?= $ym ?>"><button class="btn sm"><?= $last ? 'إعادة الإرسال إلى الإيميل' : 'إرسال إلى الإيميل' ?></button></form>
+<?php elseif ($why !== ''): ?><br><small class="mu"><?= e($why) ?></small><?php endif; ?></td></tr>
+<?php endforeach; ?></tbody></table></div><?php } endif; ?></section>
 
 <?php else: // links
   $open = array_filter($links, fn($l) => $l['end'] === '' && (!$fDrv || $l['drv'] === $fDrv)); $hist = array_filter($links, fn($l) => $l['end'] !== '' && (!$fDrv || $l['drv'] === $fDrv));

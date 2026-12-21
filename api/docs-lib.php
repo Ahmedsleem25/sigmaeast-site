@@ -104,8 +104,12 @@ function sd_contract_url($cid) { return SIGMA_SITE . '/contract/?id=' . rawurlen
 function sd_mtok($scope, $email) { return substr(hash_hmac('sha256', 'mail:' . $scope . ':' . strtolower(trim((string)$email)), sigma_secret()), 0, 32); }
 function sd_mask($m) { [$u, $d] = array_pad(explode('@', (string)$m, 2), 2, ''); return mb_substr($u, 0, 2) . '•••@' . $d; }
 function sd_email_ok($m) { return (bool)filter_var(trim((string)$m), FILTER_VALIDATE_EMAIL); }
-function sd_mail($to, $subject, $body) {
+function sd_mail($to, $subject, $body, $meta = null) {
   if (!sd_email_ok($to)) return false;
+  if ($meta !== null) { require_once __DIR__ . '/maillog-lib.php'; $ok = sd_mail_send($to, $subject, $body); ml_add($to, $subject, $ok, $meta); return $ok; }
+  return sd_mail_send($to, $subject, $body);
+}
+function sd_mail_send($to, $subject, $body) {
   $sig = sd_sig_text(); $main = str_ends_with($body, $sig) ? rtrim(substr($body, 0, -strlen($sig))) : $body;
   $html = sd_mail_html($main, str_ends_with($body, $sig));
   $log = getenv('SIGMA_MAIL_LOG'); // local tests only: the message is written to a file instead of sent
@@ -136,12 +140,12 @@ function sd_mail_foot() { return sd_sig_text(); }
 function sd_send_quote($id, $ver) {
   $b = 'السلام عليكم ' . ($ver['req']['name'] ?? '') . "،\n\nهذا عرض السعر رقم " . $ver['req']['no'] . ' (النسخة ' . $ver['v'] . ') بإجمالي ' . qs_money($ver['T']['total']) . " ريال شامل الضريبة.\n\nللاطلاع على العرض والموافقة عليه أو طلب تعديل رسمي:\n" . sd_quote_mlink($id, $ver)
     . "\n\nالموافقة على العرض تتم من هذا الرابط فقط، وتُسجل باسم المعتمد ووقت الموافقة ورقم النسخة على هذا البريد الرسمي، وتُعد اعتماداً للعرض. العرض صالح حتى " . sd_exp($ver) . '.' . sd_mail_foot();
-  return sd_mail($ver['req']['email'], 'عرض سعر رقم ' . $ver['req']['no'] . ' من ' . sd_co('co_ar'), $b);
+  return sd_mail($ver['req']['email'], 'عرض سعر رقم ' . $ver['req']['no'] . ' من ' . sd_co('co_ar'), $b, ['kind' => 'quote', 'no' => $ver['req']['no'], 'qid' => $id, 'link' => sigma_quote_url($id)]);
 }
 function sd_send_contract($c) {
   $b = 'السلام عليكم ' . ($c['req']['name'] ?? '') . "،\n\nهذا عقد التأجير رقم " . $c['no'] . ' المرتبط بعرض السعر رقم ' . $c['qno'] . ' بإجمالي ' . qs_money($c['T']['total']) . " ريال شامل الضريبة.\n\nللاطلاع على العقد والموافقة عليه:\n" . sd_contract_mlink($c)
     . "\n\nالموافقة على العقد تتم من هذا الرابط فقط، وتُسجل باسم المعتمد ووقت الموافقة على هذا البريد الرسمي، وتُعد اعتماداً للعقد. ويمكنكم أيضاً رفع نسخة مختومة وموقعة من الرابط نفسه." . sd_mail_foot();
-  return sd_mail($c['req']['email'], 'عقد تأجير رقم ' . $c['no'] . ' من ' . sd_co('co_ar'), $b);
+  return sd_mail($c['req']['email'], 'عقد تأجير رقم ' . $c['no'] . ' من ' . sd_co('co_ar'), $b, ['kind' => 'contract', 'no' => $c['no'], 'ctr' => $c['id'], 'qid' => $c['qid'], 'link' => sd_contract_url($c['id'])]);
 }
 
 const SD_C_ST = ['issued' => ['صادر بانتظار توقيع العميل', 'wr'], 'uploaded' => ['رفع العميل النسخة الموقعة، بانتظار المراجعة', 'pr'], 'rejected' => ['رُفضت النسخة الموقعة، بانتظار نسخة جديدة', 'dg'], 'active' => ['معتمد وساري', 'ok'], 'ended' => ['منتهي بسبب خلاف', 'dg'], 'void' => ['ملغي', 'plain']];
@@ -193,6 +197,7 @@ function sd_txt($l) {
     'c_terms' => 'الشروط الأساسية', 'kq' => 'عرض السعر', 'kc' => 'العقد', 'sub_q' => 'Equipment Rental Quotation', 'sub_c' => 'Equipment Rental Contract',
     'ts_t' => 'بند اعتماد كشف ساعات التشغيل', 'end_t' => 'إنهاء العقد عند الإخلال',
     'ts' => 'تُسجَّل ساعات تشغيل المعدات في كشف ساعات التشغيل يوميًا طوال مدة العقد، ويلتزم المستأجر أو من يمثله بالتوقيع على الكشف اليومي مع سائق المعدة، ويُقفل الكشف في آخر يوم عمل من كل شهر ميلادي، أو في تاريخ انتهاء العمل بالمشروع أيهما أسبق. ويلتزم المستأجر باعتماد الكشف خلال (48) ثمانٍ وأربعين ساعة من نهاية الشهر الميلادي أو من انتهاء العمل بالمشروع، ويُعد الكشف المعتمد أساسًا لإصدار الفاتورة واستحقاق الأجرة. وإذا لم يعترض المستأجر كتابيًا على الكشف خلال المدة المذكورة، عُدَّ الكشف معتمدًا منه ونافذًا في حقه.',
+    'corr_t' => 'بند المراسلات', 'corr' => 'تتم جميع المراسلات والإشعارات بين الطرفين، بما فيها عروض الأسعار والعقود وكشوف ساعات التشغيل المعتمدة والفواتير والإنذارات، عبر البريد الإلكتروني الرسمي للمستأجر المسجل في هذا العقد (%s) والبريد الإلكتروني الرسمي لسجما (%s)، وتُعد الرسالة المرسلة إلى البريد الرسمي للمستأجر مستلمة من تاريخ إرسالها، ويلتزم المستأجر بإبلاغ سجما كتابيًا بأي تغيير في بريده الرسمي.',
     'indep_t' => 'بند استقلال الالتزام بالسداد',
     'indep' => 'هذا العقد عقد تأجير معدات فقط، ولا يرتبط التزام المستأجر بسداد الأجرة المستحقة في مواعيدها المحددة في هذا العقد، سواء أكانت أسبوعية أم في نهاية الشهر الميلادي، بتحصيل المستأجر أي مبالغ من الشركة مالكة المشروع أو من أي جهة أخرى، ولا يجوز للمستأجر تأجيل السداد أو الامتناع عنه بحجة عدم استلام مستحقاته من الغير، وتظل شركة سجما غير مسؤولة عن أي تأخير في تحصيل المستأجر لمستحقاته لدى الغير.',
     'indep_q' => 'الأسعار الواردة في هذا العرض أسعار تأجير معدات فقط، والسداد التزام مستقل على المستأجر لا يرتبط بتحصيله لمستحقاته من مالك المشروع أو من أي طرف آخر.', 'housing' => 'سكن وإعاشة المشغّلين', 'qref' => 'مرجع عرض السعر',
@@ -221,6 +226,7 @@ function sd_txt($l) {
     'email' => 'Official e-mail', 'party1' => 'First party (lessor)', 'party2' => 'Second party (lessee)', 'eqlist' => 'Rented equipment', 'code' => 'Code', 'chassis' => 'Chassis No.', 'crew_of' => 'part of', 'period' => 'Duration',
     'ts_t' => 'Approval of the operating hours sheet', 'end_t' => 'Ending the contract on breach',
     'ts' => 'The operating hours of the equipment are recorded daily in the operating hours sheet throughout the term of this contract, and the renter or its representative shall sign the daily sheet together with the equipment driver. The sheet is closed on the last working day of each calendar month or on the date the work on the project ends, whichever comes first. The renter shall approve the sheet within forty-eight (48) hours of the end of the calendar month or of the end of the work on the project, and the approved sheet is the basis for issuing the invoice and for the rent falling due. If the renter does not object to the sheet in writing within that period, the sheet is deemed approved by the renter and binding on it.',
+    'corr_t' => 'Correspondence', 'corr' => 'All correspondence and notices between the two parties, including quotations, contracts, approved operating hours sheets, invoices and warnings, are made through the renter\'s official e-mail recorded in this contract (%s) and Sigma\'s official e-mail (%s). A message sent to the renter\'s official e-mail is deemed received on the date it is sent, and the renter shall notify Sigma in writing of any change to its official e-mail.',
     'kq' => 'Quotation', 'kc' => 'Contract', 'sub_q' => '', 'sub_c' => '', 'indep_t' => 'Independence of the payment obligation',
     'indep' => 'This contract is an equipment rental contract only. The renter\'s obligation to pay the rent due on the dates set out in this contract, whether weekly or at the end of the calendar month, is not linked to the renter collecting any amounts from the company that owns the project or from any other party. The renter may not postpone or withhold payment on the ground that it has not received its own dues from others, and Sigma is not responsible for any delay in the renter collecting its dues from others.',
     'indep_q' => 'The prices in this quotation are equipment rental prices only. Payment is an independent obligation of the renter and is not linked to the renter collecting its own dues from the project owner or any other party.',

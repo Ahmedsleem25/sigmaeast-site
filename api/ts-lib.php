@@ -176,3 +176,37 @@ function ts_my_driver() {
   foreach (fl_drivers() as $d) if ($d['phone'] !== '' && $d['phone'] === ($me['phone'] ?? '')) return $d['id'];
   return '';
 }
+
+// Ahmed, 21 Dec 2026: «التيم شيت يعبه اتومتك يوميا ويمكن للمشرف او من عنده صلاحية التعديل فقط عند ربط العقد بمعدة».
+// Once a day, each machine on a rental whose contract is in force gets a draft line for every day up to today that has none: the standard
+// day from 07:00, with the driver linked to the machine. Fridays and maintenance days are left for the supervisor. It starts from the day the
+// feature first ran, so earlier days and every line already recorded stay as they are; editing stays with whoever has the timesheet edit right.
+const TS_AUTO_START = '07:00';
+function ts_autofill($today = null) {
+  if (getenv('SIGMA_TS_AUTO') === 'off') return 0; // local test server only
+  $today = $today ?? date('Y-m-d'); $S = sigma_json('ts-auto.json');
+  if (empty($S['from'])) $S['from'] = $today;
+  if (($S['last'] ?? '') === $today) return 0;
+  if (!function_exists('sd_contracts')) require_once __DIR__ . '/docs-lib.php';
+  $all = ts_all(); $eq = fl_eq(); $dr = fl_drivers(); $links = ts_links(); $std = ts_std(); $n = 0; $has = [];
+  foreach ($all as $r) $has[$r['eq'] . '|' . $r['date']] = 1;
+  $ctrQ = []; foreach (sd_contracts() as $c) if ($c['state'] === 'active') $ctrQ[$c['qid']] = 1;
+  $to = date('H:i', strtotime('2000-01-01 ' . TS_AUTO_START) + (int)round($std * 3600));
+  foreach (fl_bookings() as $b) {
+    if (($b['state'] ?? '') === 'cancelled' || ($b['kind'] ?? '') !== 'rent' || empty($b['qid']) || empty($ctrQ[$b['qid']])) continue;
+    $d1 = max($S['from'], $b['from']); $d2 = min($today, $b['to']);
+    for ($d = $d1; $d <= $d2; $d = date('Y-m-d', strtotime($d . ' +1 day'))) {
+      if ((int)date('w', strtotime($d)) === 5) continue;
+      foreach (fl_targets_eq($b['target'], $eq) as $eid) {
+        if (!isset($eq[$eid]) || ($eq[$eid]['status'] ?? '') === 'retired' || !empty($has[$eid . '|' . $d])) continue;
+        [$r, $err] = ts_build(['date' => $d, 'eq' => $eid, 'from' => TS_AUTO_START, 'to' => $to, 'drv' => 'auto', 'note' => 'تعبئة تلقائية: يراجعها المشرف ويعدّلها'], $all, $eq, $dr, $links);
+        if ($err || !$r) continue;
+        $r += ['auto' => 1, 'by' => 'تعبئة تلقائية', 'at' => date('c'), 'approved' => null];
+        $all[$r['id']] = $r; $has[$eid . '|' . $d] = 1; $n++;
+      }
+    }
+  }
+  if ($n) { sigma_json_put('ts.json', $all); if (function_exists('sg_audit')) sg_audit('تعبئة التايم شيت تلقائياً', (string)$n . ' سطر', $today); }
+  $S['last'] = $today; sigma_json_put('ts-auto.json', $S);
+  return $n;
+}

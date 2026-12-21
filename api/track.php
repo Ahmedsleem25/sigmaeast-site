@@ -38,3 +38,5 @@ echo '{"ok":1}';
 if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
 require_once __DIR__ . '/pay-lib.php';
 pay_daily_mail();
+require_once __DIR__ . '/quote-lib.php'; require_once __DIR__ . '/fleet-lib.php'; require_once __DIR__ . '/docs-lib.php'; require_once __DIR__ . '/ts-lib.php';
+ts_autofill();

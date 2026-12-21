@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!sd_rate('pcode-' . $cid, 5, 3600)) { $note = 'طلبت رموزاً كثيرة في هذه الساعة. انتظر قليلاً ثم حاول مرة أخرى.'; $bad = true; }
     else {
       $code = (string)random_int(100000, 999999); $PT[$cid] = ['h' => hash_hmac('sha256', $code, sigma_secret()), 'exp' => time() + PT_CODE_MIN * 60, 'tries' => 0]; sigma_json_put('portal.json', $PT); $pc = $PT[$cid];
-      $ok = sd_mail($em, 'رمز الدخول لصفحة حسابك في سجما', 'رمز الدخول لصفحة حساب العقد ' . $c['no'] . ":\n\n" . $code . "\n\nالرمز صالح " . PT_CODE_MIN . " دقيقة. إذا لم تطلب الرمز، فتجاهل الرسالة." . sd_mail_foot());
+      $ok = sd_mail($em, 'رمز الدخول لصفحة حسابك في سجما', 'رمز الدخول لصفحة حساب العقد ' . $c['no'] . ":\n\n" . $code . "\n\nالرمز صالح " . PT_CODE_MIN . " دقيقة. إذا لم تطلب الرمز، فتجاهل الرسالة." . sd_mail_foot(), ['kind' => 'code', 'no' => $c['no'], 'ctr' => $cid, 'qid' => $c['qid']]);
       $note = $ok ? 'أرسلنا رمزاً من 6 أرقام إلى ' . sd_mask($em) . '. اكتبه أدناه.' : 'تعذّر إرسال الرمز الآن. حاول بعد قليل.'; $bad = !$ok;
     }
   } elseif (($_POST['a'] ?? '') === 'code') {
@@ -63,5 +63,6 @@ $quoteUrl = sigma_quote_url($c['qid']); $ctrUrl = sd_contract_url($c['id']);
 if (!$S['rows']) echo '<tr><td colspan="6" style="color:var(--mu)">لا توجد مستحقات مسجلة حتى الآن.</td></tr>'; ?></table></div>
 <p style="margin:10px 0 0;color:var(--mu);font-size:12.5px">المبالغ بالريال شاملة الضريبة. إذا كانت لديكم ملاحظة على الكشف، تواصلوا معنا على <span class="en"><?= e(sd_co('phone')) ?></span>.</p></div>
 <div class="card links"><h2>المستندات</h2><a href="<?= e($ctrUrl) ?>" target="_blank" rel="noopener">العقد <span class="en"><?= e($c['no']) ?></span></a><a href="<?= e($quoteUrl) ?>" target="_blank" rel="noopener">عرض السعر المرتبط <span class="en"><?= e($c['qno']) ?></span></a></div>
+<div class="card"><h2>المراسلات الرسمية</h2><?php require_once __DIR__ . '/../api/maillog-lib.php'; echo ml_table(ml_for_contract($c)); ?></div>
 <?php endif; ?>
 <p style="text-align:center;color:var(--mu);font-size:12px"><?= e(sd_co('co_ar')) ?> · www.sigmaeast.com</p></div></body></html>

@@ -137,6 +137,7 @@ function sd_render_contract($c, $l) {
 <?php if (($c['tv'] ?? 1) >= 2) echo '<h2>' . $T['indep_t'] . '</h2><p class="indep">' . $T['indep'] . '</p>'; ?>
 <?php if (!empty($c['endn'])) echo '<h2>' . $T['end_t'] . '</h2><p class="indep">' . sprintf($l === 'en' ? SD_END_EN : SD_END_AR, (int)$c['endn']) . '</p>'; // Ahmed, 21 Dec 2026: ending on breach, notice period from Settings ?>
 <?php if (($c['tv'] ?? 1) >= 3) echo '<h2>' . $T['ts_t'] . '</h2><p class="indep">' . $T['ts'] . '</p>'; // Ahmed, 20 Dec 2026: approved timesheet clause, contracts issued from now on ?>
+<?php if (($c['tv'] ?? 1) >= 4 && ($c['req']['email'] ?? '') !== '') echo '<h2>' . $T['corr_t'] . '</h2><p class="indep">' . sprintf($T['corr'], '<span dir="ltr">' . e($c['req']['email']) . '</span>', '<span dir="ltr">' . e(sd_co('mail') ?: SD_MAIL) . '</span>') . '</p>'; // Ahmed, 21 Dec 2026: correspondence through the official e-mail, contracts issued from now on ?>
 <h2><?= $T['c_terms'] ?></h2>
 <ul class="l cols"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach ($T['terms'] as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>
 <?php $more = trim(($q['terms'] ?? '') . "\n" . sd_settings()['extra_terms']); if ($more !== '') echo '<h2>' . $T['more'] . '</h2><div class="terms">' . e($more) . '</div>'; ?>

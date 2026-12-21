@@ -166,3 +166,18 @@ if (in_array($act, ['lk_start', 'lk_move', 'lk_end'], true)) {
     }
   }
 }
+
+// Ahmed, 21 Dec 2026: the approved timesheet of a contract for a month goes to the client's official e-mail from here, and the send is logged
+// on the client's page. Only when every line of that month is approved; the lines themselves are not touched.
+if ($act === 'ts_mail') {
+  require_once __DIR__ . '/../../api/tsdoc-lib.php';
+  $mc = sd_contracts()[preg_replace('/[^a-f0-9]/', '', (string)($_POST['c'] ?? ''))] ?? null; $mym = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string)($_POST['m'] ?? '')) ? $_POST['m'] : '';
+  if (!$mc || $mym === '') $msg = 'العقد أو الشهر غير صحيح.';
+  elseif (($why = tsd_block($mc, tsd_lines($mc, $mym))) !== '') $msg = 'لم يُرسل التايم شيت: ' . $why;
+  elseif (!sd_rate('tsmail-' . $mc['id'] . '-' . $mym, 3, 3600)) $msg = 'أُرسل هذا التايم شيت عدة مرات في هذه الساعة. انتظر قليلاً.';
+  else {
+    $ok = tsd_send($mc, $mym, tsd_lines($mc, $mym));
+    sg_audit($ok ? 'إرسال التايم شيت المعتمد للعميل' : 'تعذّر إرسال التايم شيت المعتمد', $mc['no'], tsd_month_label($mym) . ' · ' . $mc['req']['email']);
+    $msg = $ok ? 'أُرسل التايم شيت المعتمد لشهر ' . tsd_month_label($mym) . ' للعقد ' . $mc['no'] . ' إلى ' . $mc['req']['email'] . '، وسُجّل في صفحة العميل.' : 'تعذّر إرسال الإيميل. حاول مرة أخرى بعد قليل.';
+  }
+}

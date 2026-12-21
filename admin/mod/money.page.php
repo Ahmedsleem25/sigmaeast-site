@@ -19,7 +19,7 @@ $mfr = $day($Q['fr'] ?? ''); $mto = $day($Q['to'] ?? ''); $ms = trim(sigma_clean
 $mo = preg_replace('/[^A-Za-z0-9:\-]/', '', (string)($Q['o'] ?? ''));
 // what the row button asked for (Ahmed, 20 Dec 2026, like Qoyod: «تسديد عرض طباعه تعديل لكل فاتوره»): open the payment, only show, open the edit, or print
 $ma = in_array($Q['a'] ?? '', ['view', 'pay', 'edit', 'print'], true) ? $Q['a'] : '';
-$TABS = ['inv' => ['الفواتير والعقود', ['inv', 'ctr', 'inst']], 'crn' => ['الإشعارات والمرتجعات', ['crn', 'ref']], 'rcpt' => ['السندات والتحصيل', ['rcpt', 'pay']], 'ctr' => ['العقود', []], 'all' => ['كشف الحساب', []]];
+$TABS = ['inv' => ['الفواتير والعقود', ['inv', 'ctr', 'inst']], 'crn' => ['الإشعارات والمرتجعات', ['crn', 'ref']], 'rcpt' => ['السندات والتحصيل', ['rcpt', 'pay']], 'ctr' => ['العقود', []], 'all' => ['كشف الحساب', []], 'mail' => ['المراسلات الرسمية', []]];
 $mtab = isset($TABS[$Q['tab'] ?? '']) ? $Q['tab'] : 'inv'; $mst = sigma_clean((string)($Q['st'] ?? ''), 30);
 $QD = qy_all(); $LG = lg_all(); $IA = inv_all();
 // the document's own number and state, read from its record
@@ -138,6 +138,9 @@ if ($mtab !== 'all' && $mc !== '') usort($TL, fn($a, $b) => strcmp($b['d'], $a['
 $show = $mc !== '' ? $TL : array_slice($TL, 0, 400);
 if ($mo !== '' && !array_filter($show, fn($x) => $x['src'] === $mo)) foreach ($L as $x) if ($x['src'] === $mo) { $show[] = $x; break; }
 $CL = $mc !== '' && str_starts_with($mc, 'c:') ? (crm_clients()[substr($mc, 2)] ?? null) : null;
+if ($mtab === 'mail' && !$CL) $mtab = 'inv';
+// official e-mails with this client (Ahmed, 21 Dec 2026: shown here and on the client's account page)
+$MLc = []; if ($CL) { require_once __DIR__ . '/../../api/maillog-lib.php'; $mlQ = []; foreach (crm_req_meta() as $qk => $qm) if (($qm['client'] ?? '') === $CL['id']) $mlQ[] = $qk; foreach (crm_all_requests() as $rq0) if (($rq0['client'] ?? '') === $CL['id']) $mlQ[] = $rq0['id']; $MLc = ml_for_client($CL['id'], $mlQ); }
 $invN = 0; $invS = 0.0; foreach ($L as $x) if ($x['dir'] === 'bill' && in_array($x['t'], ['inv', 'ctr'], true)) { $invN++; $invS += $x['a']; }
 // «طباعة» beside a Qoyod invoice, receipt or credit note: one printable page with the company details from Settings. It is a follow-up copy;
 // the official tax invoice with its QR code stays the one in Qoyod.
@@ -230,10 +233,10 @@ if (count($OPN) > 1 || ($newRv && $OPN)): ?>
 </tbody><tfoot><tr><th>الإجمالي</th><?php foreach ($AGB as $b => $lb) echo '<th class="num">' . number_format($AG['*'][$b] ?? 0, 2) . '</th>'; ?><th class="num"><?= number_format(array_sum($AG['*']), 2) ?></th></tr></tfoot></table></div></section>
 <?php endif; ?>
 <?php endif; ?>
-<section class="card"><nav class="tabs acx"><?php $tabN['ctr'] = count($rCtr ?? []); $TBR = ['inv' => 'الفواتير', 'rcpt' => 'السندات', 'all' => 'كشف حساب']; foreach ($TABS as $k => $tb) if ($k !== 'ctr' || $R) echo '<a href="' . e($here('', ['tab' => $k === 'inv' ? '' : $k, 'st' => ''])) . '"' . ($k === $mtab ? ' aria-current="page"' : '') . '>' . ($k === 'all' && !$R ? 'كل الحركات' : ($R && isset($TBR[$k]) ? $TBR[$k] : $tb[0])) . ' <span class="num">' . $tabN[$k] . '</span></a>'; ?></nav>
+<section class="card"><nav class="tabs acx"><?php $tabN['ctr'] = count($rCtr ?? []); $tabN['mail'] = count($MLc); $TBR = ['inv' => 'الفواتير', 'rcpt' => 'السندات', 'all' => 'كشف حساب']; foreach ($TABS as $k => $tb) if (($k !== 'ctr' || $R) && ($k !== 'mail' || $CL)) echo '<a href="' . e($here('', ['tab' => $k === 'inv' ? '' : $k, 'st' => ''])) . '"' . ($k === $mtab ? ' aria-current="page"' : '') . '>' . ($k === 'all' && !$R ? 'كل الحركات' : ($R && isset($TBR[$k]) ? $TBR[$k] : $tb[0])) . ' <span class="num">' . $tabN[$k] . '</span></a>'; ?></nav>
 <?php if ($stList): ?><form method="get" class="acf"><?php foreach (['p' => 'money', 'c' => $mc, 't' => $mt, 'fr' => $mfr, 'to' => $mto, 's' => $ms, 'tab' => $mtab === 'inv' ? '' : $mtab] as $k => $v) if ($v !== '') echo '<input type="hidden" name="' . $k . '" value="' . e($v) . '">'; ?>
 <select name="st" onchange="this.form.submit()" aria-label="الحالة"><option value="">الحالة: الكل</option><?php foreach (array_keys($stList) as $s0) echo '<option' . ($s0 === $mst ? ' selected' : '') . '>' . e($s0) . '</option>'; ?></select> <noscript><button class="btn gh sm">عرض</button></noscript></form><?php endif; ?>
-<?php if ($mtab === 'ctr') echo $rCtr ? $ctrTbl : '<p class="mu">لا توجد عقود مسجلة لهذا العميل.</p>'; elseif (!$TL) echo '<p class="mu">لا توجد بنود هنا بهذه الفلاتر.</p>'; else {
+<?php if ($mtab === 'mail') echo ml_table($MLc, true); elseif ($mtab === 'ctr') echo $rCtr ? $ctrTbl : '<p class="mu">لا توجد عقود مسجلة لهذا العميل.</p>'; elseif (!$TL) echo '<p class="mu">لا توجد بنود هنا بهذه الفلاتر.</p>'; else {
 $stmt = $mtab === 'all' && $R; $nc = 5 + ($R ? 0 : 1) + ($stmt ? 2 : 0) + ($mtab === 'all' && !$R ? 1 : 0) + ($mtab === 'inv' && !$stmt ? 1 : 0);
 // the buttons beside each row, like Qoyod's: show, pay, print, edit (each opens the same panel the number opens, at the step asked for)
 $SV = ['view' => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'pay' => '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',

@@ -85,7 +85,7 @@ if ($act === 'c_issue') {
     $housing = $hw === 'sigma' ? ['على سجما', 'On Sigma'] : ($hw === 'na' || !$ver['op'] ? ['لا ينطبق (بدون مشغّل)', 'Not applicable (without operator)'] : ['على المستأجر', 'On the renter']);
     $c = ['id' => $cid, 'no' => 'SC-' . date('Y') . '-' . str_pad((string)($n + 1), 4, '0', STR_PAD_LEFT), 'qid' => $id, 'qno' => $ver['req']['no'], 'qv' => $ver['v'], 'acc_at' => $st['accepted']['at'], 'acc_name' => $st['accepted']['name'],
       'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'req' => $ver['req'], 'q' => $ver['q'], 'T' => $ver['T'], 'eqs' => $ver['docs'], 'housing' => $housing, 'delivery' => $st['delivery'] ?? '',
-      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => [], 'tv' => 3, 'co' => sd_co_all()]; // tv 3: timesheet approval clause
+      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => [], 'tv' => 4, 'co' => sd_co_all()]; // tv 3: timesheet approval clause; tv 4: correspondence through the official e-mail
     if ((int)($s['end_notice'] ?? 0) > 0) $c['endn'] = (int)$s['end_notice']; // the ending clause, once Ahmed set its notice period
     $c['hash'] = sd_ctr_hash($c);
     $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);

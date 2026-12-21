@@ -247,6 +247,7 @@ if ($auth) {
     http_response_code(404); exit('الملف غير موجود.');
   }
   pay_daily_mail();
+  ts_autofill(); // draft timesheet lines of the day for machines on a contract in force (once a day)
   $visits = sigma_read('visits.jsonl'); $clicks = sigma_read('clicks.jsonl'); $reqs = sigma_read('requests.jsonl');
   $st = sigma_status_all();
   $rmeta = crm_req_meta(); // later changes kept beside the append-only request log: owner, linked client, follow-up
