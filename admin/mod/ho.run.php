@@ -15,7 +15,7 @@ if ($act === 'c_hand' || $act === 'c_hand_sign') {
     $rcv = sigma_clean($_POST['rcv'] ?? '', 80);
     $chk = []; foreach (HO_CHK as $k => $l) $chk[$k] = [($_POST['chk'][$k] ?? 'ok') === 'issue' ? 'issue' : 'ok', sigma_clean($_POST['chn'][$k] ?? '', 160)];
     $open = ho_open_out($c, $code);
-    if ($c['state'] === 'ended' && $dir === 'out') $msg = 'العقد منتهي بسبب خلاف، والمتاح عليه محضر استلام بس.';
+    if ($c['state'] === 'ended' && $dir === 'out') $msg = 'العقد منتهٍ بسبب خلاف، والمتاح عليه محضر استلام فقط.';
     elseif ($c['state'] !== 'active' && $c['state'] !== 'ended') $msg = 'لا تسليم قبل اعتماد النسخة الموقعة والمختومة من العميل.';
     elseif (!$d) $msg = 'اكتب تاريخ المحضر.';
     elseif ($d > date('Y-m-d')) $msg = 'لا يُسجل محضر بتاريخ قادم.';

@@ -21,14 +21,14 @@ if (in_array($act, ['pt_save', 'pt_logo', 'pt_logo_del'], true)) {
       $f = ['name' => sigma_clean($_POST['name'] ?? '', 80), 'work' => sigma_clean($_POST['work'] ?? '', 80), 'quote' => sigma_clean($_POST['quote'] ?? '', 220),
         'qby' => sigma_clean($_POST['qby'] ?? '', 80), 'ord' => max(0, min(999, (int)($_POST['ord'] ?? 0)))];
       if ($on && !$agreed && empty($p['ok_by'])) { $msg = 'قبل ما تعرضه في الموقع، أكّد إن الشركة وافقت على ظهور اسمها ولوجوها.'; $ptOk = false; }
-      elseif ($on && $f['work'] === '') { $msg = 'اكتب نوع الشغل اللي يظهر تحت الاسم، زي «طقم أسفلت، الرياض».'; $ptOk = false; }
+      elseif ($on && $f['work'] === '') { $msg = 'اكتب نوع العمل الذي يظهر تحت الاسم، مثل «طقم أسفلت، الرياض».'; $ptOk = false; }
       else {
         $was = !empty($p['on']);
         $p = array_merge($p, $f, ['on' => $on, 'by' => $ptName, 'at' => date('c')]);
         if ($on && $agreed && empty($p['ok_by'])) { $p['ok_by'] = $ptName; $p['ok_at'] = date('c'); }
         if (!$on && !empty($_POST['forget_ok'])) { $p['ok_by'] = ''; $p['ok_at'] = ''; }
         sg_audit($on ? ($was ? 'تعديل شريك نجاح في الموقع' : 'عرض عميل في الموقع') : ($was ? 'إخفاء عميل من الموقع' : 'حفظ بيانات شريك نجاح'), $cn, $f['work']);
-        $msg = $on ? ($p['logo'] ? 'العميل ظاهر في شركاء النجاح على الموقع.' : 'العميل ظاهر في شركاء النجاح باسمه فقط. ارفع اللوجو ليظهر.') : 'العميل غير ظاهر في الموقع.';
+        $msg = $on ? ($p['logo'] ? 'العميل ظاهر في شركاء النجاح على الموقع.' : 'العميل ظاهر في شركاء النجاح باسمه فقط. ارفع الشعار ليظهر.') : 'العميل غير ظاهر في الموقع.';
       }
     }
     if ($ptOk) { $ptAll[$ptCid] = $p; pt_put($ptAll); }

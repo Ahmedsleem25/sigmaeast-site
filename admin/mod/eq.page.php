@@ -37,7 +37,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <header class="top"><div class="tt"><h1>المعدات وأطقم الأسفلت</h1><p>كل معدة بكود ورقم هيكل خاص بها. طقم الأسفلت = فرادة + رصاصة استيل + رصاصة كفرات.</p></div><?php if ($cAdd && !$editE): ?><a class="btn" href="#add">+ إضافة معدة</a><?php endif; ?></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
-<?php require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(true); if ($eqBlock !== '') echo '<section class="card"><h2>مؤشرات المعدات <span class="mu">اضغط على أي جزء عشان السجل اللي تحت يعرض معداته بس</span></h2>' . $eqBlock . '</section>'; else echo '<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b>0</b></div></div>'; ?>
+<?php require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(true); if ($eqBlock !== '') echo '<section class="card"><h2>مؤشرات المعدات <span class="mu">اضغط على أي جزء ليعرض السجل أدناه معداته فقط</span></h2>' . $eqBlock . '</section>'; else echo '<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b>0</b></div></div>'; ?>
 <?php require_once __DIR__ . '/sc.part.php'; echo $scBox($cEd); ?>
 <?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e($editE['code']) ?></h2><?= $eform($editE) ?></section><?php endif; ?>
 <section class="card"><h2>أطقم الأسفلت</h2>
@@ -59,9 +59,9 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <tr data-s="<?= e($x['status']) ?>" data-k="<?= e($x['kind']) ?>" data-e="<?= e($x['id']) ?>"><td class="en"><?= e($x['code']) ?></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
 <td class="en"><?= e($x['chassis']) ?></td><td><?= $x['crew'] && isset($crews[$x['crew']]) ? e($crews[$x['crew']]['name']) : '<span class="mu">—</span>' ?></td>
 <td><span class="pill <?= $ST_P[$x['status']] ?>"><?= FL_STATUS[$x['status']] ?></span></td>
-<td><?= $b ? '<span class="pill ' . ($b['kind'] === 'maint' ? 'wr' : 'pr') . '">' . ($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . '</span> <span class="mu">' . e($b['client']) . '</span>' : '<span class="mu">فاضية</span>' ?></td>
+<td><?= $b ? '<span class="pill ' . ($b['kind'] === 'maint' ? 'wr' : 'pr') . '">' . ($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . '</span> <span class="mu">' . e($b['client']) . '</span>' : '<span class="mu">متاحة</span>' ?></td>
 <td><a href="?p=docs&o=eq:<?= e($x['id']) ?>"><?= $bad ? '<span class="pill ' . ($bad ? 'wr' : 'ok') . '">' . $bad . ' تحتاج متابعة</span>' : '<span class="pill ok">مكتملة</span>' ?></a></td>
-<td class="acts"><?php if ($cEd) echo '<a class="btn gh sm" href="?p=eq&e=' . e($x['id']) . '">تعديل</a> '; ?><a class="btn gh sm" href="?p=cal&t=eq:<?= e($x['id']) ?>">التقويم</a><?php if (can('ts')) echo ' <a class="btn gh sm" href="?p=ts&amp;v=blank&amp;eq=' . e($x['id']) . '" title="ورقة شهرية فاضية للسواق">تايم شيت فاضي</a>'; ?>
+<td class="acts"><?php if ($cEd) echo '<a class="btn gh sm" href="?p=eq&e=' . e($x['id']) . '">تعديل</a> '; ?><a class="btn gh sm" href="?p=cal&t=eq:<?= e($x['id']) ?>">التقويم</a><?php if (can('ts')) echo ' <a class="btn gh sm" href="?p=ts&amp;v=blank&amp;eq=' . e($x['id']) . '" title="ورقة شهرية فارغة للسائق">تايم شيت فارغ</a>'; ?>
 <?php if ($cDel) echo '<details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px">' . $hid('eq_del') . '<input type="hidden" name="id" value="' . e($x['id']) . '"><input name="reason" required placeholder="سبب الحذف" maxlength="200"><button class="btn sm dg">تأكيد الحذف</button></form></details>'; ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?>
 </section>

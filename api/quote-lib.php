@@ -61,7 +61,7 @@ function qs_row_text($row) {
   if (($row['qty'] ?? 1) > 1) $t .= ' × ' . (int)$row['qty'];
   $t .= ' · ' . ($u === 'project' ? 'حسب مدة المشروع' . (($row['dn'] ?? 0) ? ' (تقدير ' . qs_num($row['dn']) . ' شهر)' : '') : qs_num($row['dn'] ?? 1) . ' ' . (SIGMA_UNITS[$u] ?? ''));
   $a = $row['att'] ?? ''; if ($a === 'both') $t .= ' · مع ' . implode(' و', SIGMA_ATT); elseif (isset(SIGMA_ATT[$a])) $t .= ' · مع ' . SIGMA_ATT[$a];
-  if (!empty($row['asked'])) $t .= ' · اختار العميل ' . $row['asked'] . ' منفردة، فحُولت إلى طقم';
+  if (!empty($row['asked'])) $t .= ' · اختر العميل ' . $row['asked'] . ' منفردة، فحُولت إلى طقم';
   return $t;
 }
 // first draft of a quote from the request and the default prices.

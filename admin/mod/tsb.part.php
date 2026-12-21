@@ -13,7 +13,7 @@ if ($fDrv !== '' && isset($dr[$fDrv])) $drvId = $fDrv;
 $bClient = $bIn('cl') !== '' ? $bIn('cl') : (string)($rent['client'] ?? ''); $bSite = $bIn('site') !== '' ? $bIn('site') : (string)($rent['site'] ?? '');
 $bCtr = (string)($rent['ctr_no'] ?? ''); $bSup = $bIn('sup', 80); $D = $drvId !== '' ? ($dr[$drvId] ?? null) : null; $co = function_exists('sd_co_all') ? sd_co_all() : ['co_ar' => 'سجما', 'co_en' => '', 'cr' => '', 'addr_ar' => ''];
 $exc = ($bEq['kind'] ?? '') === 'excavator'; $std = ts_std(); ?>
-<header class="top noprint"><div class="tt"><h1>تايم شيت شهري فاضي</h1><p>ورقة للسواق يملاها بإيده كل يوم. البيانات اللي فوق بتتملى من المعدة والسواق المربوط بيها وحجز الإيجار في الشهر ده، وتقدر تكتب فوقها قبل الطباعة.</p></div><a class="btn gh" href="?p=ts&amp;v=month&amp;m=<?= e($ym) ?>">رجوع للتايم شيت</a></header>
+<header class="top noprint"><div class="tt"><h1>تايم شيت شهري فارغ</h1><p>ورقة يملؤها السائق بيده كل يوم. البيانات أعلاه تُملأ من المعدة والسائق المربوط بها وحجز الإيجار في هذا الشهر، ويمكنك الكتابة فوقها قبل الطباعة.</p></div><a class="btn gh" href="?p=ts&amp;v=month&amp;m=<?= e($ym) ?>">رجوع للتايم شيت</a></header>
 <main class="body">
 <form method="get" class="card form noprint" style="align-items:end"><input type="hidden" name="p" value="ts"><input type="hidden" name="v" value="blank">
  <label>المعدة<select name="eq" required><?= $eqOpts($fEq) ?></select></label>
@@ -23,7 +23,7 @@ $exc = ($bEq['kind'] ?? '') === 'excavator'; $std = ts_std(); ?>
  <label>المشروع / الموقع<input name="site" value="<?= e($bIn('site')) ?>" placeholder="<?= e($rent['site'] ?? 'من حجز الإيجار') ?>" maxlength="120"></label>
  <label>مشرف المستأجر<input name="sup" value="<?= e($bSup) ?>" placeholder="اختياري" maxlength="80"></label>
  <p class="acts" style="margin:0"><button>عرض الورقة</button><?php if ($bEq) echo ' <button type="button" class="s" onclick="window.print()">طباعة أو حفظ PDF</button>'; ?></p></form>
-<?php if (!$bEq) { echo '<p class="mu noprint">اختار المعدة والشهر عشان تظهر الورقة.</p></main>'; return; } ?>
+<?php if (!$bEq) { echo '<p class="mu noprint">اختر المعدة والشهر لتظهر الورقة.</p></main>'; return; } ?>
 <article class="tsb">
 <header class="tsbh"><div><b><?= e($co['co_ar']) ?></b><small class="en"><?= e($co['co_en']) ?></small><small><?= e($co['addr_ar']) ?></small></div><div class="tsbt"><h1>تايم شيت شهري</h1><p><?= e($mLabel($ym)) ?></p></div><img src="../logo-lg.webp" alt=""></header>
 <table class="tsbi"><tr><th>المعدة</th><td><b class="en"><?= e($bEq['code']) ?></b> · <?= e($bEq['name'] !== '' ? $bEq['name'] : (FL_KINDS[$bEq['kind']] ?? '')) ?><small><?= e(trim((FL_KINDS[$bEq['kind']] ?? '') . ' · ' . trim(($bEq['brand'] ?? '') . ' ' . ($bEq['model'] ?? '')), ' ·')) ?></small></td>

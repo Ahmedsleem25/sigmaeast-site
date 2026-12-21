@@ -11,7 +11,7 @@ $shownF = array_filter($FB['rows'], fn($r) => $finOk($r, $ff));
 $cntF = fn($f) => count(array_filter($FB['rows'], fn($r) => $finOk($r, $f)));
 $T = $FB['T'];
 ?>
-<header class="top"><div class="tt"><h1>الملخص المالي</h1><p>كل العملاء في مكان واحد: قيمة العقود والمدفوع والمتبقي والمتأخر ومن إمتى، من كل المصادر مع بعض. الصفحة بتعرض بس، والتعديل من صفحات الدفعات والفواتير وصفحة «الفواتير والسندات».</p></div></header>
+<header class="top"><div class="tt"><h1>الملخص المالي</h1><p>كل العملاء في مكان واحد: قيمة العقود والمدفوع والمتبقي والمتأخر ومنذ متى، من كل المصادر معاً. الصفحة للعرض فقط، والتعديل من صفحات الدفعات والفواتير وصفحة «الفواتير والسندات».</p></div></header>
 <main class="body">
 <div class="kpis">
  <div class="kpi"><span>إجمالي قيمة العقود</span><b><?= number_format($T['value'], 2) ?></b><small>ريال · <?= $T['n'] ?> عقد وفاتورة</small></div>
@@ -31,7 +31,7 @@ $T = $FB['T'];
 <td class="num"><?= $r['n'] + $r['ln'] + $r['qn'] ?><?= $r['ln'] ? '<span class="l2 mu">منها ' . $r['ln'] . ' عقد مُدخل يدوياً</span>' : '' ?><?= $r['qn'] ? '<span class="l2 mu">منها ' . $r['qn'] . ' فاتورة قيود</span>' : '' ?></td>
 <td><b><?= money($r['value']) ?></b></td>
 <td><?= money($r['paid']) ?></td>
-<td><?= $r['rem'] > 0.009 ? '<b>' . money($r['rem']) . '</b>' .  ($r['ret'] > 0.009 ? '<span class="l2 mu">منها حجز جودة ' . number_format($r['ret'], 2) . '</span>' : '') : '<span class="pill ok">خالص</span>' ?></td>
+<td><?= $r['rem'] > 0.009 ? '<b>' . money($r['rem']) . '</b>' .  ($r['ret'] > 0.009 ? '<span class="l2 mu">منها حجز جودة ' . number_format($r['ret'], 2) . '</span>' : '') : '<span class="pill ok">مسدد</span>' ?></td>
 <td><?= $r['late'] > 0.009 ? '<b>' . money($r['late']) . '</b><span class="l2 mu">' . $r['lateN'] . ' بند</span>' : '<span class="mu">—</span>' ?></td>
 <td><?= $r['since'] !== '' ? ard($r['since']) . ' <span class="pill dg">' . $r['days'] . ' يوم</span>' : '<span class="mu">—</span>' ?></td></tr>
 <?php endforeach; ?>
@@ -42,5 +42,5 @@ $T = $FB['T'];
 <div class="tbl"><table><thead><tr><th>العميل</th><th>البند</th><th>المبلغ (ريال)</th><th>متأخر من</th><th></th></tr></thead><tbody>
 <?php foreach ($FB['late'] as $x): ?><tr><td><?= e($FB['rows'][$x['key']]['name'] ?? '') ?></td><td><?= e($x['what']) ?></td><td><b><?= money($x['amount']) ?></b></td><td><?= ard($x['since']) ?> <span class="pill dg"><?= $x['days'] ?> يوم</span></td><td class="act"><a class="btn s sm" href="<?= e($x['link']) ?>">فتح</a></td></tr>
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
-<p class="mu" style="font-size:13px;margin:10px 0 0">فواتير قيود بتستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة من تاريخ الفاتورة. العقد المُدخل يدوياً بيتحسب متأخر من نهاية مدته، وعقود النظام من موعد الدفعة أو الفاتورة.</p></section>
+<p class="mu" style="font-size:13px;margin:10px 0 0">فواتير قيود تستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة من تاريخ الفاتورة. العقد المُدخل يدوياً يُحسب متأخراً من نهاية مدته، وعقود النظام من موعد الدفعة أو الفاتورة.</p></section>
 </main>

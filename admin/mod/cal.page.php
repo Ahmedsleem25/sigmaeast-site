@@ -22,7 +22,7 @@ $tgtOpts = function ($sel) use ($eq, $crews) { $h = '<optgroup label="أطقم �
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <section class="card"><div class="bar" style="justify-content:space-between;margin-bottom:12px"><div class="bar"><a class="btn gh sm" href="?p=cal&m=<?= $prev ?>&t=<?= e($tsel) ?>" aria-label="الشهر السابق">›</a><b><?= $AR_M[(int)date('n', $t0)] . ' ' . date('Y', $t0) ?></b><a class="btn gh sm" href="?p=cal&m=<?= $next ?>&t=<?= e($tsel) ?>" aria-label="الشهر التالي">‹</a></div>
 <form method="get" class="bar"><input type="hidden" name="p" value="cal"><input type="hidden" name="m" value="<?= $ym ?>"><select name="t" onchange="this.form.submit()"><option value="">كل المعدات</option><?= $tgtOpts($tsel) ?></select></form></div>
-<p class="legend" style="margin:0 0 10px"><span><i style="background:#fde3cf"></i>محجوزة</span><span><i style="background:#e5e7eb"></i>صيانة</span><span><i></i>فاضية</span></p>
+<p class="legend" style="margin:0 0 10px"><span><i style="background:#fde3cf"></i>محجوزة</span><span><i style="background:#e5e7eb"></i>صيانة</span><span><i></i>متاحة</span></p>
 <?php if (!$eq && !$lgM) echo '<p class="empty">أضف المعدات أولاً من صفحة المعدات.</p>'; else { ?>
 <div class="cal"><table><thead><tr><th>المعدة</th><?php for ($d = 1; $d <= $nd; $d++) { $ds = sprintf('%s-%02d', $ym, $d); $w = (int)date('w', strtotime($ds)); echo '<th class="' . ($ds === $today ? 'td' : ($w === 5 ? 'wk' : '')) . '">' . $d . '</th>'; } ?></tr></thead><tbody>
 <?php $groups = []; $used = [];

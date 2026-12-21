@@ -134,8 +134,8 @@ if ($act === 'cl_del') {
   elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف (مثلاً: عميل تجربة).';
   else {
     $ln = pg_client_lines($P); pg_client_run($P, $meName, $why);
-    sg_audit('حذف عميل', $P['name'], 'السبب: ' . $why . ' · اتحذف معاه: ' . implode('، ', array_slice($ln, 1)));
-    $msg = 'حُذف العميل ' . $P['name'] . ($P['subs'] ? ' ومعاه ' . count($P['subs']) . ' طلب وعروض أسعارهم.' : '.');
+    sg_audit('حذف عميل', $P['name'], 'السبب: ' . $why . ' · حُذف معه: ' . implode('، ', array_slice($ln, 1)));
+    $msg = 'حُذف العميل ' . $P['name'] . ($P['subs'] ? ' ومعه ' . count($P['subs']) . ' طلب وعروض أسعارهم.' : '.');
     unset($_GET['c']);
   }
   if (!preg_match('/^حُ/u', $msg)) { $GLOBALS['clDelMsg'] = $msg; $_GET['c'] = $cid; }
@@ -149,7 +149,7 @@ if ($act === 'cl_wathq') {
 
 if ($act === 'wq_set') {
   $cfg = crm_wathq_cfg(); $url = trim((string)($_POST['url'] ?? '')); $key = trim((string)($_POST['key'] ?? ''));
-  if ($url !== '' && !preg_match('#^https://[a-z0-9.-]+\.wathq\.sa/[A-Za-z0-9/._-]*$#i', $url)) $msg = 'عنوان خدمة واثق لازم يبدأ بـ https وينتهي بنطاق wathq.sa.';
+  if ($url !== '' && !preg_match('#^https://[a-z0-9.-]+\.wathq\.sa/[A-Za-z0-9/._-]*$#i', $url)) $msg = 'عنوان خدمة واثق يجب أن يبدأ بـ https وينتهي بنطاق wathq.sa.';
   else {
     $cfg['url'] = $url; if (!empty($_POST['clear'])) $cfg['key'] = ''; elseif ($key !== '') $cfg['key'] = substr(preg_replace('/[^A-Za-z0-9._-]/', '', $key), 0, 200);
     $cfg['on'] = !empty($_POST['on']) && $cfg['key'] !== '' && $url !== '';
@@ -186,10 +186,10 @@ if ($act === 'emp_req') {
     $clientOwner = ''; foreach (crm_client_dupes($rec) as $d) if ($d['strong'] && !empty($d['c']['owner'])) { $clientOwner = $d['c']['owner']; break; }
     if ($hit) {
       $msg = 'لم يُسجل الطلب: يوجد طلب نشط لنفس العميل (' . implode('، ', $hit['why']) . ') رقم ' . ($hit['r']['no'] ?? '') . ' بتاريخ ' . substr($hit['r']['ts'] ?? '', 0, 10)
-        . (($hit['r']['owner'] ?? '') ? '، مسجل باسم ' . crm_user_name($hit['r']['owner']) : '') . '. إذا كان الطلب مختلفاً فعلاً، كلّم الأدمن.';
+        . (($hit['r']['owner'] ?? '') ? '، مسجل باسم ' . crm_user_name($hit['r']['owner']) : '') . '. إذا كان الطلب مختلفاً فعلاً، تواصل مع الأدمن.';
       sg_audit('رفض طلب مكرر', $rec['name'], $hit['r']['no'] ?? '');
     } elseif ($clientOwner !== '' && $clientOwner !== $meId) {
-      $msg = 'لم يُسجل الطلب: هذه الشركة مسجلة باسم ' . crm_user_name($clientOwner) . '. كلّم الأدمن إذا لزم نقلها.';
+      $msg = 'لم يُسجل الطلب: هذه الشركة مسجلة باسم ' . crm_user_name($clientOwner) . '. تواصل مع الأدمن إذا لزم نقلها.';
       sg_audit('رفض طلب لعميل موظف آخر', $rec['name'], crm_user_name($clientOwner));
     } else {
       $rec['owner'] = $meId; $rec['owner_by'] = 'أدخله الموظف'; $rec['src2'] = $src; $rec['by'] = $meName;

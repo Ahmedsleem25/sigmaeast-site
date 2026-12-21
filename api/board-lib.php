@@ -21,13 +21,13 @@ function bd_col($r, $ctrs) {
 function bd_check($r, $to, $ctrs, $confirmed, $money = false) { // $money: the request already has a paid instalment
   if (!isset(BD_COLS[$to])) return [false, 'عمود غير معروف.'];
   $from = bd_col($r, $ctrs);
-  if ($from === $to) return [false, 'الطلب في العمود ده أصلاً.'];
-  if (in_array($from, BD_FIXED, true)) return [false, 'الطلب عليه عقد، فبيفضل في «' . BD_COLS[$from][0] . '». إلغاء العقد أو تعديله من صفحة العقد.'];
-  if ($to === 'live') return [false, 'التفعيل بيحصل لما تعتمد نسخة العقد الموقعة من صفحة العقد، والتسليم بمحضر التسليم. الطلب بينتقل لـ«تفعيل وتسليم» لوحده.'];
-  if ($to === 'ctr') return [false, bd_contract_of($r['id'], $ctrs) ? 'الطلب عليه عقد.' : 'العقد بيصدر من صفحة الطلب بعد موافقة العميل على العرض. افتح الطلب واصدر العقد، وهينتقل لـ«عقد» لوحده.'];
-  if ($to === 'ok' && ($r['status'] ?? '') === 'طلب تعديل') return [false, 'العميل طالب تعديل على العرض. جهّز نسخة جديدة من صفحة الطلب، والطلب يرجع «عرض مرسل» لوحده.'];
-  if ($to === 'ok' && !(($sa = sd_state($r['id'])['accepted']) && ($lv = sd_latest($r['id'])) && $sa['v'] === $lv['v'])) return [false, 'الطلب يتنقل لـ«معتمد» بموافقة العميل على آخر نسخة من العرض من رابطه بس.'];
-  if ($to === 'sent' && !sd_latest($r['id'])) return [false, 'مفيش عرض سعر محفوظ للطلب ده. جهّز العرض الأول من صفحة الطلب.'];
+  if ($from === $to) return [false, 'الطلب في هذا العمود أصلاً.'];
+  if (in_array($from, BD_FIXED, true)) return [false, 'الطلب عليه عقد، فيبقى في «' . BD_COLS[$from][0] . '». إلغاء العقد أو تعديله من صفحة العقد.'];
+  if ($to === 'live') return [false, 'يتم التفعيل عند اعتماد نسخة العقد الموقعة من صفحة العقد، والتسليم بمحضر التسليم. ينتقل الطلب إلى «تفعيل وتسليم» تلقائياً.'];
+  if ($to === 'ctr') return [false, bd_contract_of($r['id'], $ctrs) ? 'الطلب عليه عقد.' : 'يصدر العقد من صفحة الطلب بعد موافقة العميل على العرض. افتح الطلب وأصدر العقد، وسينتقل إلى «عقد» تلقائياً.'];
+  if ($to === 'ok' && ($r['status'] ?? '') === 'طلب تعديل') return [false, 'طلب العميل تعديلاً على العرض. جهّز نسخة جديدة من صفحة الطلب، وسيعود الطلب إلى «عرض مرسل» تلقائياً.'];
+  if ($to === 'ok' && !(($sa = sd_state($r['id'])['accepted']) && ($lv = sd_latest($r['id'])) && $sa['v'] === $lv['v'])) return [false, 'ينتقل الطلب إلى «معتمد» بموافقة العميل على آخر نسخة من العرض من رابطه فقط.'];
+  if ($to === 'sent' && !sd_latest($r['id'])) return [false, 'لا يوجد عرض سعر محفوظ لهذا الطلب. جهّز العرض أولاً من صفحة الطلب.'];
   if ((in_array($to, BD_GUARD, true) || in_array($from, BD_GUARD, true) || $money) && !$confirmed) return [false, 'confirm'];
   return [true, ''];
 }

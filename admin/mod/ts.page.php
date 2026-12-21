@@ -25,7 +25,7 @@ $tabs = function ($cur) use ($d, $ym, $myDrv) { $T = $myDrv !== null ? ['month' 
   $h = '<nav class="tabs" aria-label="عرض التايم شيت">'; foreach ($T as $k => $l) $h .= '<a href="?p=ts&v=' . $k . '&d=' . $d . '&m=' . $ym . '"' . ($k === $cur ? ' aria-current="page"' : '') . '>' . $l . '</a>'; return $h . '</nav>'; };
 if ($v === 'blank') { include __DIR__ . '/tsb.part.php'; return; }
 ?>
-<header class="top"><div class="tt"><h1>التايم شيت</h1><p>ساعات كل معدة يومياً، مع سائقها إن وُجد. مجموع اليوم والشهر يُحسب تلقائياً، والتعارض في نفس الوقت ممنوع.</p></div><?php if ($cAdd && $v === 'day') echo '<a class="btn" href="#add">تسجيل اليوم</a>'; ?><?php if ($myDrv === null) echo '<a class="btn gh" href="?p=ts&amp;v=blank&amp;m=' . e($ym) . ($fEq !== '' ? '&amp;eq=' . e($fEq) : '') . '">طباعة تايم شيت فاضي</a>'; ?></header>
+<header class="top"><div class="tt"><h1>التايم شيت</h1><p>ساعات كل معدة يومياً، مع سائقها إن وُجد. مجموع اليوم والشهر يُحسب تلقائياً، والتعارض في نفس الوقت ممنوع.</p></div><?php if ($cAdd && $v === 'day') echo '<a class="btn" href="#add">تسجيل اليوم</a>'; ?><?php if ($myDrv === null) echo '<a class="btn gh" href="?p=ts&amp;v=blank&amp;m=' . e($ym) . ($fEq !== '' ? '&amp;eq=' . e($fEq) : '') . '">طباعة تايم شيت فارغ</a>'; ?></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="bar"><?= $tabs($v) ?></div>
@@ -61,7 +61,7 @@ if ($lock && $cOk): ?><form method="post" style="display:inline"><?= $hid('ts_un
 <?php endforeach; ?></tbody><tfoot><tr><td colspan="3"><b>مجموع اليوم</b></td><td><b class="num"><?= ts_fmt($dayH) ?></b></td><td colspan="3"></td></tr></tfoot></table></div>
 <div class="bar" style="margin-top:12px"><?php if ($cAdd && $toSend): ?><form method="post" style="margin:0"><?= $hid('ts_send') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh">إرسال سجلات اليوم للاعتماد (<?= $toSend ?>)</button></form><?php endif; ?>
 <?php if ($cOk && $pend): ?><form method="post" style="margin:0"><?= $hid('ts_approve') ?><input type="hidden" name="date" value="<?= $d ?>"><button class="btn gh">اعتماد سجلات هذا اليوم (<?= $pend ?>)</button></form><?php endif; ?></div>
-<p class="mu" style="font-size:13px;margin-bottom:0">المسودة بتتبعت للاعتماد، والمعتمِد يعتمد أو يرفض بسبب. المرفوض يتعدل ويتبعت تاني، والمعتمد بس هو اللي بتطلع منه الفاتورة.</p><?php } ?>
+<p class="mu" style="font-size:13px;margin-bottom:0">تُرسل المسودة للاعتماد، ويعتمدها المعتمِد أو يرفضها بسبب. المرفوض يُعدّل ويُرسل مرة أخرى، والمعتمد فقط هو الذي تصدر منه الفاتورة.</p><?php } ?>
 </section>
 
 <?php if ($cAdd): ?>
@@ -125,16 +125,16 @@ if ($fDrv && $D): ?><h3 class="sub">توزيع ساعاته على المعدا�
   $miss = ts_missing($ym, $all, $eq, $today); $missN = array_sum(array_map('count', $miss));
   [$cm, $cLast] = ts_close_month($today); $closing = $cm === $ym; $rejRows = array_filter($mRows, fn($r) => ts_state($r) === 'rej'); ?>
 <h2>حالة تايم شيت الشهر</h2>
-<?php if ($closing && ($missN || !empty($mst['draft']) || !empty($mst['sent']) || !empty($mst['rej']))): ?><p class="msg e">الشهر بيتقفل <?= ard($cLast) ?>، والمستأجر بيعتمد الكشف خلال 48 ساعة من نهايته. لسه فيه<?= $missN ? ' ' . $missN . ' يوم من غير تسجيل لمعدات محجوزة' : '' ?><?= ($mst['draft'] ?? 0) + ($mst['sent'] ?? 0) ? ($missN ? ' و' : ' ') . (($mst['draft'] ?? 0) + ($mst['sent'] ?? 0)) . ' سجل مستني اعتماد' : '' ?><?= !empty($mst['rej']) ? ' و' . $mst['rej'] . ' سجل مرفوض' : '' ?>.</p><?php endif; ?>
+<?php if ($closing && ($missN || !empty($mst['draft']) || !empty($mst['sent']) || !empty($mst['rej']))): ?><p class="msg e">يُقفل الشهر <?= ard($cLast) ?>، ويعتمد المستأجر الكشف خلال 48 ساعة من نهايته. ما زال هناك<?= $missN ? ' ' . $missN . ' يوم من غير تسجيل لمعدات محجوزة' : '' ?><?= ($mst['draft'] ?? 0) + ($mst['sent'] ?? 0) ? ($missN ? ' و' : ' ') . (($mst['draft'] ?? 0) + ($mst['sent'] ?? 0)) . ' سجل بانتظار الاعتماد' : '' ?><?= !empty($mst['rej']) ? ' و' . $mst['rej'] . ' سجل مرفوض' : '' ?>.</p><?php endif; ?>
 <div class="kpis" style="margin-bottom:14px"><?php foreach (TS_ST as $k => [$l, $c]) echo '<div class="kpi"><span>' . $l . '</span><b' . ($k === 'rej' && !empty($mst[$k]) ? ' class="dgt"' : '') . '>' . ($mst[$k] ?? 0) . '</b></div>'; ?><div class="kpi"><span>أيام ناقصة</span><b<?= $missN ? ' class="dgt"' : '' ?>><?= $missN ?></b></div></div>
-<?php if ($miss): ?><details><summary>الأيام الناقصة: معدات محجوزة على إيجار ومفيش لها تسجيل</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>المعدة</th><th>الأيام</th></tr></thead><tbody>
+<?php if ($miss): ?><details><summary>الأيام الناقصة: معدات محجوزة على إيجار وليس لها تسجيل</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>المعدة</th><th>الأيام</th></tr></thead><tbody>
 <?php foreach ($miss as $eid => $ds) echo '<tr><td><span class="en">' . e($eq[$eid]['code'] ?? '') . '</span> ' . e($eq[$eid]['name'] ?? '') . '</td><td>' . implode('، ', array_map(fn($x) => '<a href="?p=ts&d=' . $x . '">' . (int)substr($x, 8, 2) . '</a>', $ds)) . '</td></tr>'; ?>
 </tbody></table></div></details><?php endif; ?>
 <?php if ($rejRows): ?><details open><summary>السجلات المرفوضة وأسبابها</summary><div class="tbl" style="margin-top:8px"><table><thead><tr><th>التاريخ</th><th>المعدة</th><th>السبب</th><th>رفضها</th></tr></thead><tbody>
 <?php foreach ($rejRows as $r) echo '<tr><td><a href="?p=ts&d=' . e($r['date']) . '">' . ard($r['date']) . '</a></td><td><span class="en">' . e($eq[$r['eq']]['code'] ?? '') . '</span></td><td>' . e($r['rej']['why'] ?? '') . '</td><td>' . e($r['rej']['by'] ?? '') . '</td></tr>'; ?>
 </tbody></table></div></details><?php endif; ?>
 <?php if ($cOk && sg_is_admin()): ?><div class="bar" style="margin:12px 0;gap:16px;align-items:end">
-<?php if (($mst['draft'] ?? 0) + ($mst['sent'] ?? 0)): ?><details><summary class="btn">اعتماد الشهر كله (<?= ($mst['draft'] ?? 0) + ($mst['sent'] ?? 0) ?> سجل)</summary><form method="post" class="bar" style="margin-top:8px"><?= $hid('ts_approve_month') ?><input type="hidden" name="m" value="<?= $ym ?>"><span class="mu">هيتعتمد كل اللي مستني اعتماد في <?= $mLabel($ym) ?>، والمرفوض هيفضل زي ما هو.</span><button class="btn sm">تأكيد الاعتماد</button></form></details><?php endif; ?>
+<?php if (($mst['draft'] ?? 0) + ($mst['sent'] ?? 0)): ?><details><summary class="btn">اعتماد الشهر كله (<?= ($mst['draft'] ?? 0) + ($mst['sent'] ?? 0) ?> سجل)</summary><form method="post" class="bar" style="margin-top:8px"><?= $hid('ts_approve_month') ?><input type="hidden" name="m" value="<?= $ym ?>"><span class="mu">سيُعتمد كل ما هو بانتظار الاعتماد في <?= $mLabel($ym) ?>، والمرفوض سيبقى كما هو.</span><button class="btn sm">تأكيد الاعتماد</button></form></details><?php endif; ?>
 <form method="post" class="bar" style="margin:0"><?= $hid('ts_std') ?><label>ساعات اليوم الأساسية (للإضافي)<input name="std" inputmode="decimal" style="width:90px" value="<?= $std ? e(ts_fmt($std)) : '' ?>" placeholder="10"></label><button class="btn gh sm">حفظ</button></form></div><?php endif; ?>
 <p class="mu" style="font-size:13px">اليوم الأساسي <?= e(ts_fmt($std)) ?> ساعات، وأي ساعة بعدها في نفس اليوم تتحسب إضافي.</p>
 <h2>مجموع كل معدة</h2>

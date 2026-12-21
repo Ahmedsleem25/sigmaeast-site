@@ -8,7 +8,7 @@ if (in_array($act, ['legal_save', 'legal_ev_del'], true) && sg_is_admin()) {
   elseif ($act === 'legal_save') {
     $st = (string)($_POST['st'] ?? ''); $date = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_POST['date'] ?? '')) ? $_POST['date'] : ''; $txt = sigma_clean($_POST['text'] ?? '', 400);
     $r = $LG2[$cid] ?? ['st' => '', 'ev' => [], 'hist' => []];
-    if ($st !== '' && !isset(LEGAL_ST[$st])) $msg = 'اختار حالة صحيحة.';
+    if ($st !== '' && !isset(LEGAL_ST[$st])) $msg = 'اختر حالة صحيحة.';
     elseif ($st === ($r['st'] ?? '') && $txt === '') $msg = 'اكتب الحدث أو غيّر الحالة.';
     elseif ($txt !== '' && $date === '') $msg = 'اكتب تاريخ الحدث.';
     else {

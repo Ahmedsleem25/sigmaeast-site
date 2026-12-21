@@ -127,15 +127,15 @@ function qy_edit_apply($rec, $kind, $in, $who, $why) {
   foreach (QY_EDIT[$kind] as $k => $lbl) {
     if ($k === 'draft') { $v = !empty($in['draft']); }
     elseif ($k === 'desc') { $v = sigma_clean($in[$k] ?? '', 300); }
-    elseif ($k === 'ref') { $v = strtoupper(trim((string)($in['ref'] ?? ''))); if ($v === '') $v = $rec['ref']; if (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $v)) return [null, '«' . $lbl . '» يكون حروف إنجليزي وأرقام وشرطة بس.']; }
+    elseif ($k === 'ref') { $v = strtoupper(trim((string)($in['ref'] ?? ''))); if ($v === '') $v = $rec['ref']; if (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $v)) return [null, '«' . $lbl . '» يتكون من حروف إنجليزية وأرقام وشرطة فقط.']; }
     elseif ($k === 'notax' && trim((string)($in[$k] ?? '')) === '') { $v = 0.0; }
-    elseif (in_array($k, ['date', 'due_on', 'ret_on'], true)) { $v = qy_day($in[$k] ?? ''); if ($v === '' && ($k === 'date' || trim((string)($in[$k] ?? '')) !== '')) return [null, 'التاريخ «' . $lbl . '» مش صحيح.']; }
+    elseif (in_array($k, ['date', 'due_on', 'ret_on'], true)) { $v = qy_day($in[$k] ?? ''); if ($v === '' && ($k === 'date' || trim((string)($in[$k] ?? '')) !== '')) return [null, 'التاريخ «' . $lbl . '» غير صحيح.']; }
     else { $raw = trim((string)($in[$k] ?? '')); $n = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null); if ($n === null || $n < 0) return [null, 'اكتب «' . $lbl . '» بالأرقام.']; $v = round((float)$n, 2); }
     $cur = $rec[$k] ?? ($k === 'draft' ? false : ($k === 'notax' ? 0.0 : ''));
     $same = is_float($v) ? abs((float)$cur - $v) < 0.005 : $cur === $v;
     if (!$same) { $old[$k] = $cur; $new[$k] = $v; }
   }
-  if (!$new) return [null, 'مفيش حاجة اتغيرت.'];
+  if (!$new) return [null, 'لم يتغير شيء.'];
   // a new invoice date moves the due dates with it, unless they were typed in this same edit
   if ($kind === 'inv' && isset($new['date'])) { if (!isset($new['due_on'])) { $old['due_on'] = $rec['due_on'] ?? ''; $new['due_on'] = qy_add($new['date'], '+1 month'); } if (!isset($new['ret_on'])) { $old['ret_on'] = $rec['ret_on'] ?? ''; $new['ret_on'] = qy_add($new['date'], '+1 year'); } }
   $rec = array_merge($rec, $new); $rec['edited'] = 1;
@@ -147,7 +147,7 @@ function qy_edit_apply($rec, $kind, $in, $who, $why) {
 // Qoyod upload (which still carries the old number) does not bring it back as a second document. Returns [data, ''] or [null, error].
 function qy_rename($d, $kind, $old, $new) {
   if ($old === $new) return [$d, ''];
-  if (isset($d[$kind][$new])) return [null, 'الرقم ' . $new . ' مستخدم لمستند تاني.'];
+  if (isset($d[$kind][$new])) return [null, 'الرقم ' . $new . ' مستخدم لمستند آخر.'];
   $rec = $d[$kind][$old]; $rec['ref'] = $new; unset($d[$kind][$old]); $d[$kind][$new] = $rec;
   $d['renamed'] = (array)($d['renamed'] ?? []); $d['renamed'][$kind] = (array)($d['renamed'][$kind] ?? []);
   foreach ($d['renamed'][$kind] as $from => $to) if ($to === $old) $d['renamed'][$kind][$from] = $new;
@@ -176,19 +176,19 @@ function qy_next_rv($d) { $n = 1; do { $no = 'SG-RV-' . str_pad((string)$n++, 4,
 function qy_pay($d, $ref, $in, $who, $today) {
   $i = $d['inv'][$ref] ?? null;
   if (!$i) return [null, 'الفاتورة غير موجودة.', ''];
-  if (!empty($i['draft'])) return [null, 'الفاتورة مسودة، ما يتسجلش عليها سداد.', ''];
+  if (!empty($i['draft'])) return [null, 'الفاتورة مسودة، فلا يُسجّل عليها سداد.', ''];
   $from = ($in['from'] ?? 'due') === 'ret' ? 'ret' : 'due'; $left = round((float)($i[$from] ?? 0), 2);
   $raw = trim((string)($in['amount'] ?? '')); $amt = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null);
   $day = qy_day($in['date'] ?? '');
-  if ($left <= 0.009) return [null, $from === 'ret' ? 'مفيش حجز جودة متبقي على الفاتورة دي.' : 'الفاتورة دي مسددة بالكامل.', ''];
+  if ($left <= 0.009) return [null, $from === 'ret' ? 'لا يوجد حجز جودة متبقٍ على هذه الفاتورة.' : 'هذه الفاتورة مسددة بالكامل.', ''];
   if ($amt === null || $amt <= 0) return [null, 'اكتب مبلغ السداد بالأرقام.', ''];
   $amt = round((float)$amt, 2);
   if ($amt > $left + 0.009) return [null, 'المبلغ أكبر من ' . ($from === 'ret' ? 'حجز الجودة المتبقي' : 'المستحق') . ' على الفاتورة (' . number_format($left, 2) . ' ريال).', ''];
   if ($day === '' || $day > $today) return [null, 'اكتب تاريخ السداد، ولا يكون تاريخ قادم.', ''];
   $no = strtoupper(trim((string)($in['rno'] ?? '')));
   if ($no === '') $no = qy_next_rv($d);
-  elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يكون حروف إنجليزي وأرقام وشرطة بس.', ''];
-  elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم قبل كده.', ''];
+  elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يتكون من حروف إنجليزية وأرقام وشرطة فقط.', ''];
+  elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم من قبل.', ''];
   $note = sigma_clean($in['note'] ?? '', 200);
   $old = ['paid' => $i['paid'], $from => $i[$from]]; $i['paid'] = round($i['paid'] + $amt, 2); $i[$from] = round($left - $amt, 2);
   $i['edited'] = 1; $i['hist'] = (array)($i['hist'] ?? []);
@@ -209,7 +209,7 @@ function qy_pay_many($d, $alloc, $in, $who, $today) {
     $n = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null);
     if ($n === null || $n < 0) return [null, 'اكتب المبلغ على الفاتورة ' . $ref . ' بالأرقام.', '', 0]; $n = round((float)$n, 2); if ($n <= 0) continue;
     $i = $d['inv'][$ref] ?? null; if (!$i || !empty($i['draft'])) return [null, 'الفاتورة ' . $ref . ' غير موجودة.', '', 0];
-    if ($code !== null && $i['code'] !== $code) return [null, 'السند الواحد يكون لعميل واحد بس.', '', 0]; $code = $i['code'];
+    if ($code !== null && $i['code'] !== $code) return [null, 'السند الواحد يكون لعميل واحد فقط.', '', 0]; $code = $i['code'];
     $left = round($i['due'] + $i['ret'], 2);
     if ($n > $left + 0.009) return [null, 'المبلغ على الفاتورة ' . $ref . ' أكبر من المتبقي عليها (' . number_format($left, 2) . ' ريال).', '', 0];
     $A[$ref] = $n; $sum += $n;
@@ -218,8 +218,8 @@ function qy_pay_many($d, $alloc, $in, $who, $today) {
   if ($day === '' || $day > $today) return [null, 'اكتب تاريخ السداد، ولا يكون تاريخ قادم.', '', 0];
   $no = strtoupper(trim((string)($in['rno'] ?? '')));
   if ($no === '') $no = qy_next_rv($d);
-  elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يكون حروف إنجليزي وأرقام وشرطة بس.', '', 0];
-  elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم قبل كده.', '', 0];
+  elseif (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'رقم السند يتكون من حروف إنجليزية وأرقام وشرطة فقط.', '', 0];
+  elseif (isset($d['rcpt'][$no]) || isset($d['gone']['rcpt'][$no]) || isset($d['renamed']['rcpt'][$no])) return [null, 'رقم السند ' . $no . ' مستخدم من قبل.', '', 0];
   $note = sigma_clean($in['note'] ?? '', 200); $party = '';
   foreach ($A as $ref => $n) {
     $i = $d['inv'][$ref]; $party = $i['party'] ?? ''; $old = ['paid' => $i['paid'], 'due' => $i['due'], 'ret' => $i['ret']];

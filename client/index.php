@@ -14,16 +14,16 @@ $ad = fn($d) => $d && ($t = strtotime($d)) ? (int)date('j', $t) . ' ' . $M[(int)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   if (!hash_equals($tok, (string)($_POST['t'] ?? '')) || !sd_same_origin()) { $note = 'الصفحة قديمة. حدّثها وحاول مرة أخرى.'; $bad = true; }
   elseif (($_POST['a'] ?? '') === 'send') {
-    if (!sd_rate('pcode-' . $cid, 5, 3600)) { $note = 'طلبت رموز كتير في الساعة دي. استنى شوية وحاول تاني.'; $bad = true; }
+    if (!sd_rate('pcode-' . $cid, 5, 3600)) { $note = 'طلبت رموزاً كثيرة في هذه الساعة. انتظر قليلاً ثم حاول مرة أخرى.'; $bad = true; }
     else {
       $code = (string)random_int(100000, 999999); $PT[$cid] = ['h' => hash_hmac('sha256', $code, sigma_secret()), 'exp' => time() + PT_CODE_MIN * 60, 'tries' => 0]; sigma_json_put('portal.json', $PT); $pc = $PT[$cid];
-      $ok = sd_mail($em, 'رمز الدخول لصفحة حسابك في سجما', 'رمز الدخول لصفحة حساب العقد ' . $c['no'] . ":\n\n" . $code . "\n\nالرمز صالح " . PT_CODE_MIN . " دقيقة. لو ما طلبتش الرمز، تجاهل الرسالة." . sd_mail_foot());
-      $note = $ok ? 'بعتنا رمز من 6 أرقام على ' . sd_mask($em) . '. اكتبه تحت.' : 'ما قدرناش نبعت الرمز دلوقتي. حاول بعد شوية.'; $bad = !$ok;
+      $ok = sd_mail($em, 'رمز الدخول لصفحة حسابك في سجما', 'رمز الدخول لصفحة حساب العقد ' . $c['no'] . ":\n\n" . $code . "\n\nالرمز صالح " . PT_CODE_MIN . " دقيقة. إذا لم تطلب الرمز، فتجاهل الرسالة." . sd_mail_foot());
+      $note = $ok ? 'أرسلنا رمزاً من 6 أرقام إلى ' . sd_mask($em) . '. اكتبه أدناه.' : 'تعذّر إرسال الرمز الآن. حاول بعد قليل.'; $bad = !$ok;
     }
   } elseif (($_POST['a'] ?? '') === 'code') {
     $in = preg_replace('/\D/', '', strtr((string)($_POST['code'] ?? ''), ['٠' => '0', '١' => '1', '٢' => '2', '٣' => '3', '٤' => '4', '٥' => '5', '٦' => '6', '٧' => '7', '٨' => '8', '٩' => '9']));
     if (!$pc || $pc['exp'] < time() || $pc['tries'] >= 5) { $note = 'الرمز انتهى. اطلب رمز جديد.'; $bad = true; }
-    elseif (!hash_equals($pc['h'], hash_hmac('sha256', $in, sigma_secret()))) { $PT[$cid]['tries'] = $pc['tries'] + 1; sigma_json_put('portal.json', $PT); $note = 'الرمز غلط.'; $bad = true; }
+    elseif (!hash_equals($pc['h'], hash_hmac('sha256', $in, sigma_secret()))) { $PT[$cid]['tries'] = $pc['tries'] + 1; sigma_json_put('portal.json', $PT); $note = 'الرمز غير صحيح.'; $bad = true; }
     else {
       unset($PT[$cid]); sigma_json_put('portal.json', $PT); $exp = time() + PT_DAYS * 86400;
       setcookie(pt_cookie_name($c), pt_cookie_val($c, $exp), ['expires' => $exp, 'path' => '/client/', 'secure' => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off', 'httponly' => true, 'samesite' => 'Lax']);
@@ -51,17 +51,17 @@ $quoteUrl = sigma_quote_url($c['qid']); $ctrUrl = sd_contract_url($c['id']);
 <div class="card"><img src="/logo-lg.webp" alt="سجما" style="height:58px;float:left"><h1>حساب العقد <span class="en"><?= e($c['no']) ?></span></h1><p style="margin:0;color:var(--tx)"><?= e($c['req']['name'] ?? '') ?> · <?= e(SD_C_ST[$c['state']][0]) ?></p></div>
 <?php if ($note) echo '<p class="note' . ($bad ? ' e' : '') . '" role="status">' . e($note) . '</p>'; ?>
 <?php if (!$in): ?><div class="card"><h2>الدخول برمز على الإيميل الرسمي</h2>
-<p style="margin:0 0 12px;color:var(--tx)">عشان نحافظ على بيانات حسابكم، بنبعت رمز من 6 أرقام على الإيميل الرسمي المسجل في العقد <span class="en"><?= e(sd_mask($em)) ?></span>.</p>
+<p style="margin:0 0 12px;color:var(--tx)">حفاظاً على بيانات حسابكم، نرسل رمزاً من 6 أرقام إلى الإيميل الرسمي المسجل في العقد <span class="en"><?= e(sd_mask($em)) ?></span>.</p>
 <?php $codeOn = $pc && $pc['exp'] > time(); ?><?php if ($pc && $pc['exp'] > time()): ?><form method="post" style="margin-bottom:14px"><input type="hidden" name="t" value="<?= $tok ?>"><input type="hidden" name="a" value="code"><label>الرمز<input name="code" inputmode="numeric" maxlength="6" dir="ltr" required autocomplete="one-time-code"></label><button>دخول</button></form><?php endif; ?>
-<form method="post"><input type="hidden" name="t" value="<?= $tok ?>"><input type="hidden" name="a" value="send"><button<?= $codeOn ? ' class="sec"' : '' ?>><?= $codeOn ? 'ابعت رمز جديد' : 'ابعت رمز الدخول' ?></button></form>
+<form method="post"><input type="hidden" name="t" value="<?= $tok ?>"><input type="hidden" name="a" value="send"><button<?= $codeOn ? ' class="sec"' : '' ?>><?= $codeOn ? 'أرسل رمزاً جديداً' : 'أرسل رمز الدخول' ?></button></form>
 </div>
 <?php else: ?>
 <div class="card"><div class="tiles"><div><span>قيمة المستحقات</span><b><?= qs_money($S['amt']) ?></b></div><div><span>المدفوع</span><b class="ok"><?= qs_money($S['paid']) ?></b></div><div><span>المتبقي</span><b><?= qs_money($S['rem']) ?></b></div><div class="<?= $S['late'] > 0 ? 'late' : '' ?>"><span>متأخر</span><b><?= qs_money($S['late']) ?></b></div></div></div>
 <?php if (!empty($c['portal_note'])): ?><div class="card" style="border-inline-start:4px solid var(--or)"><h2>ملحوظة من سجما</h2><p style="margin:0;white-space:pre-line"><?= e($c['portal_note']) ?></p></div><?php endif; ?>
 <div class="card"><h2>كشف الحساب ومواعيد الدفعات</h2><div class="tb"><table><tr class="hd"><th>البند</th><th>موعد الاستحقاق</th><th>المبلغ</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th></tr>
-<?php foreach ($S['rows'] as $r) echo '<tr><td class="w">' . e($r['what']) . '</td><td data-l="موعد الاستحقاق">' . $ad($r['due']) . '</td><td class="n" data-l="المبلغ">' . qs_money($r['amt']) . '</td><td class="n" data-l="المدفوع">' . qs_money($r['paid']) . '</td><td class="n" data-l="المتبقي">' . qs_money($r['rem']) . '</td><td data-l="الحالة">' . ($r['rem'] < 0.01 ? '<span class="ok">مدفوع</span>' : ($r['late'] ? '<span class="lt">متأخر ' . $r['late'] . ' يوم</span>' : 'لسه')) . '</td></tr>';
-if (!$S['rows']) echo '<tr><td colspan="6" style="color:var(--mu)">مفيش مستحقات مسجلة لحد دلوقتي.</td></tr>'; ?></table></div>
-<p style="margin:10px 0 0;color:var(--mu);font-size:12.5px">المبالغ بالريال شاملة الضريبة. لو عندكم ملاحظة على الكشف، تواصلوا معانا على <span class="en"><?= e(sd_co('phone')) ?></span>.</p></div>
+<?php foreach ($S['rows'] as $r) echo '<tr><td class="w">' . e($r['what']) . '</td><td data-l="موعد الاستحقاق">' . $ad($r['due']) . '</td><td class="n" data-l="المبلغ">' . qs_money($r['amt']) . '</td><td class="n" data-l="المدفوع">' . qs_money($r['paid']) . '</td><td class="n" data-l="المتبقي">' . qs_money($r['rem']) . '</td><td data-l="الحالة">' . ($r['rem'] < 0.01 ? '<span class="ok">مدفوع</span>' : ($r['late'] ? '<span class="lt">متأخر ' . $r['late'] . ' يوم</span>' : 'لم يحن بعد')) . '</td></tr>';
+if (!$S['rows']) echo '<tr><td colspan="6" style="color:var(--mu)">لا توجد مستحقات مسجلة حتى الآن.</td></tr>'; ?></table></div>
+<p style="margin:10px 0 0;color:var(--mu);font-size:12.5px">المبالغ بالريال شاملة الضريبة. إذا كانت لديكم ملاحظة على الكشف، تواصلوا معنا على <span class="en"><?= e(sd_co('phone')) ?></span>.</p></div>
 <div class="card links"><h2>المستندات</h2><a href="<?= e($ctrUrl) ?>" target="_blank" rel="noopener">العقد <span class="en"><?= e($c['no']) ?></span></a><a href="<?= e($quoteUrl) ?>" target="_blank" rel="noopener">عرض السعر المرتبط <span class="en"><?= e($c['qno']) ?></span></a></div>
 <?php endif; ?>
 <p style="text-align:center;color:var(--mu);font-size:12px"><?= e(sd_co('co_ar')) ?> · www.sigmaeast.com</p></div></body></html>

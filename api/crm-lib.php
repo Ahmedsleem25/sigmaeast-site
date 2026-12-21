@@ -172,8 +172,8 @@ function crm_wathq_lookup($num, $force = false) {
   if (!preg_match('/^(7\d{9}|\d{10})$/', $num)) return ['ok' => false, 'err' => 'اكتب الرقم الموحد (يبدأ بـ 7) أو رقم السجل من 10 أرقام.'];
   $cache = sigma_json('wathq-cache.json');
   if (!$force && isset($cache[$num]) && strtotime($cache[$num]['at']) > time() - 86400 * 7) return ['ok' => true, 'card' => $cache[$num]['card'], 'from' => 'cache', 'at' => $cache[$num]['at']];
-  if (!crm_wathq_ready()) return ['ok' => false, 'err' => 'ربط واثق غير مفعّل بعد (ينتظر الاشتراك ومفتاح الربط). أدخل بيانات الشركة يدوياً من السجل، ويبقى الطلب ماشي.', 'manual' => true];
-  if (!crm_wathq_rate_ok()) return ['ok' => false, 'err' => 'وصلت لحد الاستعلامات في هذه الساعة. أدخل البيانات يدوياً أو حاول لاحقاً.', 'manual' => true];
+  if (!crm_wathq_ready()) return ['ok' => false, 'err' => 'ربط واثق غير مفعّل بعد (ينتظر الاشتراك ومفتاح الربط). أدخل بيانات الشركة يدوياً من السجل، ويستمر الطلب.', 'manual' => true];
+  if (!crm_wathq_rate_ok()) return ['ok' => false, 'err' => 'وصلت إلى حد الاستعلامات في هذه الساعة. أدخل البيانات يدوياً أو حاول لاحقاً.', 'manual' => true];
   $c = crm_wathq_cfg();
   $ctx = stream_context_create(['http' => ['method' => 'GET', 'timeout' => 12, 'ignore_errors' => true, 'header' => "apiKey: {$c['key']}\r\nAccept: application/json\r\n"]]);
   $raw = @file_get_contents(rtrim($c['url'], '/') . '/' . $num, false, $ctx);

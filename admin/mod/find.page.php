@@ -43,11 +43,11 @@ if ($words) {
 }
 $fN = array_sum(array_map('count', $G));
 ?>
-<header class="top"><div class="tt"><h1>البحث</h1><p><?= $fq === '' ? 'اكتب في خانة البحث فوق: اسم عميل، رقم جوال، رقم سجل أو ضريبي، رقم عقد أو فاتورة أو سند، أو كود معدة.' : ($fN ? $fN . ' نتيجة لـ «' . e($fq) . '»' : 'ما فيش نتايج لـ «' . e($fq) . '». جرّب كلمة أقصر أو جزء من الرقم.') ?></p></div></header>
+<header class="top"><div class="tt"><h1>البحث</h1><p><?= $fq === '' ? 'اكتب في خانة البحث فوق: اسم عميل، رقم جوال، رقم سجل أو ضريبي، رقم عقد أو فاتورة أو سند، أو كود معدة.' : ($fN ? $fN . ' نتيجة لـ «' . e($fq) . '»' : 'لا توجد نتائج لـ «' . e($fq) . '». جرّب كلمة أقصر أو جزء من الرقم.') ?></p></div></header>
 <main class="body">
 <?php foreach ($G as $g => $L): ?>
 <section class="card fnd"><h2><?= e($g) ?> <span class="mu"><?= count($L) ?></span></h2><ul class="lr">
 <?php foreach (array_slice($L, 0, 30) as [$t, $sub, $u]) echo '<li><a href="' . e($u) . '"><span class="x"><b>' . e($t) . '</b><span>' . e($sub) . '</span></span></a></li>'; ?>
-</ul><?php if (count($L) > 30) echo '<p class="mu" style="margin:8px 0 0;font-size:13px">وفيه ' . (count($L) - 30) . ' نتيجة تانية. اكتب كلمة أدق.</p>'; ?></section>
+</ul><?php if (count($L) > 30) echo '<p class="mu" style="margin:8px 0 0;font-size:13px">وهناك ' . (count($L) - 30) . ' نتيجة أخرى. اكتب كلمة أدق.</p>'; ?></section>
 <?php endforeach; ?>
 </main>

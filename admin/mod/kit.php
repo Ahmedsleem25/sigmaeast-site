@@ -13,7 +13,7 @@ function kit_money($v, $d = 2) { return '<span class="num kitm">' . number_forma
 function kit_shade($i, $n) { $t = $n > 1 ? $i / ($n - 1) * .85 : 0; $c0 = [24, 52, 128]; $c1 = [158, 184, 232];
   return sprintf('#%02x%02x%02x', ...array_map(fn($a, $b) => (int)round($a + ($b - $a) * $t), $c0, $c1)); }
 function kit_rank($data) { $v = $data; arsort($v); return array_flip(array_keys($v)); }
-function kit_empty() { return '<p class="kitn">مفيش أرقام بالفلاتر دي.</p>'; }
+function kit_empty() { return '<p class="kitn">لا توجد أرقام بهذه الفلاتر.</p>'; }
 // one item's opening tag: a button that filters, or a link
 function kit_item($tag, $cls, $f, $k, $href, $title) {
   if ($href !== null) return '<a class="' . $cls . '" href="' . e($href) . '" title="' . e($title) . '">';

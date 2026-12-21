@@ -11,7 +11,7 @@ $crcBox = function ($key, $C) use ($hid, $crcMine, $crcRo) {
   $cdoc = $C['cr_doc'] ?? null;
   ob_start(); ?>
 <section class="card" id="crc"><h2><?= $C ? 'السجل التجاري' : 'عميل جديد من السجل التجاري' ?> <?= $d ? '<span class="pill ' . CR_STATE_C[$st] . '">' . CR_STATES[$st] . '</span>' : '<span class="pill plain">لم يُرفع</span>' ?></h2>
-<?php if (!$d): ?><p class="mu" style="margin:0">ارفع السجل التجاري (PDF من وزارة التجارة أفضل) ويقرأ النظام الاسم والرقم الموحد ورقم السجل والنشاط والعنوان والمدينة والمديرين ورمز QR، وتراجعها قبل الحفظ في بيانات العميل.<?php if ($cdoc && !empty($cdoc['req'])) echo ' آخر سجل اعتُمد لهذا العميل جاء من <a href="?q=' . e($cdoc['req']) . '#cr">صفحة الطلب</a> بتاريخ ' . ard(substr($cdoc['at'], 0, 10)) . '.'; ?></p>
+<?php if (!$d): ?><p class="mu" style="margin:0">ارفع السجل التجاري (يُفضّل PDF من وزارة التجارة) ليقرأ النظام الاسم والرقم الموحد ورقم السجل والنشاط والعنوان والمدينة والمديرين ورمز QR، وتراجعها قبل الحفظ في بيانات العميل.<?php if ($cdoc && !empty($cdoc['req'])) echo ' آخر سجل اعتُمد لهذا العميل جاء من <a href="?q=' . e($cdoc['req']) . '#cr">صفحة الطلب</a> بتاريخ ' . ard(substr($cdoc['at'], 0, 10)) . '.'; ?></p>
 <?php else: $F = $d['file']; ?>
 <p class="mu" style="margin:0 0 12px">رفعه <?= e($d['by']) ?> · <?= ard(substr($d['at'], 0, 10)) ?> · <a href="?file=crc&amp;d=<?= e($key) ?>" target="_blank" rel="noopener"><?= e($F['o']) ?></a> <span class="num"><?= files_size($F['size']) ?></span></p>
 <?php if ($st === 'approved'): $rv = $d['review']; ?>

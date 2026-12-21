@@ -74,7 +74,7 @@ function inv_build($c, $m, $tsAll = null, $eqAll = null) {
     elseif ($u === 'month' && $wk) { $units = round($days / 30, 4); $basis = "تقديري: $days يوم ÷ 30"; }
     elseif ($u === 'month' && $rules) { $units = $days >= $dim || $days >= 26 ? 1 : round($days / 26, 4); $basis = $units >= 1 ? 'شهر كامل' : "$days يوم ÷ 26 يوم عمل"; }
     elseif ($u === 'month') { $units = $days >= $dim ? 1 : round($days / $dim, 4); $basis = $days >= $dim ? 'شهر كامل' : "تقديري: $days يوم من $dim"; }
-    elseif ($u === 'day' && $rules && in_array($it['k'] ?? '', ['rent', 'op', 'att'], true)) { $units = $days; $basis = "$days يوم إيجار، وكل يوم في مدة الإيجار بيتحسب يوم كامل"; }
+    elseif ($u === 'day' && $rules && in_array($it['k'] ?? '', ['rent', 'op', 'att'], true)) { $units = $days; $basis = "$days يوم إيجار، وكل يوم في مدة الإيجار يُحسب يوماً كاملاً"; }
     elseif ($u === 'week') { $units = round($days / 7, 4); $basis = "$days يوم ÷ 7"; }
     else {
       $k = ($it['k'] ?? '') === 'att' ? 'att:' . (str_contains($it['label'], SIGMA_ATT['bucket']) ? 'bucket' : 'breaker') : (inv_line_model($it['label']) ?: '*');
@@ -88,9 +88,9 @@ function inv_build($c, $m, $tsAll = null, $eqAll = null) {
       $mk = ($it['k'] ?? '') === 'att' ? 'att:' . (str_contains($it['label'], SIGMA_ATT['bucket']) ? 'bucket' : 'breaker') : (inv_line_model($it['label']) ?: '*');
       $hr = (float)$it['price'] / ($u === 'month' ? 260 : 10); $hl = $u === 'month' ? 'الشهري ÷ 260' : 'اليومي ÷ 10';
       $ot = round(ts_ot(array_values($hd[$mk] ?? []), $std) / $qty, 2); $dw = round(($dn[$mk] ?? 0) / $qty, 2); $fd = $u === 'month' ? round(count($fr[$mk] ?? []) / $qty, 4) : 0;
-      if ($ot > 0) $X[] = ['label' => 'ساعات إضافية · ' . $it['label'], 'qty' => $qty, 'units' => $ot, 'unit' => 'ساعة', 'price' => round($hr, 4), 'k' => 'ot', 'basis' => "فوق $std ساعة في اليوم من التايم شيت، والساعة = $hl" . (($it['k'] ?? '') === 'rent' ? '. نص ساعة السائق الزيادة على المستأجر للسائق مباشرة برة الفاتورة' : ''), 'u' => 'hour'];
-      if ($fd > 0) $X[] = ['label' => 'أيام جمعة · ' . $it['label'], 'qty' => $qty, 'units' => $fd, 'unit' => 'يوم', 'price' => round((float)$it['price'] / 26, 4), 'k' => 'fri', 'basis' => 'يوم الجمعة يوم كامل = الشهري ÷ 26' . (($it['k'] ?? '') === 'rent' ? '. نص يومية السائق على المستأجر للسائق مباشرة برة الفاتورة' : ''), 'u' => 'day'];
-      if ($dw > 0) $X[] = ['label' => 'خصم توقف بسبب سجما · ' . $it['label'], 'qty' => $qty, 'units' => $dw, 'unit' => 'ساعة', 'price' => -round($hr, 4), 'k' => 'down', 'basis' => 'ساعات عطل المعدة من التايم شيت، والساعة = ' . $hl . '. أي توقف تاني بيتحسب تشغيل', 'u' => 'hour'];
+      if ($ot > 0) $X[] = ['label' => 'ساعات إضافية · ' . $it['label'], 'qty' => $qty, 'units' => $ot, 'unit' => 'ساعة', 'price' => round($hr, 4), 'k' => 'ot', 'basis' => "فوق $std ساعة في اليوم من التايم شيت، والساعة = $hl" . (($it['k'] ?? '') === 'rent' ? '. نصف ساعة السائق الإضافية على المستأجر للسائق مباشرة خارج الفاتورة' : ''), 'u' => 'hour'];
+      if ($fd > 0) $X[] = ['label' => 'أيام جمعة · ' . $it['label'], 'qty' => $qty, 'units' => $fd, 'unit' => 'يوم', 'price' => round((float)$it['price'] / 26, 4), 'k' => 'fri', 'basis' => 'يوم الجمعة يوم كامل = الشهري ÷ 26' . (($it['k'] ?? '') === 'rent' ? '. نصف يومية السائق على المستأجر للسائق مباشرة خارج الفاتورة' : ''), 'u' => 'day'];
+      if ($dw > 0) $X[] = ['label' => 'خصم توقف بسبب سجما · ' . $it['label'], 'qty' => $qty, 'units' => $dw, 'unit' => 'ساعة', 'price' => -round($hr, 4), 'k' => 'down', 'basis' => 'ساعات عطل المعدة من التايم شيت، والساعة = ' . $hl . '. أي توقف آخر يُحسب تشغيلاً', 'u' => 'hour'];
     }
   }
   $L = array_merge($L, $X);

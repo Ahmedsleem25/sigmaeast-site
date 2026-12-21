@@ -1,5 +1,5 @@
 <?php
-// All accounts in one page (?p=money), main admin only. Ahmed, 20 Dec 2026: «مفيش جديد وقديم، كله شغل واحد», then «انا عاوز كل الحسابات مع بعض
+// All accounts in one page (?p=money), main admin only. Ahmed, 20 Dec 2026: «لا يوجد جديد وقديم، كله شغل واحد», then «انا عاوز كل الحسابات مع بعض
 // واقدر اضغط علي رقم الفاتوره يجيب ازرار تسديد ... واقدر اغير اي رقم في التسجيل سواء سند او اشعار» and «مافيش قديم ولا جديد كله مع بعض غير منفصل».
 // Every contract, invoice, instalment, credit note, receipt and payment in one list, whatever page it was entered on. Clicking a document
 // number opens it in place with its buttons: record a payment, edit any field, delete with a reason. Each button posts to the action that
@@ -47,7 +47,7 @@ $L = array_values(array_filter($L, fn($x) => ($mc === '' || $x['key'] === $mc) &
 // opening balance of a client's statement: everything billed minus everything collected before the «from» date
 $open = 0.0; if ($mc !== '' && $mfr !== '') { foreach ($MF['bill'] as $x) if ($x['key'] === $mc && $x['d'] < $mfr) $open += $x['a']; foreach ($MF['col'] as $x) if ($x['key'] === $mc && $x['d'] < $mfr) $open -= $x['a']; $open = round($open, 2); }
 // ageing of what is overdue (like Wafeq, Daftra, SMACC and Qoyod): 1-30, 31-60, 61-90 and over 90 days late
-$AGB = ['1-30' => 'من 1 لـ 30 يوم', '31-60' => 'من 31 لـ 60 يوم', '61-90' => 'من 61 لـ 90 يوم', '90+' => 'أكتر من 90 يوم'];
+$AGB = ['1-30' => 'من 1 إلى 30 يوماً', '31-60' => 'من 31 إلى 60 يوماً', '61-90' => 'من 61 إلى 90 يوماً', '90+' => 'أكثر من 90 يوماً'];
 $agOf = fn($dd) => $dd <= 30 ? '1-30' : ($dd <= 60 ? '31-60' : ($dd <= 90 ? '61-90' : '90+'));
 $AG = []; foreach ($MF['late'] as $l) { if ($mc !== '' && $l['key'] !== $mc) continue; $b = $agOf(max(1, (int)$l['days'])); $AG[$l['key']][$b] = ($AG[$l['key']][$b] ?? 0) + $l['amount']; $AG['*'][$b] = ($AG['*'][$b] ?? 0) + $l['amount']; }
 if ($mc !== '') { usort($L, fn($a, $b) => strcmp($a['d'], $b['d']) ?: strcmp($b['dir'], $a['dir'])); $bal = $open; foreach ($L as &$x) { $bal += $x['dir'] === 'bill' ? $x['a'] : -$x['a']; $x['bal'] = round($bal, 2); } unset($x); }
@@ -64,12 +64,12 @@ $methods = function ($cur = 'bank') { $o = ''; foreach (LG_METHODS as $k => $l) 
 $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $LG, $ma, $QD) { $payOpen = !in_array($ma, ['edit', 'view'], true); $edOpen = $ma === 'edit';
   $D = $doc($x['src']); $r = $D['rec']; $act = $here($x['src']) . '#o'; $p = array_pad(explode(':', $x['src'], 3), 3, '');
   $open = $x['u'] !== '' ? '<a class="btn gh sm" href="' . e($x['u']) . '">فتح في صفحته</a>' : '';
-  if (!$r) return '<p class="mu" style="margin:0">البند ده بيتعدل من صفحته. ' . $open . '</p>';
+  if (!$r) return '<p class="mu" style="margin:0">هذا البند يُعدّل من صفحته. ' . $open . '</p>';
   $o = ''; $f = fn($a) => '<form method="post" action="' . e($act) . '">' . $hid($a);
   $box = fn($sum, $body, $op = false, $dg = false) => '<details class="ac"' . ($op ? ' open' : '') . '><summary class="btn ' . ($dg ? 'dg' : ($op ? 's' : 'gh')) . ' sm">' . $sum . '</summary><div class="acb">' . $body . '</div></details>';
   if ($p[0] === 'qy') {
     $k = $p[1];
-    $o .= '<p class="mu sm0" style="margin:0">أي تعديل أو سداد أو حذف هنا بيكون على الصفحة بس، وقيود نفسه ما بيتغيرش، والسحب الجاي من قيود مش هيرجّع تعديلك.</p>';
+    $o .= '<p class="mu sm0" style="margin:0">أي تعديل أو سداد أو حذف هنا يكون على الصفحة فقط، ولا يتغير قيود نفسه، والسحب التالي من قيود لن يُلغي تعديلك.</p>';
     if ($k === 'inv') {
       $o .= '<div class="acs"><span>الإجمالي <b class="num">' . number_format($r['total'], 2) . '</b></span><span>المدفوع <b class="num">' . number_format($r['paid'], 2) . '</b></span><span>المستحق <b class="num">' . number_format($r['due'], 2) . '</b></span>'
         . ($r['ret'] > 0.009 ? '<span>حجز جودة الأعمال <b class="num">' . number_format($r['ret'], 2) . '</b></span>' : '') . '<span>يستحق في <b>' . ard($r['due_on'] ?? '') . '</b></span></div>';
@@ -79,15 +79,15 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
           . '<label>المبلغ (ريال)<input name="amount" required inputmode="decimal" dir="ltr" value="' . $num2($r[$from]) . '"></label>'
           . '<label>تاريخ السداد<input type="date" name="date" required max="' . $today . '" value="' . $today . '"></label>'
           . ($r['due'] > 0.009 && $r['ret'] > 0.009 ? '<label>من<select name="from"><option value="due">المستحق (' . number_format($r['due'], 2) . ')</option><option value="ret">حجز جودة الأعمال (' . number_format($r['ret'], 2) . ')</option></select></label>' : '<input type="hidden" name="from" value="' . $from . '">')
-          . '<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="' . e(qy_next_rv($QD)) . ' لوحده لو سبته فاضي"></label>'
+          . '<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="' . e(qy_next_rv($QD)) . ' تلقائياً إذا تركته فارغاً"></label>'
           . '<label class="w2">ملاحظة<input name="note" maxlength="200" placeholder="مثال: تحويل بنكي"></label></div>'
-          . '<p class="acts"><button>تسجيل السداد</button></p><p class="mu sm0">بيزوّد المدفوع على الفاتورة ويقلّل المتبقي، وبيضيف سند قبض مربوط بيها، والقيم اللي قبل كده بتتحفظ في سجلها.</p></form>';
+          . '<p class="acts"><button>تسجيل السداد</button></p><p class="mu sm0">يزيد المدفوع على الفاتورة ويقلل المتبقي، ويضيف سند قبض مربوطاً بها، والقيم السابقة تُحفظ في سجلها.</p></form>';
         $o .= $box('تسديد', $body, $payOpen);
       }
     }
     $body = $f('qy_edit') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4">';
     foreach (QY_EDIT[$k] as $fl => $lbl) { $v = $r[$fl] ?? '';
-      if ($fl === 'draft') $body .= '<label class="ck"><input type="checkbox" name="draft" value="1"' . (!empty($v) ? ' checked' : '') . '> مسودة (ما بتتحسبش)</label>';
+      if ($fl === 'draft') $body .= '<label class="ck"><input type="checkbox" name="draft" value="1"' . (!empty($v) ? ' checked' : '') . '> مسودة (لا تُحسب)</label>';
       elseif ($fl === 'ref') $body .= '<label>' . $lbl . '<input name="ref" required maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" value="' . e($v) . '"></label>';
       elseif ($fl === 'desc') $body .= '<label class="w2">' . $lbl . '<input name="desc" maxlength="300" value="' . e($v) . '"></label>';
       elseif (in_array($fl, ['date', 'due_on', 'ret_on'], true)) $body .= '<label>' . $lbl . '<input type="date" name="' . $fl . '" value="' . e($v) . '"' . ($fl === 'date' ? ' required' : '') . '></label>';
@@ -96,7 +96,7 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
     $body .= $why() . '</div><p class="acts"><button>حفظ التعديل</button></p></form>';
     $o .= $box('تعديل', $body, $edOpen);
     $o .= '<div><a class="btn gh sm" target="_blank" rel="noopener" href="' . e($here($x['src'], ['a' => 'print'])) . '">طباعة ' . QY_KINDS[$k] . '</a></div>';
-    $o .= $box('حذف', $f('qy_del') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف ' . QY_KINDS[$k] . ' ' . e($r['ref']) . '</button></p><p class="mu sm0">نسخته بتفضل محفوظة في الملف مع السبب.</p></form>', false, true);
+    $o .= $box('حذف', $f('qy_del') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف ' . QY_KINDS[$k] . ' ' . e($r['ref']) . '</button></p><p class="mu sm0">تبقى نسخته محفوظة في الملف مع السبب.</p></form>', false, true);
     if (!empty($r['hist'])) { $hh = ''; foreach (array_reverse($r['hist']) as $h) $hh .= '<li><small class="mu">' . e(substr($h['at'], 0, 16)) . ' · ' . e($h['by']) . '</small> ' . e($h['why']) . '</li>'; $o .= $box('سجل التعديلات (' . count($r['hist']) . ')', '<ul class="ach">' . $hh . '</ul>'); }
   } elseif ($p[0] === 'lg' && $p[1] === 'ctr') {
     $paid = lg_paid($LG, $r['id']);
@@ -109,7 +109,7 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
       . '<label>من<input type="date" name="from" value="' . e($r['from'] ?? '') . '"></label><label>إلى<input type="date" name="to" value="' . e($r['to'] ?? '') . '"></label>'
       . '<label>القيمة (ريال)<input name="total" required inputmode="decimal" dir="ltr" value="' . $num2($r['total']) . '"></label><label class="w2">المعدات<input name="eq" maxlength="300" value="' . e($r['eq'] ?? '') . '"></label>'
       . '<label>الموقع<input name="site" maxlength="160" value="' . e($r['site'] ?? '') . '"></label><label class="w2">ملاحظة<input name="note" maxlength="400" value="' . e($r['note'] ?? '') . '"></label></div><p class="acts"><button>حفظ التعديل</button></p></form>', $edOpen);
-    $o .= $box('حذف', $paid > 0.009 ? '<p class="mu sm0" style="margin:0">على العقد ده دفعات مسجلة. احذف دفعاته الأول من تبويب «السندات والتحصيل»، وبعدين احذف العقد.</p>'
+    $o .= $box('حذف', $paid > 0.009 ? '<p class="mu sm0" style="margin:0">على هذا العقد دفعات مسجلة. احذف دفعاته أولاً من تبويب «السندات والتحصيل»، ثم احذف العقد.</p>'
       : $f('lg_ctr_del') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="reason" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف العقد</button></p></form>', false, true);
   } elseif ($p[0] === 'lg' && $p[1] === 'pay') {
     $o .= $box('تعديل', $f('lg_pay_save') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><input type="hidden" name="lc" value="' . e($r['lc'] ?? '') . '"><input type="hidden" name="cid" value="' . e($r['cid']) . '"><div class="form w4">'
@@ -123,8 +123,8 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
       . '<label>المبلغ (ريال)<input name="amount" required inputmode="decimal" dir="ltr" value="' . $num2($D['rem']) . '"></label><label>تاريخ السداد<input type="date" name="date" required max="' . $today . '" value="' . $today . '"></label>'
       . '<label class="w2">رقم السند أو المرجع<input name="ref" maxlength="80"></label></div><p class="acts"><button>تسجيل السداد</button></p></form>', $payOpen);
     $o .= '<div><a class="btn gh sm" href="?p=inv&i=' . e($r['id']) . '">تعديل الفاتورة (الرقم والتواريخ والبنود والأسعار والضريبة)</a></div>';
-    if ($r['state'] !== 'void') $o .= $box('إلغاء الفاتورة', inv_paid_sum($r) > 0 ? '<p class="mu sm0" style="margin:0">على الفاتورة مبلغ محصّل. سجّل رده الأول من صفحتها، وبعدين ألغها.</p>'
-      : $f('inv_void') . '<input type="hidden" name="i" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الإلغاء<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">إلغاء الفاتورة</button></p><p class="mu sm0">الفاتورة الصادرة بتتلغي بسبب مكتوب وبتفضل في سجلها، ما بتتمسحش.</p></form>', false, true);
+    if ($r['state'] !== 'void') $o .= $box('إلغاء الفاتورة', inv_paid_sum($r) > 0 ? '<p class="mu sm0" style="margin:0">على الفاتورة مبلغ محصّل. سجّل ردّه أولاً من صفحتها، ثم ألغها.</p>'
+      : $f('inv_void') . '<input type="hidden" name="i" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الإلغاء<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">إلغاء الفاتورة</button></p><p class="mu sm0">الفاتورة الصادرة تُلغى بسبب مكتوب وتبقى في سجلها، ولا تُحذف.</p></form>', false, true);
   }
   return $o . ($open !== '' ? '<div>' . $open . '</div>' : '');
 };
@@ -161,13 +161,13 @@ if ($ma === 'print' && preg_match('/^qy:(inv|rcpt|crn):/', $mo)) { $PD = $doc($m
     echo '<style>.qps{background:#fff;max-width:820px;margin:0 auto;padding:28px 32px;border:1px solid var(--line,#e5e7eb);border-radius:12px}.qph{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid #13263f;padding-bottom:14px}.qph div{display:flex;flex-direction:column;gap:3px}.qph b{font-size:19px;color:#13263f}.qph small{color:#555;font-size:12.5px}.qph img{height:64px}.qps h1{font-size:22px;color:#13263f;margin:20px 0 12px}.qpt{width:100%;border-collapse:collapse;margin:0 0 14px}.qpt th,.qpt td{text-align:start;padding:9px 10px;border-bottom:1px solid #eef0f3;font-size:14px;vertical-align:top}.qpt th{width:190px;color:#555;font-weight:500}.qpm{max-width:420px;margin-inline-start:auto}.qpb{background:#f6f8fb;padding:10px 12px;border-radius:8px;font-size:13.5px}.qpn{color:#777;font-size:12px;margin:18px 0 0}@media print{.side,.top,.noprint,.gbar{display:none!important}.qps{border:0;padding:0;max-width:none}body,.body{background:#fff}}</style>';
     return; } }
 ?>
-<header class="top"><div class="tt"><h1>كل الحسابات<?= $R ? ' · ' . e($R['name']) : '' ?></h1><p>كل الفواتير والعقود والإشعارات والسندات في مكان واحد. اضغط على رقم أي مستند أو على 👁 عشان تسدده أو تعدّل أي رقم فيه، رقم السند كمان.</p></div><div class="acts noprint"><button type="button" class="btn gh sm" onclick="window.print()">طباعة / PDF</button><?= $R ? ' <a class="btn gh sm" href="?p=money">رجوع لكل العملاء</a>' : '' ?></div></header>
+<header class="top"><div class="tt"><h1>كل الحسابات<?= $R ? ' · ' . e($R['name']) : '' ?></h1><p>كل الفواتير والعقود والإشعارات والسندات في مكان واحد. اضغط على رقم أي مستند أو على 👁 لتسديده أو تعديل أي رقم فيه، بما فيه رقم السند.</p></div><div class="acts noprint"><button type="button" class="btn gh sm" onclick="window.print()">طباعة / PDF</button><?= $R ? ' <a class="btn gh sm" href="?p=money">رجوع لكل العملاء</a>' : '' ?></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(تم|حُفظ|أُضيف|حُذف)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if (($Q['new'] ?? '') === 'rv' && !$R): // «+» beside «سندات العملاء»: choose the client, then the receipt form opens on their open invoices
-$rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="card" id="rv"><h2>سند قبض جديد</h2><?php if (!$rvC) echo '<p class="mu" style="margin:0">مفيش عميل عليه فواتير مفتوحة.</p>'; else { ?>
-<form method="get" class="form" style="align-items:end"><input type="hidden" name="p" value="money"><input type="hidden" name="tab" value="rcpt"><input type="hidden" name="new" value="rv"><label class="w2">العميل<select name="c" required><option value="">اختار العميل</option><?php foreach ($rvC as $k => $r) echo '<option value="' . e($k) . '">' . e($r['name']) . ' · متبقي ' . number_format($r['rem'], 2) . '</option>'; ?></select></label><button>التالي</button></form>
-<p class="mu" style="font-size:13px;margin:8px 0 0">السند بياخد رقم الموقع اللي عليه الدور (<span class="en"><?= e(qy_next_rv($QD)) ?></span>)، منفصل عن ترقيم قيود.</p><?php } ?></section><?php endif; ?>
+$rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="card" id="rv"><h2>سند قبض جديد</h2><?php if (!$rvC) echo '<p class="mu" style="margin:0">لا يوجد عميل عليه فواتير مفتوحة.</p>'; else { ?>
+<form method="get" class="form" style="align-items:end"><input type="hidden" name="p" value="money"><input type="hidden" name="tab" value="rcpt"><input type="hidden" name="new" value="rv"><label class="w2">العميل<select name="c" required><option value="">اختر العميل</option><?php foreach ($rvC as $k => $r) echo '<option value="' . e($k) . '">' . e($r['name']) . ' · متبقي ' . number_format($r['rem'], 2) . '</option>'; ?></select></label><button>التالي</button></form>
+<p class="mu" style="font-size:13px;margin:8px 0 0">يأخذ السند رقم الموقع التالي في التسلسل (<span class="en"><?= e(qy_next_rv($QD)) ?></span>)، منفصل عن ترقيم قيود.</p><?php } ?></section><?php endif; ?>
 <form method="get" class="card hm-f" style="margin:0"><input type="hidden" name="p" value="money"><?= $mtab !== 'inv' ? '<input type="hidden" name="tab" value="' . $mtab . '">' : '' ?>
  <label><span>العميل</span><select name="c" onchange="this.form.submit()"><option value="">كل العملاء</option><?php foreach ($cl as $k => $r) echo '<option value="' . e($k) . '"' . ($k === $mc ? ' selected' : '') . '>' . e($r['name']) . '</option>'; ?></select></label>
  <label><span>النوع</span><select name="t"><option value="">كل الأنواع</option><?php foreach ($MT as $k => $l) echo '<option value="' . $k . '"' . ($k === $mt ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
@@ -186,12 +186,12 @@ $rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="
  <dt>ملف العميل</dt><dd><?= $R['link'] !== '' ? '<a href="' . e($R['link']) . '">فتح</a>' : '—' ?></dd></dl></div></section>
 <div class="kpis k5">
  <div class="kpi"><span>الرصيد الختامي</span><b><?= number_format($open + $sB - $sC, 2) ?></b><small>ريال<?= $mfr !== '' ? ' · رصيد أول المدة ' . number_format($open, 2) : ' · الفواتير ناقص السداد' ?></small></div>
- <div class="kpi wr"><span>إجمالي المستحق</span><b><?= number_format($R['rem'], 2) ?></b><small>ريال · لحد النهاردة</small></div>
+ <div class="kpi wr"><span>إجمالي المستحق</span><b><?= number_format($R['rem'], 2) ?></b><small>ريال · حتى اليوم</small></div>
  <div class="kpi dg"><span>متأخرة</span><b><?= number_format($R['late'], 2) ?></b><small>ريال</small></div>
  <div class="kpi"><span>عدد الفواتير والعقود</span><b><?= $invN ?></b><small>&nbsp;</small></div>
  <div class="kpi ok"><span>مجموع كل الفواتير والعقود</span><b><?= number_format($invS, 2) ?></b><small>ريال</small></div>
 </div>
-<?php $gap = round(($open + $sB - $sC) - $R['rem'], 2); if ($mfr . $mto . $mt . $ms === '' && abs($gap) > 1) echo '<p class="msg e">الرصيد الختامي من كشف الحساب ' . ($gap > 0 ? 'أكبر' : 'أقل') . ' من المتبقي على الفواتير بـ ' . number_format(abs($gap), 2) . ' ريال. الفرق ده غالباً حجز جودة أعمال، أو سند قبض أو إشعار دائن اتسجل على الفاتورة ومش موجود كمستند. راجع تبويب «كشف حساب».</p>'; ?>
+<?php $gap = round(($open + $sB - $sC) - $R['rem'], 2); if ($mfr . $mto . $mt . $ms === '' && abs($gap) > 1) echo '<p class="msg e">الرصيد الختامي من كشف الحساب ' . ($gap > 0 ? 'أكبر' : 'أقل') . ' من المتبقي على الفواتير بـ ' . number_format(abs($gap), 2) . ' ريال. هذا الفرق غالباً حجز جودة أعمال، أو سند قبض أو إشعار دائن سُجّل على الفاتورة وغير موجود كمستند. راجع تبويب «كشف حساب».</p>'; ?>
 <?php // the client's contracts (Ahmed, 20 Dec 2026: «مع اضافه خانه العقود»): one line each, opening its invoices
 require_once __DIR__ . '/../../api/qc-lib.php'; $rCtr = $CL ? array_filter((array)($QD['ctr'] ?? []), fn($c) => !empty($c['refs']) && ($QD['cus'][$c['code']]['cid'] ?? '') === $CL['id']) : [];
 $ctrTbl = '<div class="tbl"><table class="acc"><thead><tr><th>رقم العقد</th><th>العقد</th><th>الفواتير</th><th>القيمة</th><th>المدفوع</th><th>المتبقي</th><th>الحالة</th><th>الخيارات</th></tr></thead><tbody>';
@@ -203,25 +203,25 @@ $ctrTbl .= '</tbody></table></div><p class="acfoot">يتم عرض ' . count($rCt
 $OPN = []; if ($CL) foreach ($QD['inv'] as $i) if (empty($i['draft']) && ($QD['cus'][$i['code']]['cid'] ?? '') === $CL['id'] && $i['due'] + $i['ret'] > 0.009) $OPN[] = $i;
 usort($OPN, fn($a, $b) => strcmp($a['date'], $b['date']));
 $newRv = ($Q['new'] ?? '') === 'rv';
-if ($newRv && !$OPN) echo '<p class="msg e" id="rv">مفيش فواتير مفتوحة على ' . e($R['name']) . ' يتعمل عليها سند قبض.</p>';
+if ($newRv && !$OPN) echo '<p class="msg e" id="rv">لا توجد فواتير مفتوحة على ' . e($R['name']) . ' يتعمل عليها سند قبض.</p>';
 if (count($OPN) > 1 || ($newRv && $OPN)): ?>
-<details class="card ac acm noprint" id="rv"<?= ($Q['new'] ?? '') === 'rv' ? ' open' : '' ?>><summary class="btn s sm">سند قبض على أكتر من فاتورة</summary><div class="acb">
+<details class="card ac acm noprint" id="rv"<?= ($Q['new'] ?? '') === 'rv' ? ' open' : '' ?>><summary class="btn s sm">سند قبض على أكثر من فاتورة</summary><div class="acb">
 <form method="post" action="<?= e($here()) ?>"><?= $hid('qy_pay_many') ?>
-<div class="form w4"><label>المبلغ اللي اتدفع (ريال)<input id="mtot" inputmode="decimal" dir="ltr" placeholder="مثال: 50000"></label><label>تاريخ السداد<input type="date" name="date" required max="<?= $today ?>" value="<?= $today ?>"></label>
-<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="<?= e(qy_next_rv($QD)) ?> لوحده لو سبته فاضي"></label><label>ملاحظة<input name="note" maxlength="200"></label></div>
-<p style="margin:10px 0"><button type="button" class="btn gh sm" id="mauto">وزّع على الأقدم الأول</button> <span class="mu" style="font-size:13px">أو اكتب المبلغ قدام كل فاتورة بإيدك.</span></p>
+<div class="form w4"><label>المبلغ المدفوع (ريال)<input id="mtot" inputmode="decimal" dir="ltr" placeholder="مثال: 50000"></label><label>تاريخ السداد<input type="date" name="date" required max="<?= $today ?>" value="<?= $today ?>"></label>
+<label>رقم السند<input name="rno" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="<?= e(qy_next_rv($QD)) ?> تلقائياً إذا تركته فارغاً"></label><label>ملاحظة<input name="note" maxlength="200"></label></div>
+<p style="margin:10px 0"><button type="button" class="btn gh sm" id="mauto">وزّع على الأقدم أولاً</button> <span class="mu" style="font-size:13px">أو اكتب المبلغ أمام كل فاتورة يدوياً.</span></p>
 <div class="tbl"><table><thead><tr><th>الفاتورة</th><th>التاريخ</th><th>يستحق في</th><th>المتبقي (ريال)</th><th>المبلغ من السند</th></tr></thead><tbody>
 <?php foreach ($OPN as $i) echo '<tr><td class="en">' . e($i['ref']) . '</td><td>' . ard($i['date']) . '</td><td>' . ard($i['due_on'] ?? '') . '</td><td class="num">' . number_format($i['due'] + $i['ret'], 2) . '</td><td><input name="alloc[' . e($i['ref']) . ']" class="mal" data-max="' . $num2($i['due'] + $i['ret']) . '" inputmode="decimal" dir="ltr" style="width:130px"></td></tr>'; ?>
 </tbody><tfoot><tr><th colspan="4">إجمالي السند</th><th class="num" id="msum">0.00</th></tr></tfoot></table></div>
-<p class="acts"><button>تسجيل السند</button></p><p class="mu sm0">سند واحد بيتسجل، وكل فاتورة بيقل المتبقي عليها بالمبلغ اللي قدامها (من المستحق الأول وبعدين من حجز الجودة)، والقيم اللي قبل كده بتتحفظ في سجلها.</p></form>
+<p class="acts"><button>تسجيل السند</button></p><p class="mu sm0">يُسجّل سند واحد، ويقل المتبقي على كل فاتورة بالمبلغ المقابل لها (من المستحق أولاً ثم من حجز الجودة)، والقيم السابقة تُحفظ في سجلها.</p></form>
 <script>(function(){const I=[...document.querySelectorAll('.mal')],S=document.getElementById('msum'),n=v=>parseFloat(String(v||'0').replace(/,/g,''))||0,up=()=>S.textContent=I.reduce((a,x)=>a+n(x.value),0).toFixed(2);I.forEach(x=>x.oninput=up);document.getElementById('mauto').onclick=()=>{let t=n(document.getElementById('mtot').value);I.forEach(x=>{const m=n(x.dataset.max),v=Math.min(m,Math.max(0,t));x.value=v>0?v.toFixed(2):'';t=Math.round((t-v)*100)/100});up()}})();</script>
 </div></details>
 <?php endif; ?>
 <?php else: ?>
 <div class="kpis">
- <div class="kpi"><span>المطلوب (عقود وفواتير)</span><b><?= number_format($sB, 2) ?></b><small>ريال · في القايمة دي</small></div>
- <div class="kpi ok"><span>المحصّل</span><b><?= number_format($sC, 2) ?></b><small>ريال · في القايمة دي</small></div>
- <div class="kpi wr"><span>المتبقي</span><b><?= number_format($T['rem'], 2) ?></b><small>ريال · لحد النهاردة</small></div>
+ <div class="kpi"><span>المطلوب (عقود وفواتير)</span><b><?= number_format($sB, 2) ?></b><small>ريال · في هذه القائمة</small></div>
+ <div class="kpi ok"><span>المحصّل</span><b><?= number_format($sC, 2) ?></b><small>ريال · في هذه القائمة</small></div>
+ <div class="kpi wr"><span>المتبقي</span><b><?= number_format($T['rem'], 2) ?></b><small>ريال · حتى اليوم</small></div>
  <div class="kpi dg"><span>المتأخر</span><b><?= number_format($T['late'], 2) ?></b><small>ريال</small></div>
 </div>
 <?php if (!empty($AG['*'])): $AGc = array_filter($AG, fn($v, $k) => $k !== '*', ARRAY_FILTER_USE_BOTH); uasort($AGc, fn($a, $b) => array_sum($b) <=> array_sum($a)); ?>
@@ -233,7 +233,7 @@ if (count($OPN) > 1 || ($newRv && $OPN)): ?>
 <section class="card"><nav class="tabs acx"><?php $tabN['ctr'] = count($rCtr ?? []); $TBR = ['inv' => 'الفواتير', 'rcpt' => 'السندات', 'all' => 'كشف حساب']; foreach ($TABS as $k => $tb) if ($k !== 'ctr' || $R) echo '<a href="' . e($here('', ['tab' => $k === 'inv' ? '' : $k, 'st' => ''])) . '"' . ($k === $mtab ? ' aria-current="page"' : '') . '>' . ($k === 'all' && !$R ? 'كل الحركات' : ($R && isset($TBR[$k]) ? $TBR[$k] : $tb[0])) . ' <span class="num">' . $tabN[$k] . '</span></a>'; ?></nav>
 <?php if ($stList): ?><form method="get" class="acf"><?php foreach (['p' => 'money', 'c' => $mc, 't' => $mt, 'fr' => $mfr, 'to' => $mto, 's' => $ms, 'tab' => $mtab === 'inv' ? '' : $mtab] as $k => $v) if ($v !== '') echo '<input type="hidden" name="' . $k . '" value="' . e($v) . '">'; ?>
 <select name="st" onchange="this.form.submit()" aria-label="الحالة"><option value="">الحالة: الكل</option><?php foreach (array_keys($stList) as $s0) echo '<option' . ($s0 === $mst ? ' selected' : '') . '>' . e($s0) . '</option>'; ?></select> <noscript><button class="btn gh sm">عرض</button></noscript></form><?php endif; ?>
-<?php if ($mtab === 'ctr') echo $rCtr ? $ctrTbl : '<p class="mu">مفيش عقود مسجلة للعميل ده.</p>'; elseif (!$TL) echo '<p class="mu">مفيش بنود هنا بالفلاتر دي.</p>'; else {
+<?php if ($mtab === 'ctr') echo $rCtr ? $ctrTbl : '<p class="mu">لا توجد عقود مسجلة لهذا العميل.</p>'; elseif (!$TL) echo '<p class="mu">لا توجد بنود هنا بهذه الفلاتر.</p>'; else {
 $stmt = $mtab === 'all' && $R; $nc = 5 + ($R ? 0 : 1) + ($stmt ? 2 : 0) + ($mtab === 'all' && !$R ? 1 : 0) + ($mtab === 'inv' && !$stmt ? 1 : 0);
 // the buttons beside each row, like Qoyod's: show, pay, print, edit (each opens the same panel the number opens, at the step asked for)
 $SV = ['view' => '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', 'pay' => '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18M7 15h3"/>',
@@ -261,8 +261,8 @@ foreach ($show as $x) { $D = $doc($x['src']); $no = $D['no'] !== '' ? $D['no'] :
   if ($isO) echo '<tr class="acp"><td colspan="' . $nc . '"><div class="acw"><b>' . e($MT[$x['t']] ?? '') . ' <span class="en">' . e($no) . '</span></b> <span class="mu">' . e($MF['rows'][$x['key']]['name'] ?? '') . '</span> <a class="btn gh sm" href="' . e($here()) . '">إغلاق</a><div class="acr">' . $panel($x) . '</div></div></td></tr>';
 } ?>
 </tbody></table></div>
-<p class="acfoot">يتم عرض <?= count($show) ?> <?= $mtab === 'inv' ? 'فاتورة وعقد' : ($mtab === 'crn' ? 'إشعار ومرتجع' : ($mtab === 'rcpt' ? 'سند وتحصيل' : 'حركة')) ?><?= count($TL) > count($show) ? ' من ' . count($TL) . ' (اختار عميل أو فترة عشان تشوف الباقي)' : '' ?><?= $stmt ? ' · الرصيد الختامي: ' . number_format($open + $sB - $sC, 2) . ' ريال' : '' ?></p><?php } ?>
-<p class="mu" style="font-size:13px;margin:10px 0 0">الإشعار الدائن بيقلل المطلوب، والاسترداد بيقلل المحصّل. المتبقي والمتأخر محسوبين زي «الملخص المالي».</p></section>
+<p class="acfoot">يتم عرض <?= count($show) ?> <?= $mtab === 'inv' ? 'فاتورة وعقد' : ($mtab === 'crn' ? 'إشعار ومرتجع' : ($mtab === 'rcpt' ? 'سند وتحصيل' : 'حركة')) ?><?= count($TL) > count($show) ? ' من ' . count($TL) . ' (اختر عميلاً أو فترة لعرض الباقي)' : '' ?><?= $stmt ? ' · الرصيد الختامي: ' . number_format($open + $sB - $sC, 2) . ' ريال' : '' ?></p><?php } ?>
+<p class="mu" style="font-size:13px;margin:10px 0 0">الإشعار الدائن يقلل المطلوب، والاسترداد يقلل المحصّل. المتبقي والمتأخر محسوبان كما في «الملخص المالي».</p></section>
 </main>
 <style>.acc .dno{font-weight:700;color:#1d4ed8;text-decoration:underline;text-underline-offset:3px}.acc .l2{display:block;font-size:12px;color:var(--mu);margin-top:2px;max-width:340px}.acc tr.on td{background:var(--chip)}
 .acc .ibs{display:inline-grid;grid-template-columns:repeat(2,34px);gap:6px}.acc .ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:32px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--ink2);background:#fff}.acc .ib:hover{color:var(--ink);border-color:var(--ink2)}.acc .ib-pay{color:#0f7a4a}

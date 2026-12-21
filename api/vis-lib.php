@@ -18,7 +18,7 @@ function vis_funnel($visits, $clicks, $reqs, $from) {
   foreach ($clicks as $c) if (substr($c['ts'] ?? '', 0, 10) >= $from && isset(VIS_CONTACT[$c['kind'] ?? '']) && !vis_is_bot($c, $bots)) $cu[$c['v'] ?? ''] = 1;
   $rq = array_filter($reqs, fn($r) => substr($r['ts'] ?? '', 0, 10) >= $from);
   $q = 0; $k = 0; foreach ($rq as $r) { if (function_exists('sd_latest') && sd_latest($r['id'])) $q++; if (function_exists('sd_contract_of') && sd_contract_of($r['id'])) $k++; }
-  $S = [['زيارة', count($u), 'زوار مختلفون'], ['نقرة تواصل', count($cu), 'زوار ضغطوا واتساب أو اتصال أو إيميل أو البروفايل'], ['طلب مسجل', count($rq), 'كل الطلبات المسجلة في الفترة'], ['عرض سعر', $q, 'طلبات اتصدر لها عرض'], ['عقد', $k, 'طلبات ليها عقد']];
+  $S = [['زيارة', count($u), 'زوار مختلفون'], ['نقرة تواصل', count($cu), 'زوار ضغطوا واتساب أو اتصال أو إيميل أو البروفايل'], ['طلب مسجل', count($rq), 'كل الطلبات المسجلة في الفترة'], ['عرض سعر', $q, 'طلبات صدر لها عرض'], ['عقد', $k, 'طلبات لها عقد']];
   foreach ($S as $i => &$s) $s[3] = $i && $S[$i - 1][1] ? round($s[1] / $S[$i - 1][1] * 100) : null; unset($s);
   return ['steps' => $S, 'bots' => $bv];
 }

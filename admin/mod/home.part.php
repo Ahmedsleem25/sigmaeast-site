@@ -51,7 +51,7 @@ $ago = function ($ts) { $h = max(0, (int)floor((time() - strtotime($ts)) / 3600)
 $pct = fn($a, $b) => $b ? round(($a - $b) / $b * 100) : null;
 $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل العرض' => 'wr', 'وافق العميل' => 'ok', 'طلب تعديل' => 'wr', 'تم التسليم' => 'ok', 'تم التحصيل' => 'ok', 'ملغي' => 'dg'];
 ?>
-<header class="top"><div class="tt"><h1><?= $hour < 12 ? 'صباح الخير' : 'مساء الخير' ?></h1><p><?= $AR_D[(int)date('w')] ?> <?= ard($today) ?> · <?= $todo ? 'عندك ' . count($todo) . ' أمور تحتاج متابعة' : 'لا توجد أمور متأخرة اليوم' ?></p></div><?php if ($canReq): ?><a class="btn" href="?p=req#add">+ طلب جديد</a><?php endif; ?></header>
+<header class="top"><div class="tt"><h1><?= $hour < 12 ? 'صباح الخير' : 'مساء الخير' ?></h1><p><?= $AR_D[(int)date('w')] ?> <?= ard($today) ?> · <?= $todo ? 'لديك ' . count($todo) . ' أمور تحتاج متابعة' : 'لا توجد أمور متأخرة اليوم' ?></p></div><?php if ($canReq): ?><a class="btn" href="?p=req#add">+ طلب جديد</a><?php endif; ?></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php $tdS = $todo; usort($tdS, fn($a, $b) => (['dg' => 0, 'wr' => 1, 'pr' => 2, 'ok' => 3][$a[0]] ?? 4) <=> (['dg' => 0, 'wr' => 1, 'pr' => 2, 'ok' => 3][$b[0]] ?? 4)); ?>
@@ -70,8 +70,8 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  $hMv = fn($x) => ['k' => $x['key'], 'd' => $x['d'], 'a' => $x['a'], 'w' => $x['w'], 't' => $x['t'] ?? '', 'u' => $x['u'] ?? ''];
  $hData = ['today' => $today, 'stl' => CFU_ST, 'rows' => $hRows, 'late' => array_map(fn($x) => $hIt($x, 'since'), $HF['late']), 'next' => array_map(fn($x) => $hIt($x, 'on'), $HF['next']), 'col' => array_map($hMv, $HF['col']), 'bill' => array_map($hMv, $HF['bill'])];
  $hKs = $hRows; uasort($hKs, fn($a, $b) => strcmp($a['n'], $b['n'])); $hYrs = []; foreach (array_merge($HF['col'], $HF['bill']) as $x) $hYrs[substr($x['d'], 0, 4)] = 1; $hYrs[substr($today, 0, 4)] = 1; krsort($hYrs); ?>
-<section class="card hmoney" id="hm" aria-label="التحصيل والعملاء"><h2>التحصيل والعملاء <span class="mu">كل العقود والفواتير · للعرض بس</span> <a href="?p=fin">الملخص المالي</a></h2>
-<form class="hm-f" role="search" aria-label="فلاتر الفلوس" onsubmit="return false">
+<section class="card hmoney" id="hm" aria-label="التحصيل والعملاء"><h2>التحصيل والعملاء <span class="mu">كل العقود والفواتير · للعرض فقط</span> <a href="?p=fin">الملخص المالي</a></h2>
+<form class="hm-f" role="search" aria-label="فلاتر المبالغ" onsubmit="return false">
  <label><span>العميل</span><select id="hmK"><option value="">كل العملاء</option><?php foreach ($hKs as $k => $r) echo '<option value="' . e($k) . '">' . e($r['n']) . '</option>'; ?></select></label>
  <label class="hm-s"><span class="sr">بحث باسم العميل</span><input type="search" id="hmQ" placeholder="ابحث باسم العميل" autocomplete="off"></label>
  <div class="hm-pd"><label><span>فترة التحصيل</span><select id="hmPm"><option value="">كل الفترات</option><option value="range">من تاريخ لتاريخ</option><option value="month">شهر</option><option value="year">سنة</option></select></label>
@@ -79,7 +79,7 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
   <label data-pm="month" hidden><span>الشهر</span><input type="month" id="hmMo" value="<?= substr($today, 0, 7) ?>"></label>
   <label data-pm="year" hidden><span>السنة</span><select id="hmYr"><?php foreach ($hYrs as $y => $_) echo '<option' . ($y == substr($today, 0, 4) ? ' selected' : '') . '>' . e($y) . '</option>'; ?></select></label></div>
  <nav class="tabs" id="hmT" aria-label="حالة العميل"><a href="#hm" data-t="" aria-current="page">الكل</a><a href="#hm" data-t="late">متأخر</a><a href="#hm" data-t="run">شغّال</a><a href="#hm" data-t="done">منتهي</a></nav>
- <label><span>عمر التأخير</span><select id="hmA"><option value="">كل المتأخرات</option><option value="0-30">أقل من 30 يوم</option><option value="31-90">من 31 لـ 90 يوم</option><option value="91-180">من 91 لـ 180 يوم</option><option value="181-99999">أكتر من 180 يوم</option></select></label>
+ <label><span>عمر التأخير</span><select id="hmA"><option value="">كل المتأخرات</option><option value="0-30">أقل من 30 يوم</option><option value="31-90">من 31 إلى 90 يوماً</option><option value="91-180">من 91 إلى 180 يوماً</option><option value="181-99999">أكثر من 180 يوماً</option></select></label>
  <label><span>مواعيد السداد</span><select id="hmP"><option value="7">خلال 7 أيام</option><option value="30" selected>خلال 30 يوم</option><option value="90">خلال 3 شهور</option><option value="365">خلال سنة</option><option value="99999">كل المواعيد</option></select></label>
  <button type="button" class="btn s sm" id="hmR" hidden>مسح الفلاتر</button>
 </form>
@@ -96,15 +96,15 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  <figure class="w2"><figcaption>التحصيل شهر بشهر <span class="mu" id="hmC4n"></span> <span class="mu">· قف على الشهر لملخصه، واضغط عليه لتفاصيله</span></figcaption><div id="hmC4"></div><div id="hmC4d" class="hm-md" hidden></div></figure>
  <figure><figcaption>المدفوع والمتبقي</figcaption><div id="hmC1" class="hm-d"></div></figure>
  <figure><figcaption>أعمار المتأخرات <span class="mu">اضغط على عمود للتصفية</span></figcaption><div id="hmC2"></div></figure>
- <figure><figcaption>المستحق في الشهور الجاية <span class="mu">اضغط على شهر لتفاصيله</span></figcaption><div id="hmC3"></div></figure>
+ <figure><figcaption>المستحق في الأشهر القادمة <span class="mu">اضغط على شهر لتفاصيله</span></figcaption><div id="hmC3"></div></figure>
  <div id="hmC3d" class="hm-md w2" hidden></div>
 </div>
 <div class="g g2 hm-t">
  <div><h3 class="hm3">العملاء <span class="mu" id="hmCn"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>المتبقي (ريال)</th><th>المتأخر</th><th>متأخر من</th></tr></thead><tbody id="hmCl"></tbody></table></div><button type="button" class="btn s sm" id="hmMore" hidden>عرض كل العملاء</button></div>
  <div class="hm-co"><h3 class="hm3">حركات التحصيل <span class="mu" id="hmCon"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>الحركة</th><th>المبلغ (ريال)</th><th>التاريخ</th></tr></thead><tbody id="hmCo"></tbody></table></div><button type="button" class="btn s sm" id="hmMore3" hidden>عرض كل الحركات</button></div>
- <div><h3 class="hm3">مواعيد السداد الجاية <span class="mu" id="hmNn"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>البند</th><th>المبلغ (ريال)</th><th>الموعد</th></tr></thead><tbody id="hmNx"></tbody></table></div><button type="button" class="btn s sm" id="hmMore2" hidden>عرض كل المواعيد</button></div>
+ <div><h3 class="hm3">مواعيد السداد القادمة <span class="mu" id="hmNn"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>البند</th><th>المبلغ (ريال)</th><th>الموعد</th></tr></thead><tbody id="hmNx"></tbody></table></div><button type="button" class="btn s sm" id="hmMore2" hidden>عرض كل المواعيد</button></div>
 </div>
-<p class="mu" style="font-size:13px;margin:10px 0 0">فواتير قيود بتستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة. الأرقام هنا للعرض بس، والتعديل من صفحات الدفعات والفواتير وصفحة «الفواتير والسندات».</p>
+<p class="mu" style="font-size:13px;margin:10px 0 0">فواتير قيود تستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة. الأرقام هنا للعرض فقط، والتعديل من صفحات الدفعات والفواتير وصفحة «الفواتير والسندات».</p>
 <noscript><p class="mu">الفلاتر والرسوم محتاجة تشغيل JavaScript في المتصفح. الأرقام فوق صحيحة من غيرها، والتفاصيل في «الملخص المالي».</p></noscript>
 <script type="application/json" id="hmData"><?= json_encode($hData, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script>
@@ -155,17 +155,17 @@ function draw(){
  K('v').textContent=f0(V);K('p').textContent=f0(P);K('r').textContent=f0(R);K('l').textContent=f0(L);K('n').textContent=f0(N);
  K('c').textContent=list.length;K('pp').textContent=(V?Math.round(P/V*100):0)+'%';K('rt').textContent=RT>0.009?' · منها حجز جودة '+f0(RT):'';
  K('lc').textContent=list.filter(c=>c.late>0.009).length;K('nc').textContent=$('hmP').selectedOptions[0].textContent;
- donut($('hmC1'),[{l:'المدفوع',v:P,cls:'s-ok'},{l:'متبقي مش متأخر',v:Math.max(0,R-L),cls:'s-wr'},{l:'متأخر',v:Math.min(L,R),cls:'s-dg'}]);
+ donut($('hmC1'),[{l:'المدفوع',v:P,cls:'s-ok'},{l:'متبقٍ غير متأخر',v:Math.max(0,R-L),cls:'s-wr'},{l:'متأخر',v:Math.min(L,R),cls:'s-dg'}]);
  const B=[['0-30','أقل من 30'],['31-90','31–90'],['91-180','91–180'],['181-99999','+180']];
  bars($('hmC2'),B.map(([k,l])=>{const [x,y]=k.split('-').map(Number);return {l:l+' يوم',key:k,on:S.a===k,cls:S.a&&S.a!==k?'b':'b-dg',v:late.filter(z=>z.g>=x&&z.g<=y).reduce((a,z)=>a+z.a,0),tip:tipOf('متأخر '+l+' يوم',late.filter(z=>z.g>=x&&z.g<=y))}}),{label:'المتأخرات حسب عمر التأخير'});
  const mo=[];const t0=new Date(D.today+'T00:00:00');for(let i=0;i<6;i++){const d=new Date(t0.getFullYear(),t0.getMonth()+i,1);mo.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
- bars($('hmC3'),mo.map((m,i)=>{const it=next.filter(x=>x.d.slice(0,7)===m),lab=M[+m.slice(5)-1]+' '+m.slice(0,4);return {l:M[+m.slice(5)-1],key:'n'+m,on:S.nm===m,cls:i?'b':'b-now',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('المستحق في '+lab,it)}}),{label:'المبالغ المستحقة في كل شهر من الشهور الست الجاية'});
- monthBox($('hmC3d'),S.nm?'المستحق في '+M[+S.nm.slice(5)-1]+' '+S.nm.slice(0,4):'',S.nm?next.filter(x=>x.d.slice(0,7)===S.nm):null,'لا توجد مبالغ مستحقة في الشهر ده.');
+ bars($('hmC3'),mo.map((m,i)=>{const it=next.filter(x=>x.d.slice(0,7)===m),lab=M[+m.slice(5)-1]+' '+m.slice(0,4);return {l:M[+m.slice(5)-1],key:'n'+m,on:S.nm===m,cls:i?'b':'b-now',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('المستحق في '+lab,it)}}),{label:'المبالغ المستحقة في كل شهر من الأشهر الستة القادمة'});
+ monthBox($('hmC3d'),S.nm?'المستحق في '+M[+S.nm.slice(5)-1]+' '+S.nm.slice(0,4):'',S.nm?next.filter(x=>x.d.slice(0,7)===S.nm):null,'لا توجد مبالغ مستحقة في هذا الشهر.');
  const shown=S.all?list:list.slice(0,8);
- $('hmCl').innerHTML=shown.length?shown.map(c=>'<tr><td><a href="'+esc(c.u)+'"><b>'+esc(c.n)+'</b></a> <button type="button" class="lnk" data-q="'+esc(c.n)+'" title="عرض هذا العميل بس">تصفية</button>'+fu(c)+'</td><td>'+(c.rem>0.009?'<b class="num">'+f0(c.rem)+'</b>':'<span class="pill ok">خالص</span>')+'</td><td>'+(c.late>0.009?'<b class="num">'+f0(c.late)+'</b>':'<span class="mu">—</span>')+'</td><td>'+(c.since?dt(c.since)+' <span class="pill dg">'+c.g+' يوم</span>':'<span class="mu">—</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد عملاء بالفلاتر دي.</td></tr>';
+ $('hmCl').innerHTML=shown.length?shown.map(c=>'<tr><td><a href="'+esc(c.u)+'"><b>'+esc(c.n)+'</b></a> <button type="button" class="lnk" data-q="'+esc(c.n)+'" title="عرض هذا العميل فقط">تصفية</button>'+fu(c)+'</td><td>'+(c.rem>0.009?'<b class="num">'+f0(c.rem)+'</b>':'<span class="pill ok">مسدد</span>')+'</td><td>'+(c.late>0.009?'<b class="num">'+f0(c.late)+'</b>':'<span class="mu">—</span>')+'</td><td>'+(c.since?dt(c.since)+' <span class="pill dg">'+c.g+' يوم</span>':'<span class="mu">—</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد عملاء بهذه الفلاتر.</td></tr>';
  $('hmCn').textContent=list.length+' عميل';$('hmMore').hidden=list.length<=8;$('hmMore').textContent=S.all?'أقل':'عرض كل العملاء ('+list.length+')';
  const shown2=S.all2?nextP:nextP.slice(0,8);
- $('hmNx').innerHTML=shown2.length?shown2.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td><a href="'+esc(x.u)+'">'+esc(x.w)+'</a></td><td><b class="num">'+f0(x.a)+'</b></td><td>'+dt(x.d)+' <span class="pill '+(x.g<=7?'wr':'')+'">'+(x.g===0?'اليوم':'بعد '+x.g+' يوم')+'</span></td></tr>').join(''):'<tr><td colspan="4" class="empty">لا توجد مواعيد سداد في الفترة دي.</td></tr>';
+ $('hmNx').innerHTML=shown2.length?shown2.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td><a href="'+esc(x.u)+'">'+esc(x.w)+'</a></td><td><b class="num">'+f0(x.a)+'</b></td><td>'+dt(x.d)+' <span class="pill '+(x.g<=7?'wr':'')+'">'+(x.g===0?'اليوم':'بعد '+x.g+' يوم')+'</span></td></tr>').join(''):'<tr><td colspan="4" class="empty">لا توجد مواعيد سداد في هذه الفترة.</td></tr>';
  $('hmNn').textContent=nextP.length+' بند · '+f0(N)+' ريال';$('hmMore2').hidden=nextP.length<=8;$('hmMore2').textContent=S.all2?'أقل':'عرض كل المواعيد ('+nextP.length+')';
  const colA=D.col.filter(x=>okQ(x.k)&&okT(x.k)),colP=colA.filter(x=>inP(x.d)),billP=D.bill.filter(x=>okQ(x.k)&&okT(x.k)&&inP(x.d));
  const CL=colP.reduce((a,x)=>a+x.a,0),BL=billP.reduce((a,x)=>a+x.a,0),r0=pr();
@@ -174,10 +174,10 @@ function draw(){
  let m0,m1;if(r0&&S.pm!=='range'||(r0&&S.fr&&S.to)){m0=r0[0].slice(0,7);m1=(r0[1]>D.today?D.today:r0[1]).slice(0,7)}else{const t=new Date(D.today+'T00:00:00');m1=D.today.slice(0,7);const s=new Date(t.getFullYear(),t.getMonth()-11,1);m0=s.getFullYear()+'-'+String(s.getMonth()+1).padStart(2,'0')}
  const ms=[];{let [y,m]=m0.split('-').map(Number);for(let i=0;i<36;i++){const k=y+'-'+String(m).padStart(2,'0');if(k>m1)break;ms.push(k);m++;if(m>12){m=1;y++}}}if(!ms.length)ms.push(m1);
  bars($('hmC4'),ms.slice(-24).map(m=>{const it=colA.filter(x=>x.d.slice(0,7)===m);return {l:M[+m.slice(5)-1]+(ms.length>12?' '+m.slice(2,4):''),key:'c'+m,on:S.cm===m,cls:'b-ok',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('التحصيل في '+M[+m.slice(5)-1]+' '+m.slice(0,4),it)}}),{label:'المحصّل في كل شهر'});
- monthBox($('hmC4d'),S.cm?'التحصيل في '+M[+S.cm.slice(5)-1]+' '+S.cm.slice(0,4):'',S.cm?colA.filter(x=>x.d.slice(0,7)===S.cm):null,'ما فيش تحصيل في الشهر ده.');
+ monthBox($('hmC4d'),S.cm?'التحصيل في '+M[+S.cm.slice(5)-1]+' '+S.cm.slice(0,4):'',S.cm?colA.filter(x=>x.d.slice(0,7)===S.cm):null,'لا يوجد تحصيل في هذا الشهر.');
  $('hmC4n').textContent=f0(CL)+' ريال في الفترة';
  const shown3=S.all3?colP:colP.slice(0,8);
- $('hmCo').innerHTML=shown3.length?shown3.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td>'+esc(x.w)+'</td><td><b class="num'+(x.a<0?' dg':'')+'">'+f0(x.a)+'</b></td><td>'+dt(x.d)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">ما فيش تحصيل في الفترة دي.</td></tr>';
+ $('hmCo').innerHTML=shown3.length?shown3.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td>'+esc(x.w)+'</td><td><b class="num'+(x.a<0?' dg':'')+'">'+f0(x.a)+'</b></td><td>'+dt(x.d)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد تحصيل في هذه الفترة.</td></tr>';
  $('hmCon').textContent=colP.length+' حركة';$('hmMore3').hidden=colP.length<=8;$('hmMore3').textContent=S.all3?'أقل':'عرض كل الحركات ('+colP.length+')';
  document.querySelectorAll('[data-pm]').forEach(l=>l.hidden=l.dataset.pm!==S.pm);
  $('hmR').hidden=!(S.q||S.t||S.a||S.p!==30||S.k||S.pm);

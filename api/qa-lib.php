@@ -24,11 +24,11 @@ function qa_get($path, $key) {
   curl_setopt_array($ch, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPGET => true, CURLOPT_TIMEOUT => 25, CURLOPT_CONNECTTIMEOUT => 8, CURLOPT_FOLLOWLOCATION => false,
     CURLOPT_HTTPHEADER => ['API-KEY: ' . $key, 'Accept: application/json']]);
   $body = curl_exec($ch); $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE); $err = curl_error($ch); curl_close($ch);
-  if ($body === false) return [null, 'ما قدرتش أوصل لقيود: ' . $err, 0];
-  if ($code === 401 || $code === 403) return [null, 'قيود رفض المفتاح (' . $code . '). اتأكد إنك نسخته كامل من «الإعدادات العامة».', $code];
-  if ($code === 429) return [null, 'قيود طلب نستنى شوية قبل السحب تاني.', $code];
+  if ($body === false) return [null, 'تعذّر الوصول إلى قيود: ' . $err, 0];
+  if ($code === 401 || $code === 403) return [null, 'قيود رفض المفتاح (' . $code . '). تأكد أنك نسخته كاملاً من «الإعدادات العامة».', $code];
+  if ($code === 429) return [null, 'طلب قيود الانتظار قليلاً قبل السحب مرة أخرى.', $code];
   if ($code >= 400) return [null, 'قيود رد بخطأ ' . $code . '.', $code];
-  $j = json_decode($body, true); return is_array($j) ? [$j, '', $code] : [null, 'رد قيود مش مفهوم.', $code];
+  $j = json_decode($body, true); return is_array($j) ? [$j, '', $code] : [null, 'رد قيود غير مفهوم.', $code];
 }
 // the rows of a list answer: {"invoices": [...]}, {"data": [...]} or a bare list
 function qa_rows($j, $res) {
@@ -59,7 +59,7 @@ function qa_pull($key) {
   foreach (['customers' => 'العملاء', 'invoices' => 'الفواتير', 'receipts' => 'سندات القبض', 'credit_notes' => 'الإشعارات الدائنة'] as $res => $lb) {
     [$rows, $e] = qa_list($res, $key);
     if ($rows === null) return [null, $lb . ': ' . $e];
-    if ($e === 'missing') { if ($res === 'invoices') return [null, 'قيود ما رجّعش قايمة الفواتير.']; $miss[] = $lb; }
+    if ($e === 'missing') { if ($res === 'invoices') return [null, 'لم يُرجع قيود قائمة الفواتير.']; $miss[] = $lb; }
     $R[$res] = $rows;
   }
   // customers: a code like the one in Qoyod's file (CUS021), else one made from Qoyod's id
@@ -108,11 +108,11 @@ function qa_plan($P, $who, &$cls) {
 function qa_auto_pull() {
   $ws = qa_state(); if (!$ws['has'] || !$ws['auto'] || strtotime($ws['last'] ?: '2000-01-01') >= time() - QA_AUTO_MIN * 60) return '';
   qa_state_put(['last' => date('c')]); [$P, $e] = qa_pull(qa_key());
-  if ($P === null) { qa_state_put(['err' => $e]); return 'السحب التلقائي من قيود ما اشتغلش: ' . $e; }
+  if ($P === null) { qa_state_put(['err' => $e]); return 'لم يعمل السحب التلقائي من قيود: ' . $e; }
   $cls = crm_clients(); $nc = count($cls); $old = qy_all(); [$d, $n] = qa_plan($P, 'سحب تلقائي من قيود', $cls); qa_state_put(['n' => $n, 'err' => '']);
   $strip = function ($x) { $o = []; foreach (['inv', 'rcpt', 'crn', 'cus'] as $k) foreach ($x[$k] as $r => $v) { unset($v['at']); $o[$k][$r] = $v; } return json_encode($o); };
   if ($strip($old) === $strip($d) && count($cls) === $nc) return '';
   qy_backup_today(); qy_put($d); if (count($cls) !== $nc) crm_clients_put($cls);
-  sg_audit('سحب تلقائي من قيود', 'إدخال', $n['inv_new'] . ' فاتورة جديدة، ' . $n['paid_chg'] . ' اتغير سدادها، ' . $n['cl_new'] . ' عميل جديد');
+  sg_audit('سحب تلقائي من قيود', 'إدخال', $n['inv_new'] . ' فاتورة جديدة، ' . $n['paid_chg'] . ' تغيّر سدادها، ' . $n['cl_new'] . ' عميل جديد');
   return '';
 }

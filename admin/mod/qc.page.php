@@ -21,12 +21,12 @@ $nC = 0; $nNew = 0; foreach ($tgt as $code => $ts) foreach ($ts as $t => $refs) 
 $unassigned = count(array_filter($P['refOf'], fn($gid) => !isset($QY['ctr'][$gid])));
 ?>
 <header class="top"><div class="tt"><a class="crumb" href="?p=lg">→ الفواتير والسندات</a><h1><?= $first ? 'اقتراح أرقام العقود' : 'تقسيم العقود' ?></h1>
-<p><?= $first ? 'قسّمت فواتير قيود على عقود حسب العميل واسم المشروع أو رقم العقد المكتوب في وصف الفاتورة. راجع، انقل أي فاتورة لعقد تاني لنفس العميل أو خليها عقد لوحدها، وعدّل الأسماء. الأرقام مش هتتحفظ غير لما تضغط «تأكيد».' : 'كل فاتورة مربوطة برقم عقد. تقدر تنقل فاتورة بين عقود نفس العميل أو تسمي العقد من جديد، بسبب مكتوب. رقم العقد ما بيتغيرش ولا بيتكرر.' ?></p></div></header>
+<p><?= $first ? 'قسّمنا فواتير قيود على عقود حسب العميل واسم المشروع أو رقم العقد المكتوب في وصف الفاتورة. راجعها، وانقل أي فاتورة إلى عقد آخر للعميل نفسه أو اجعلها عقداً مستقلاً، وعدّل الأسماء. لن تُحفظ الأرقام إلا عند الضغط على «تأكيد».' : 'كل فاتورة مربوطة برقم عقد. يمكنك نقل فاتورة بين عقود العميل نفسه أو إعادة تسمية العقد، بسبب مكتوب. رقم العقد لا يتغير ولا يتكرر.' ?></p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . ($okm($msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if ($verr) echo '<p class="msg e">' . e($verr) . '</p>'; ?>
-<div class="kpis"><div class="kpi"><span>عقود</span><b><?= $nC ?></b><small><?= $nNew ? $nNew . ' هياخد رقم عند التأكيد' : 'كلها متأكدة' ?></small></div>
-<div class="kpi"><span>فواتير</span><b><?= count($P['refOf']) ?></b><small><?= $unassigned ? $unassigned . ' لسه من غير عقد' : 'كلها مربوطة بعقد' ?></small></div>
+<div class="kpis"><div class="kpi"><span>عقود</span><b><?= $nC ?></b><small><?= $nNew ? $nNew . ' سيأخذ رقماً عند التأكيد' : 'كلها مؤكدة' ?></small></div>
+<div class="kpi"><span>فواتير</span><b><?= count($P['refOf']) ?></b><small><?= $unassigned ? $unassigned . ' ما زالت دون عقد' : 'كلها مربوطة بعقد' ?></small></div>
 <div class="kpi"><span>العملاء</span><b><?= count($tgt) ?></b><small>كل عقد لعميل واحد</small></div></div>
 <?php if (!$P['refOf']): ?><p class="empty">لا توجد فواتير من قيود بعد. ارفع ملف قيود من صفحة «الفواتير والسندات».</p>
 <?php else: ?>
@@ -38,17 +38,17 @@ $unassigned = count(array_filter($P['refOf'], fn($gid) => !isset($QY['ctr'][$gid
 <div class="qch"><b class="en num"><?= e($no ?: '—') ?></b><?= $isNew($t) ? ' <span class="pill pr">رقم مقترح</span>' : '' ?> <span class="pill <?= QC_ST[$M['st']][1] ?>"><?= QC_ST[$M['st']][0] ?></span>
 <label class="qcn"><span class="sr">اسم العقد</span><input name="nm[<?= e($t) ?>]" maxlength="120" value="<?= e($nmOf($t, $refs)) ?>"<?= $ro ? ' readonly' : '' ?>></label>
 <small class="mu"><?= count($refs) ?> فاتورة · الإجمالي <?= money($M['total']) ?> · المدفوع <?= money($M['paid']) ?> · المتبقي <?= money($M['rem']) ?><?= $M['late'] > 0.009 ? ' · المتأخر <b>' . money($M['late']) . '</b>' : '' ?></small></div>
-<div class="tbl"><table><thead><tr><th>الفاتورة</th><th>الوصف</th><th>الإجمالي</th><th>المستحق</th><th>ليه هنا</th><th>العقد</th></tr></thead><tbody>
+<div class="tbl"><table><thead><tr><th>الفاتورة</th><th>الوصف</th><th>الإجمالي</th><th>المستحق</th><th>سبب وجودها هنا</th><th>العقد</th></tr></thead><tbody>
 <?php foreach ($refs as $r): $i = $QY['inv'][$r]; $cur = (string)($assign[$r] ?? $P['refOf'][$r]); $why = $G[$P['refOf'][$r]]['why'][$r] ?? 'gen'; if ($cur !== $P['refOf'][$r]) $why = ''; ?>
 <tr><td><b class="en"><?= e($r) ?></b><small class="mu"> <?= ard($i['date']) ?></small><?= $i['draft'] ? ' <span class="pill plain">مسودة</span>' : '' ?></td><td><?= e($i['desc'] ?: '—') ?></td><td><?= money($i['total']) ?></td><td><?= $i['due'] + $i['ret'] > 0.009 ? money($i['due'] + $i['ret']) : '<span class="pill ok">مسدد</span>' ?></td>
 <td><small class="<?= in_array($why, ['near', 'one', 'gen'], true) ? 'qcw' : 'mu' ?>"><?= $why !== '' ? QC_WHY[$why] : 'نقلتها إنت' ?></small></td>
 <td><select name="to[<?= e($r) ?>]" aria-label="عقد الفاتورة <?= e($r) ?>"<?= $ro ? ' disabled' : '' ?>><?php foreach ($opts as $o) { $n2 = $noOf($o); echo '<option value="' . e($o) . '"' . ($o === $t && !str_starts_with($cur, 'new:') ? ' selected' : '') . '>' . e(($n2 ?: 'عقد') . ' · ' . mb_substr($nmOf($o, $ts[$o] ?? []), 0, 40)) . '</option>'; }
- echo '<option value="new:' . e($r) . '"' . (str_starts_with($cur, 'new:') ? ' selected' : '') . '>عقد لوحدها</option>'; ?></select></td></tr>
+ echo '<option value="new:' . e($r) . '"' . (str_starts_with($cur, 'new:') ? ' selected' : '') . '>عقد مستقل</option>'; ?></select></td></tr>
 <?php endforeach; ?></tbody></table></div></div>
 <?php endforeach; ?></section>
 <?php endforeach; ?>
-<?php if (!$ro): ?><section class="card qcs"><p class="mu" style="margin-top:0">اللي مكتوب جنبه «وصف قريب» أو «العميل له مشروع واحد» أو «من غير اسم مشروع» تخمين مني، فبصّ عليه قبل التأكيد. «معاينة» بتحدّث الأرقام والمجاميع من غير ما تحفظ حاجة.</p>
-<?php if (!$first): ?><label class="w2" style="display:block;margin-bottom:10px">سبب التعديل<input name="why" maxlength="200" placeholder="مثال: الفاتورة دي تبع مشروع المطار"></label><?php endif; ?>
+<?php if (!$ro): ?><section class="card qcs"><p class="mu" style="margin-top:0">ما كُتب بجانبه «وصف قريب» أو «العميل له مشروع واحد» أو «دون اسم مشروع» تقدير منّا، فراجعه قبل التأكيد. «معاينة» تُحدّث الأرقام والمجاميع دون حفظ أي شيء.</p>
+<?php if (!$first): ?><label class="w2" style="display:block;margin-bottom:10px">سبب التعديل<input name="why" maxlength="200" placeholder="مثال: هذه الفاتورة تابعة لمشروع المطار"></label><?php endif; ?>
 <p class="acts" style="margin:0"><button name="mode" value="preview" class="s">معاينة</button> <button name="mode" value="save"><?= $first ? 'تأكيد وحفظ أرقام العقود' : 'حفظ التعديل' ?></button> <a class="btn gh" href="?p=lg&v=ctr">رجوع للاقتراح الأصلي</a></p></section><?php endif; ?>
 </form>
 <?php endif; ?>

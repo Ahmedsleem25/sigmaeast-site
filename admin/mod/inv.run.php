@@ -11,11 +11,11 @@ if (str_starts_with($act, 'inv_')) {
     $cur = $same ? reset($same) : null;
     if (!$c) $msg = 'اختر العقد.';
     elseif (!$m) $msg = $wk ? 'هذا العقد فيه طقم أسفلت ويُفوتر أسبوعياً. اختر أول يوم في الأسبوع.' : 'اختر الشهر.';
-    elseif (!in_array($c['state'], ['active', 'ended'], true)) $msg = 'الفاتورة تُنشأ من عقد ساري، أو منتهي بسبب خلاف عن المدة لحد استلام المعدات.';
+    elseif (!in_array($c['state'], ['active', 'ended'], true)) $msg = 'تُنشأ الفاتورة من عقد ساري، أو منتهٍ بسبب خلاف عن المدة حتى استلام المعدات.';
     elseif ($wk ? $m > date('Y-m-d') : $m > date('Y-m')) $msg = $wk ? 'لا تُنشأ فاتورة لأسبوع لم يبدأ.' : 'لا تُنشأ فاتورة لشهر قادم.';
     elseif ($overlap) { $o = reset($overlap); $msg = 'هذه الفترة تتداخل مع فاتورة ' . ($o['no'] ?: 'مسودة') . ' (' . inv_plabel($o['month']) . ') لنفس العقد.'; }
-    elseif (($tsc = ts_of_contract($c['qid'], inv_first_day($m), inv_last_day($m))) && !$tsc[0]) $msg = 'مفيش تايم شيت مربوط بالعقد ' . $c['no'] . ' في ' . inv_plabel($m) . '. الفاتورة بتطلع من تايم شيت معتمد مربوط بالعقد بس.';
-    elseif ($tsc[1]) $msg = 'فيه ' . $tsc[1] . ' سجل تايم شيت للعقد ' . $c['no'] . ' في ' . inv_plabel($m) . ' لسه مش معتمد (مسودة أو مرسل أو مرفوض). اعتمدهم من صفحة التايم شيت الأول.';
+    elseif (($tsc = ts_of_contract($c['qid'], inv_first_day($m), inv_last_day($m))) && !$tsc[0]) $msg = 'لا يوجد تايم شيت مربوط بالعقد ' . $c['no'] . ' في ' . inv_plabel($m) . '. تصدر الفاتورة من تايم شيت معتمد مربوط بالعقد فقط.';
+    elseif ($tsc[1]) $msg = 'فيه ' . $tsc[1] . ' سجل تايم شيت للعقد ' . $c['no'] . ' في ' . inv_plabel($m) . ' ما زال غير معتمد (مسودة أو مرسل أو مرفوض). اعتمده من صفحة التايم شيت أولاً.';
     elseif ($cur && $cur['state'] !== 'draft') $msg = 'يوجد فاتورة ' . $cur['no'] . ' لهذا العقد عن ' . inv_plabel($m) . '. ألغها أولاً بسبب مكتوب إذا احتجت فاتورة جديدة.';
     else {
       $b = inv_build($c, $m);
@@ -43,13 +43,13 @@ if (str_starts_with($act, 'inv_')) {
   } elseif ($act === 'inv_fix') { // main admin: edit an issued invoice's number, dates, quantities, prices and VAT, with a reason (Ahmed, 20 Dec 2026)
     $why = sigma_clean($_POST['why'] ?? '', 200); $old = $I; $chg = [];
     if (!sg_is_admin()) $msg = 'التعديل للأدمن الرئيسي.';
-    elseif ($I['state'] === 'draft' || $I['state'] === 'void') $msg = 'المسودة بتتعدل من البنود، والملغاة ما بتتعدلش.';
+    elseif ($I['state'] === 'draft' || $I['state'] === 'void') $msg = 'تُعدّل المسودة من البنود، والملغاة لا تُعدّل.';
     elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب التعديل.';
     else {
       $no = strtoupper(sigma_clean($_POST['no'] ?? '', 30)); $iss = qs_date($_POST['issued'] ?? ''); $due = qs_date($_POST['due'] ?? '');
       $dupe = array_filter($IA, fn($x) => $x['id'] !== $I['id'] && ($x['no'] ?? '') === $no);
       $vp = str_replace(',', '.', trim((string)($_POST['vat_pct'] ?? '')));
-      if ($no === '' || $dupe) $msg = $no === '' ? 'اكتب رقم الفاتورة.' : 'الرقم ' . $no . ' مستخدم لفاتورة تانية.';
+      if ($no === '' || $dupe) $msg = $no === '' ? 'اكتب رقم الفاتورة.' : 'الرقم ' . $no . ' مستخدم لفاتورة أخرى.';
       elseif (!$iss || !$due) $msg = 'اكتب تاريخ الإصدار وتاريخ الاستحقاق.';
       elseif (!is_numeric($vp) || (float)$vp < 0 || (float)$vp > 100) $msg = 'نسبة الضريبة بين 0 و100.';
       else {
@@ -62,14 +62,14 @@ if (str_starts_with($act, 'inv_')) {
           foreach (['units' => 'الكمية', 'price' => 'السعر'] as $f => $fl) { $v = str_replace(',', '', trim((string)($_POST[$f][$k] ?? ''))); if ($v !== '' && is_numeric($v) && (float)$v >= 0 && abs((float)$v - (float)$l[$f]) > 0.00005) { $chg[] = $l['label'] . ' · ' . $fl . ': ' . qs_num($l[$f]) . ' ← ' . qs_num($v); $l[$f] = round((float)$v, 4); } }
           $nv = !empty($_POST['novat'][$k]); if ($nv !== !empty($l['novat'])) { $chg[] = $l['label'] . ': ' . ($nv ? 'من غير ضريبة' : 'عليه ضريبة'); if ($nv) $l['novat'] = 1; else unset($l['novat']); }
         } unset($l);
-        if (!$chg) $msg = 'مفيش حاجة اتغيرت.';
+        if (!$chg) $msg = 'لم يتغير شيء.';
         else {
           $I['T'] = inv_totals($I, $c['q'] ?? []); $pd = inv_paid_sum($I);
           $I['state'] = $pd >= $I['T']['total'] - 0.009 && $I['T']['total'] > 0 ? 'paid' : ($pd > 0 ? 'part' : 'issued');
           $I['edits'][] = ['by' => $invBy, 'at' => date('c'), 'why' => $why, 'chg' => $chg, 'old' => array_intersect_key($old, array_flip(['no', 'issued_at', 'due', 'lines', 'T', 'vat_pct', 'state']))];
           if (!empty($I['hash'])) $I['hash'] = sd_hash([$I['no'], $I['cno'], $I['month'], $I['lines'], $I['T'], $I['due']]);
           $IA[$iid] = $I; inv_put($IA); sg_audit('تعديل فاتورة صادرة', $I['no'], implode('؛ ', $chg) . ' · السبب: ' . $why);
-          $msg = 'تم تعديل الفاتورة ' . $I['no'] . '. الإجمالي الجديد ' . qs_money($I['T']['total']) . ' ريال، والقيم اللي قبل التعديل محفوظة في سجلها.';
+          $msg = 'تم تعديل الفاتورة ' . $I['no'] . '. الإجمالي الجديد ' . qs_money($I['T']['total']) . ' ريال، والقيم السابقة للتعديل محفوظة في سجلها.';
         }
       }
     }
@@ -78,7 +78,7 @@ if (str_starts_with($act, 'inv_')) {
     if ($I['state'] !== 'draft') $msg = 'الفاتورة صادرة بالفعل.';
     elseif (date('Y-m-d') < inv_last_day($I['month'])) $msg = 'فاتورة ' . inv_plabel($I['month']) . ' تصدر في آخر يوم منها (' . inv_last_day($I['month']) . ') أو بعده.';
     elseif ($I['T']['total'] <= 0) $msg = 'إجمالي الفاتورة صفر.';
-    elseif (($tsc = ts_of_contract($I['qid'], inv_first_day($I['month']), inv_last_day($I['month']))) && (!$tsc[0] || $tsc[1])) $msg = !$tsc[0] ? 'مفيش تايم شيت مربوط بالعقد في الفترة دي، فالفاتورة ما تصدرش.' : 'فيه ' . $tsc[1] . ' سجل تايم شيت للفترة دي اتغير أو لسه مش معتمد. اعتمدهم وابني المسودة تاني قبل الإصدار.';
+    elseif (($tsc = ts_of_contract($I['qid'], inv_first_day($I['month']), inv_last_day($I['month']))) && (!$tsc[0] || $tsc[1])) $msg = !$tsc[0] ? 'لا يوجد تايم شيت مربوط بالعقد في هذه الفترة، فلا تصدر الفاتورة.' : 'يوجد ' . $tsc[1] . ' تغيّر سجل تايم شيت لهذه الفترة أو ما زال غير معتمد. اعتمده وأعد بناء المسودة قبل الإصدار.';
     else {
       $I['no'] = inv_next_no(); $I['state'] = 'issued'; $I['issued_at'] = date('c'); $I['issued_by'] = $invBy;
       $I['hash'] = sd_hash([$I['no'], $I['cno'], $I['month'], $I['lines'], $I['T'], $I['due']]); $IA[$iid] = $I; inv_put($IA);

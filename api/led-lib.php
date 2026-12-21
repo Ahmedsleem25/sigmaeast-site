@@ -54,9 +54,9 @@ function led_statement($d, $id, $from = '', $to = '') {
 function led_mv_from($d, $in) {
   $m = ['date' => led_day($in['date'] ?? ''), 'from' => (string)($in['from'] ?? ''), 'to' => (string)($in['to'] ?? ''), 'amount' => led_amount($in['amount'] ?? ''), 'type' => (string)($in['type'] ?? ''), 'note' => sigma_clean($in['note'] ?? '', 200)];
   if ($m['date'] === '') return [null, 'اكتب تاريخ الحركة.'];
-  if (!isset($d['acc'][$m['from']]) || !isset($d['acc'][$m['to']])) return [null, 'اختار الحساب «من» والحساب «إلى».'];
-  if ($m['from'] === $m['to']) return [null, 'الحساب «من» لازم يختلف عن «إلى».'];
+  if (!isset($d['acc'][$m['from']]) || !isset($d['acc'][$m['to']])) return [null, 'اختر الحساب «من» والحساب «إلى».'];
+  if ($m['from'] === $m['to']) return [null, 'يجب أن يختلف الحساب «من» عن «إلى».'];
   if ($m['amount'] === null || $m['amount'] <= 0) return [null, 'اكتب المبلغ بالأرقام.'];
-  if (!isset(LED_TYPES[$m['type']])) return [null, 'اختار نوع الحركة.'];
+  if (!isset(LED_TYPES[$m['type']])) return [null, 'اختر نوع الحركة.'];
   return [$m, ''];
 }

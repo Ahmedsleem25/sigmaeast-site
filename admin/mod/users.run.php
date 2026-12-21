@@ -28,7 +28,7 @@ if (in_array($act, ['usr_add', 'usr_edit'], true)) {
   $err = '';
   if (!$isNew && !$old) $err = 'المستخدم غير موجود.';
   elseif ($name === '') $err = 'اكتب اسم المستخدم.';
-  elseif ($email !== '' && !sigma_is_company_mail($email)) $err = 'الإيميل لازم يكون من إيميلات سجما (@' . SIGMA_MAIL_DOMAIN . ').';
+  elseif ($email !== '' && !sigma_is_company_mail($email)) $err = 'يجب أن يكون الإيميل من إيميلات سجما (@' . SIGMA_MAIL_DOMAIN . ').';
   elseif ($phoneRaw !== '' && !$phone) $err = 'رقم الجوال غير صحيح. اكتبه بصيغة 05XXXXXXXX.';
   elseif ($method === 'email' && $email === '') $err = 'اخترت الدخول بالإيميل، فاكتب إيميل سجما.';
   elseif ($method === 'phone' && $phone === '') $err = 'اخترت الدخول برقم الجوال، فاكتب رقم الجوال.';

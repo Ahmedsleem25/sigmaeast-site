@@ -24,12 +24,12 @@ $img = function ($k, $kl) use ($s, $hid, $ro) { $x = $s[$k]; ob_start(); ?>
 <label>اسم الحساب<input name="acct" maxlength="120" value="<?= e($s['acct']) ?>"></label>
 <label>البنك<input name="bank" maxlength="80" value="<?= e($s['bank']) ?>"><?php if ($s['bank'] !== '') echo '<span class="mu" style="font-size:12px"><input type="checkbox" name="clr[bank]" value="1" style="width:auto"> مسح البنك</span>'; ?></label>
 <label>رقم الآيبان<input name="iban" dir="ltr" maxlength="40" placeholder="SA0000000000000000000000" value="<?= e($s['iban']) ?>"><?php if ($s['iban'] !== '') echo '<span class="mu" style="font-size:12px"><input type="checkbox" name="clr[iban]" value="1" style="width:auto"> مسح الآيبان</span>'; ?></label>
-</div><p class="mu" style="font-size:13px">ممكن تكتب الآيبان بالأرقام العربي أو الإنجليزي وبمسافات. ترك الخانة فاضية ما بيمسحش المحفوظ، المسح بعلامة «مسح» بس.</p></section>
+</div><p class="mu" style="font-size:13px">يمكن كتابة الآيبان بالأرقام العربية أو الإنجليزية وبمسافات. ترك الخانة فارغة لا يمسح المحفوظ، والمسح بعلامة «مسح» فقط.</p></section>
 <section class="card"><h2>شروط إضافية</h2><label>تظهر في كل عرض وعقد جديد<textarea name="extra_terms" rows="4"><?= e($s['extra_terms']) ?></textarea></label></section>
 <section class="card" id="endc"><h2>بند إنهاء العقد عند الإخلال <span class="mu">صيغة مقترحة لمراجعتك</span></h2>
 <p style="margin:0 0 10px;line-height:1.9"><?= e(str_replace('%d', $s['end_notice'] !== '' ? $s['end_notice'] : '___', SD_END_AR)) ?></p>
-<div class="form w4"><label>مدة الإنذار قبل الإنهاء (يوم)<input name="end_notice" type="number" min="1" max="90" inputmode="numeric" value="<?= e($s['end_notice']) ?>" placeholder="فاضية = البند لا يظهر"></label></div>
-<p class="mu" style="font-size:13px">البند يظهر في العقود الجديدة بس بعد ما تكتب المدة، والعقود اللي صدرت قبل كده تفضل زي ما هي. لو عايز تغيّر الصيغة نفسها قولّي.</p></section>
+<div class="form w4"><label>مدة الإنذار قبل الإنهاء (يوم)<input name="end_notice" type="number" min="1" max="90" inputmode="numeric" value="<?= e($s['end_notice']) ?>" placeholder="متاحة = البند لا يظهر"></label></div>
+<p class="mu" style="font-size:13px">يظهر البند في العقود الجديدة فقط بعد كتابة المدة، والعقود التي صدرت قبل ذلك تبقى كما هي. لتغيير الصيغة نفسها تواصل معنا.</p></section>
 <?php if (!$ro): ?><div class="acts" style="margin-bottom:18px"><button>حفظ بيانات الشركة</button></div><?php endif; ?></form>
 <section class="card"><h2>الختم والتوقيع <span class="mu">ملفات خاصة على الخادم، لا رابط عام لها، وتظهر أسفل الأوراق فقط</span></h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px"><?= $img('seal', 'ختم الشركة') . $img('sig', 'التوقيع المعتمد') ?></div></section>

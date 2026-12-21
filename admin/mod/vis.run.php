@@ -5,8 +5,8 @@ if ($act === 'vis_lead') {
   require_once __DIR__ . '/../../api/vis-lib.php';
   $k = preg_replace('/[^a-f0-9]/', '', (string)($_POST['k'] ?? '')); $L = vis_leads(); $hit = null;
   foreach (sigma_read('clicks.jsonl') as $c) if (vis_key($c) === $k && isset(VIS_CONTACT[$c['kind'] ?? ''])) { $hit = $c; break; }
-  if (!$hit) $msg = 'النقرة دي مش موجودة.';
-  elseif (isset($L[$k])) $msg = 'النقرة دي اتسجلت طلب قبل كده.';
+  if (!$hit) $msg = 'هذه النقرة غير موجودة.';
+  elseif (isset($L[$k])) $msg = 'سُجّلت هذه النقرة طلباً من قبل.';
   else {
     $rid = bin2hex(random_bytes(5)); $eqn = vis_item_eq($hit['item'] ?? ''); $when = substr($hit['ts'], 0, 16);
     sigma_append('requests.jsonl', ['ts' => date('c'), 'v' => $hit['v'] ?? '', 'lang' => $hit['lang'] ?? '', 'id' => $rid, 'source' => VIS_SRC[$hit['kind']] ?? 'website',

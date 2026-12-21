@@ -70,7 +70,7 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <dl class="facts" style="margin:0 0 12px"><div><dt>آخر إجراء</dt><dd><?= $FUl ? ard($FUl['date']) . ' · ' . e($FUl['text']) : '<span class="mu">لا يوجد</span>' ?></dd></div><div><dt>أقرب وعد سداد</dt><dd><?= $FUn ? ard($FUn['date']) . ' · ' . money($FUn['amount']) . ' ريال' . ($FUn['date'] < $today ? ' <span class="pill dg">فات موعده</span>' : '') : '<span class="mu">لا يوجد</span>' ?></dd></div></dl>
 <?php if (!$ro): ?><div class="g g3" style="gap:14px">
 <form method="post" class="form"><?= $hid('cfu_st') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><label>الحالة<select name="st"><?php foreach (CFU_ST as $k => [$l]) if ($k !== 'legal') echo '<option value="' . $k . '"' . ($k === ($FU['st'] ?? 'active') ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label><div class="acts" style="align-self:end"><button class="s">حفظ الحالة</button></div></form>
-<form method="post" class="form"><?= $hid('cfu_act') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><label>تاريخ الإجراء<input type="date" name="date" value="<?= e($today) ?>" required></label><label class="w2">الإجراء<input name="text" maxlength="300" required placeholder="مثال: اتصال بالمحاسب، وعد بالتحويل الأسبوع الجاي"></label><div class="acts"><button class="s">تسجيل إجراء</button></div></form>
+<form method="post" class="form"><?= $hid('cfu_act') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><label>تاريخ الإجراء<input type="date" name="date" value="<?= e($today) ?>" required></label><label class="w2">الإجراء<input name="text" maxlength="300" required placeholder="مثال: اتصال بالمحاسب، وعد بالتحويل الأسبوع القادم"></label><div class="acts"><button class="s">تسجيل إجراء</button></div></form>
 <form method="post" class="form"><?= $hid('cfu_pr') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><label>تاريخ الوعد<input type="date" name="date" required></label><label>المبلغ (ريال)<input name="amount" inputmode="decimal" dir="ltr" required></label><label class="w2">ملاحظة<input name="note" maxlength="200"></label><div class="acts"><button class="s">تسجيل وعد سداد</button></div></form>
 </div><?php endif; ?>
 <?php if ($FUp): ?><h3 class="sub">وعود السداد</h3><div class="tbl"><table><thead><tr><th>التاريخ</th><th>المبلغ (ريال)</th><th>ملاحظة</th><th>الحالة</th><th></th></tr></thead><tbody>
@@ -83,10 +83,10 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
  echo '</li>'; } ?></ul><?php endif; ?>
 </section><?php endif; ?>
 <?php if ($lgOn2): $LR = $LEG[$C['id']] ?? ['st' => '', 'ev' => []]; $LRst = $LR['st'] ?? ''; $LRev = array_filter((array)($LR['ev'] ?? []), fn($x) => empty($x['del'])); usort($LRev, fn($a, $b) => strcmp($b['date'] . $b['at'], $a['date'] . $a['at'])); ?>
-<section class="card" id="legal"><h2>الإجراء القضائي <span class="mu"><?= $LRst !== '' ? '<span class="pill ' . LEGAL_ST[$LRst][1] . '">' . LEGAL_ST[$LRst][0] . '</span>' : 'مفيش إجراء' ?></span></h2>
+<section class="card" id="legal"><h2>الإجراء القضائي <span class="mu"><?= $LRst !== '' ? '<span class="pill ' . LEGAL_ST[$LRst][1] . '">' . LEGAL_ST[$LRst][0] . '</span>' : 'لا يوجد إجراء' ?></span></h2>
 <?php if ($LRev) { $L0 = $LRev[0]; echo '<p style="margin:0 0 12px"><b>آخر حدث:</b> ' . ard($L0['date']) . ' · ' . e($L0['text']) . '</p>'; } ?>
 <?php if (!$ro): ?><form method="post"><?= $hid('legal_save') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>"><div class="form w4">
-<label>الحالة<select name="st"><option value="">مفيش إجراء</option><?php foreach (LEGAL_ST as $k => [$l]) echo '<option value="' . $k . '"' . ($k === $LRst ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
+<label>الحالة<select name="st"><option value="">لا يوجد إجراء</option><?php foreach (LEGAL_ST as $k => [$l]) echo '<option value="' . $k . '"' . ($k === $LRst ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
 <label>تاريخ الحدث<input type="date" name="date" value="<?= e($today) ?>"></label><label class="w2">الحدث<input name="text" maxlength="400" placeholder="مثال: جلسة أولى في المحكمة التجارية بالرياض"></label></div>
 <p class="acts" style="margin:12px 0 0"><button>حفظ</button></p></form><?php endif; ?>
 <?php if ($LRev): ?><h3 class="sub">سجل الأحداث</h3><ul class="lr"><?php foreach ($LRev as $ev) echo '<li><span class="x"><b>' . ard($ev['date']) . ($ev['st'] !== '' && isset(LEGAL_ST[$ev['st']]) ? ' · ' . LEGAL_ST[$ev['st']][0] : '') . '</b><span>' . e($ev['text']) . '</span></span><span class="w">' . e($ev['by']) . '</span>' . ($ro ? '' : '<details><summary class="btn gh sm">حذف</summary><form method="post" style="display:flex;gap:6px;margin-top:6px">' . $hid('legal_ev_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="eid" value="' . e($ev['id']) . '"><input name="why" required minlength="3" maxlength="200" placeholder="سبب الحذف"><button class="dg sm">حذف</button></form></details>') . '</li>'; ?></ul><?php endif; ?>
@@ -115,8 +115,8 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <?php if (!empty($clDelMsg)) echo '<p class="msg e" style="margin:0 0 10px">' . e($clDelMsg) . '</p>'; ?>
 <?php if (isset($clP['err'])): ?><p class="msg e" style="margin:0"><?= e($clP['err']) ?></p>
 <?php elseif ($clP['subs'] && !$isAdmin): ?><p class="mu" style="margin:0">العميل عليه طلبات، وحذفه للأدمن الرئيسي فقط.</p>
-<?php else: ?><p style="margin:0 0 6px">اللي هيتحذف معاه:</p><ul style="margin:0 0 10px;padding-inline-start:20px;font-size:14px"><?php foreach (pg_client_lines($clP) as $l) echo '<li>' . e($l) . '</li>'; ?></ul>
-<p class="mu" style="margin:0 0 10px;font-size:13px">نسخة من كل ده بتتحفظ في السجل، والأرقام ما تتكررش.</p>
+<?php else: ?><p style="margin:0 0 6px">ما سيُحذف معه:</p><ul style="margin:0 0 10px;padding-inline-start:20px;font-size:14px"><?php foreach (pg_client_lines($clP) as $l) echo '<li>' . e($l) . '</li>'; ?></ul>
+<p class="mu" style="margin:0 0 10px;font-size:13px">تُحفظ نسخة من كل ذلك في السجل، ولا تتكرر الأرقام.</p>
 <form method="post" class="form" style="align-items:end" action="?p=cl&amp;c=<?= e($C['id']) ?>#cldel"><?= $hid('cl_del') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>">
 <label>للتأكيد اكتب كلمة: <b>حذف</b><input name="confirm_word" autocomplete="off" spellcheck="false"></label>
 <label>سبب الحذف (مثلاً: عميل تجربة)<input name="why" maxlength="300"></label>
@@ -136,13 +136,13 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 if ($crdD && ($crdD['cid'] ?? '') === '' && $crcMine($crdD, null)): echo $crcBox($crdK, null);
 elseif ($cAdd): ?><section class="card" id="crnew"><h2>إضافة عميل من السجل التجاري</h2>
 <form method="post" class="form" enctype="multipart/form-data"><?= $hid('crc_upload') ?><label class="w2">ملف السجل التجاري<input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.webp"></label><div class="acts" style="align-self:end"><button class="s">رفع وقراءة</button></div></form>
-<p class="mu" style="margin:8px 0 0;font-size:13px">ارفع السجل (PDF من وزارة التجارة أفضل، حتى 8 ميجابايت). تُقرأ البيانات ورمز QR في متصفحك، وتراجعها قبل إضافة العميل. لو الشركة مسجلة من قبل، تُحدّث بياناتها.</p>
+<p class="mu" style="margin:8px 0 0;font-size:13px">ارفع السجل (يُفضّل PDF من وزارة التجارة، حتى 8 ميجابايت). تُقرأ البيانات ورمز QR في متصفحك، وتراجعها قبل إضافة العميل. إذا كانت الشركة مسجلة من قبل، تُحدّث بياناتها.</p>
 <?php if ($crcWaiting): ?><h3 class="sub">بانتظار المراجعة</h3><ul style="margin:0;padding-inline-start:18px"><?php foreach ($crcWaiting as $wk => $wd) echo '<li><a href="?p=cl&amp;crd=' . e($wk) . '">' . e($wd['file']['o']) . '</a> <span class="mu">· رفعه ' . e($wd['by']) . ' · ' . ard(substr($wd['at'], 0, 10)) . '</span></li>'; ?></ul><?php endif; ?>
 </section><?php endif; ?>
 <?php if ($cAdd && !$wqOff): ?><section class="card" id="wq"><h2>قراءة سجل تجاري <span class="pill <?= $wready ? 'ok' : 'wr' ?>"><?= $wready ? 'الربط مع واثق مفعّل' : 'واثق غير مفعّل: إدخال يدوي' ?></span></h2>
 <form method="post" class="form"><?= $hid('cl_wathq') ?><label>الرقم الموحد أو رقم السجل<input name="num" dir="ltr" inputmode="numeric" maxlength="10" required placeholder="7XXXXXXXXX" value="<?= e($wq['num'] ?? '') ?>"></label>
  <label style="display:flex;gap:6px;align-items:center;font-weight:400;align-self:end"><input type="checkbox" name="force" value="1" style="width:auto"> تجاهل النسخة المحفوظة</label><div class="acts" style="align-self:end"><button class="s">قراءة السجل</button></div></form>
-<p class="mu" style="margin:8px 0 0;font-size:13px">القراءة تتم من الخادم، والمفتاح لا يظهر في المتصفح. النتيجة تُحفظ 7 أيام لتقليل الاستعلامات. إذا لم يكن الربط مفعّلاً، اكتب البيانات من السجل في النموذج تحت، ويبقى الطلب ماشي.</p>
+<p class="mu" style="margin:8px 0 0;font-size:13px">القراءة تتم من الخادم، والمفتاح لا يظهر في المتصفح. النتيجة تُحفظ 7 أيام لتقليل الاستعلامات. إذا لم يكن الربط مفعّلاً، اكتب البيانات من السجل في النموذج أدناه، ويستمر الطلب.</p>
 <?php if (!empty($wq['ok'])): $dd = crm_client_dupes(['unified' => $wq['card']['unified'], 'cr' => $wq['card']['cr'] ?: $wq['num'], 'name' => $wq['card']['name']], $cls); ?>
 <h3 class="sub">نتيجة السجل</h3><?= $wqCard($wq['card'], $wq['from'], $wq['at']) ?>
 <?php if ($dd): ?><p class="msg e" style="margin-top:12px">يوجد عميل مسجل يشبه هذه الشركة: <?php $i = 0; foreach ($dd as $cid => $d) { if ($i++) echo '، '; echo '<a href="?p=cl&c=' . e($cid) . '">' . e($d['c']['name']) . '</a>'; } ?>. افتحه ووثّقه بدلاً من إضافة سجل جديد.</p><?php endif; ?>

@@ -81,7 +81,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
   if ($act === 'ts_approve') {
     $date = ts_date($_POST['date'] ?? ''); $ids = array_map(fn($v) => preg_replace('/[^a-f0-9]/', '', (string)$v), (array)($_POST['ids'] ?? [])); $n = 0;
     foreach ($all as $k => $x) if (empty($x['approved']) && empty($x['rej']) && (($date && $x['date'] === $date) || in_array($k, $ids, true))) { $all[$k]['approved'] = ['by' => $meName, 'at' => date('c')]; $n++; }
-    if (!$n) $msg = 'لا توجد سجلات غير معتمدة هنا. المرفوض يتعدل الأول وبعدين يتبعت تاني.';
+    if (!$n) $msg = 'لا توجد سجلات غير معتمدة هنا. المرفوض يُعدّل أولاً ثم يُرسل مرة أخرى.';
     else { sigma_json_put('ts.json', $all); sg_audit('اعتماد تايم شيت', $date ?: implode(',', $ids), $n . ' سجل'); $msg = 'تم اعتماد ' . $n . ' سجل' . ($date ? ' ليوم ' . $date : '') . '.'; }
   }
   if ($act === 'ts_send') { // send draft (or corrected) lines of a day, or picked lines, for approval
@@ -89,7 +89,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
     foreach ($all as $k => $x) if (in_array(ts_state($x), ['draft', 'rej'], true) && (($date && $x['date'] === $date) || in_array($k, $ids, true))) {
       if (!empty($x['rej'])) { $all[$k]['rejh'][] = $x['rej']; unset($all[$k]['rej']); }
       $all[$k]['sent'] = ['by' => $meName, 'at' => date('c')]; $n++; }
-    if (!$n) $msg = 'مفيش سجلات مسودة أو مرفوضة هنا تتبعت.';
+    if (!$n) $msg = 'لا توجد سجلات مسودة أو مرفوضة هنا للإرسال.';
     else { sigma_json_put('ts.json', $all); sg_audit('إرسال تايم شيت للاعتماد', $date ?: implode(',', $ids), $n . ' سجل'); $msg = 'تم إرسال ' . $n . ' سجل للاعتماد' . ($date ? ' ليوم ' . $date : '') . '.'; }
   }
   if ($act === 'ts_reject') {
@@ -97,8 +97,8 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
     if (mb_strlen($why) < 3) $msg = 'اكتب سبب الرفض.';
     else {
       foreach ($ids as $k) if (isset($all[$k]) && empty($all[$k]['approved'])) { $all[$k]['rej'] = ['by' => $meName, 'at' => date('c'), 'why' => $why]; unset($all[$k]['sent']); $n++; }
-      if (!$n) $msg = 'السجل معتمد أو مش موجود. المعتمد يتلغى اعتماده الأول.';
-      else { sigma_json_put('ts.json', $all); sg_audit('رفض تايم شيت', implode(',', array_map(fn($k) => ($eq[$all[$k]['eq'] ?? '']['code'] ?? '') . ' ' . ($all[$k]['date'] ?? ''), array_filter($ids, fn($k) => isset($all[$k])))), $why); $msg = 'تم رفض ' . $n . ' سجل بسبب: ' . $why . '. يتعدل ويتبعت تاني.'; }
+      if (!$n) $msg = 'السجل معتمد أو غير موجود. يُلغى اعتماد المعتمد أولاً.';
+      else { sigma_json_put('ts.json', $all); sg_audit('رفض تايم شيت', implode(',', array_map(fn($k) => ($eq[$all[$k]['eq'] ?? '']['code'] ?? '') . ' ' . ($all[$k]['date'] ?? ''), array_filter($ids, fn($k) => isset($all[$k])))), $why); $msg = 'تم رفض ' . $n . ' سجل بسبب: ' . $why . '. يُعدّل ويُرسل مرة أخرى.'; }
     }
   }
   if ($act === 'ts_approve_month') { // bulk approval of a whole month, main admin only
@@ -107,19 +107,19 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
     elseif (!$ym) $msg = 'اختر الشهر.';
     else {
       foreach ($all as $k => $x) if (substr($x['date'], 0, 7) === $ym && in_array(ts_state($x), ['draft', 'sent'], true)) { $all[$k]['approved'] = ['by' => $meName, 'at' => date('c'), 'bulk' => $ym]; $n++; }
-      if (!$n) $msg = 'مفيش سجلات مستنية اعتماد في الشهر ده.';
-      else { sigma_json_put('ts.json', $all); sg_audit('اعتماد جماعي لشهر تايم شيت', $ym, $n . ' سجل'); $msg = 'تم اعتماد ' . $n . ' سجل في شهر ' . $ym . '. المرفوض فضل زي ما هو.'; }
+      if (!$n) $msg = 'لا توجد سجلات بانتظار الاعتماد في هذا الشهر.';
+      else { sigma_json_put('ts.json', $all); sg_audit('اعتماد جماعي لشهر تايم شيت', $ym, $n . ' سجل'); $msg = 'تم اعتماد ' . $n . ' سجل في شهر ' . $ym . '. بقي المرفوض كما هو.'; }
     }
   }
   if ($act === 'ts_std') { // standard working hours a day, for overtime
     $v = trim(str_replace([',', '٫'], '.', sd_digits((string)($_POST['std'] ?? ''))));
-    if (!sg_is_admin()) $msg = 'ساعات اليوم الأساسية بيحددها الأدمن الرئيسي.';
-    elseif ($v !== '' && (!is_numeric($v) || (float)$v <= 0 || (float)$v > 24)) $msg = 'ساعات اليوم الأساسية رقم بين 1 و24، أو سيبها فاضية ترجع 10.';
+    if (!sg_is_admin()) $msg = 'ساعات اليوم الأساسية يحددها الأدمن الرئيسي.';
+    elseif ($v !== '' && (!is_numeric($v) || (float)$v <= 0 || (float)$v > 24)) $msg = 'ساعات اليوم الأساسية رقم بين 1 و24، أو اتركها فارغة لتعود إلى 10.';
     else {
       $st = sigma_json('settings.json', []); $old = $st['ts_std'] ?? '';
       if ($v === '') unset($st['ts_std']); else $st['ts_std'] = round((float)$v, 2);
       sigma_json_put('settings.json', $st); sg_audit('ساعات اليوم الأساسية للتايم شيت', $old === '' ? '10' : (string)$old, $v === '' ? '10' : $v);
-      $msg = $v === '' ? 'رجعت ساعات اليوم الأساسية لـ 10 ساعات.' : 'تم حفظ ساعات اليوم الأساسية: ' . $v . ' ساعة. اللي فوقها في اليوم يتحسب إضافي.';
+      $msg = $v === '' ? 'رجعت ساعات اليوم الأساسية لـ 10 ساعات.' : 'تم حفظ ساعات اليوم الأساسية: ' . $v . ' ساعة. ما يزيد عليها في اليوم يُحسب إضافياً.';
     }
   }
   if ($act === 'ts_unapprove') {

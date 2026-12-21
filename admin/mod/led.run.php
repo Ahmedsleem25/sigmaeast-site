@@ -17,10 +17,10 @@ if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save', 'led_acc_del'],
       elseif ($edit) {
         $old = $LD['mv'][$id]; $ch = [];
         foreach (['date', 'from', 'to', 'amount', 'type', 'note'] as $k) if ((string)$old[$k] !== (string)$m[$k]) $ch[$k] = $old[$k];
-        if (!$ch) $msg = 'مفيش حاجة اتغيرت.';
+        if (!$ch) $msg = 'لم يتغير شيء.';
         else { $D2['mv'][$id] = array_merge($old, $m); $D2['mv'][$id]['hist'][] = ['at' => date('c'), 'by' => $ldWho, 'why' => $why, 'old' => $ch];
           $LD = $D2; led_put($LD); $nm = fn($aid) => $D2['acc'][$aid]['name'] ?? ''; sg_audit('تعديل حركة حساب', $nm($m['from']) . ' ← ' . $nm($m['to']) . ' · ' . number_format($m['amount'], 2), 'السبب: ' . $why);
-          $msg = 'تم تعديل الحركة. القيم اللي قبل التعديل محفوظة في سجلها.'; }
+          $msg = 'عُدّلت الحركة. القيم السابقة للتعديل محفوظة في سجلها.'; }
       } else {
         $nid = led_id(); $D2['mv'][$nid] = $m + ['id' => $nid, 'at' => date('c'), 'by' => $ldWho, 'hist' => []]; $LD = $D2; led_put($LD); $nm = fn($aid) => $D2['acc'][$aid]['name'] ?? '';
         sg_audit('تسجيل حركة حساب', $nm($m['from']) . ' ← ' . $nm($m['to']), number_format($m['amount'], 2) . ' ريال · ' . LED_TYPES[$m['type']] . ' · ' . $m['date']);
@@ -36,7 +36,7 @@ if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save', 'led_acc_del'],
   } elseif ($act === 'led_acc_del') { // an account with no movements left; it moves to «gone» with who, when and why
     $live = array_filter(led_live($LD), fn($m) => $m['from'] === $id || $m['to'] === $id);
     if (!isset($LD['acc'][$id])) $msg = 'الحساب غير موجود.';
-    elseif ($live) $msg = 'الحساب عليه ' . count($live) . ' حركة. احذف حركاته أو عدّلها لحساب تاني الأول.';
+    elseif ($live) $msg = 'الحساب عليه ' . count($live) . ' حركة. احذف حركاته أو عدّلها إلى حساب آخر أولاً.';
     elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف.';
     else { $a = $LD['acc'][$id]; $LD['gone'][$id] = $a + ['del' => ['at' => date('c'), 'by' => $ldWho, 'why' => $why]]; unset($LD['acc'][$id]); led_put($LD); sg_audit('حذف حساب', $a['name'], 'السبب: ' . $why); $msg = 'تم حذف الحساب ' . $a['name'] . '، ونسخته محفوظة في الملف.'; $GLOBALS['LED_GONE'] = 1; }
   } else { // led_acc_save
@@ -51,7 +51,7 @@ if (in_array($act, ['led_mv_save', 'led_mv_del', 'led_acc_save', 'led_acc_del'],
     elseif ($a['open'] === null) $msg = 'اكتب الرصيد المرحّل بالأرقام.';
     elseif ($edit && mb_strlen($why) < 3) $msg = 'اكتب سبب التعديل.';
     elseif ($edit) { $old = $LD['acc'][$id]; $ch = []; foreach ($a as $k => $v) if ((string)($old[$k] ?? '') !== (string)$v) $ch[$k] = $old[$k] ?? '';
-      if (!$ch) $msg = 'مفيش حاجة اتغيرت.';
+      if (!$ch) $msg = 'لم يتغير شيء.';
       else { $LD['acc'][$id] = array_merge($old, $a); $LD['acc'][$id]['hist'][] = ['at' => date('c'), 'by' => $ldWho, 'why' => $why, 'old' => $ch]; led_put($LD);
         sg_audit('تعديل حساب', $a['name'], 'السبب: ' . $why); $msg = 'تم تعديل الحساب ' . $a['name'] . '.'; } }
     else { $nid = led_id(); $LD['acc'][$nid] = $a + ['id' => $nid, 'at' => date('c'), 'by' => $ldWho]; led_put($LD); sg_audit('إضافة حساب', $a['name'], 'رصيد مرحّل ' . number_format($a['open'], 2)); $msg = 'تم إضافة الحساب ' . $a['name'] . '.'; }

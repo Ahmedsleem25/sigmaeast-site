@@ -16,7 +16,7 @@ $ptBox = function ($C) use ($hid) {
 </div>
 <?php if (!$ro): ?><form method="post" class="form"><?= $hid('pt_save') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>">
  <label>الاسم في الموقع<input name="name" maxlength="80" value="<?= e($p['name'] ?: $C['name']) ?>"></label>
- <label>نوع الشغل<input name="work" maxlength="80" value="<?= e($p['work']) ?>" placeholder="طقم أسفلت، الرياض"></label>
+ <label>نوع العمل<input name="work" maxlength="80" value="<?= e($p['work']) ?>" placeholder="طقم أسفلت، الرياض"></label>
  <label class="w2">رأي العميل (اختياري، جملة قصيرة)<input name="quote" maxlength="220" value="<?= e($p['quote']) ?>"></label>
  <label>صاحب الرأي (اختياري)<input name="qby" maxlength="80" value="<?= e($p['qby']) ?>" placeholder="مدير المشروع"></label>
  <label>الترتيب في الشريط<input name="ord" type="number" min="0" max="999" value="<?= (int)$p['ord'] ?>"></label>

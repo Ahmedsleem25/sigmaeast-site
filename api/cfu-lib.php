@@ -4,7 +4,7 @@
 if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
 const CFU_FILE = 'client-follow.json';
 const CFU_ST = ['active' => ['نشط', 'ok'], 'inactive' => ['غير نشط', 'plain'], 'follow' => ['متابعة', 'wr'], 'legal' => ['إجراء قضائي', 'dg']];
-const CFU_PR = ['open' => ['وعد قائم', 'wr'], 'kept' => ['اتنفذ', 'ok'], 'broken' => ['ما اتنفذش', 'dg']];
+const CFU_PR = ['open' => ['وعد قائم', 'wr'], 'kept' => ['نُفّذ', 'ok'], 'broken' => ['لم يُنفّذ', 'dg']];
 function cfu_all() { return sigma_json(CFU_FILE); }
 function cfu_put($d) { sigma_json_put(CFU_FILE, $d); }
 function cfu_of($cid) { return (cfu_all()[$cid] ?? []) + ['st' => 'active', 'pr' => [], 'acts' => [], 'hist' => []]; }

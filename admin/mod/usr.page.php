@@ -36,7 +36,7 @@ $sends = array_reverse(sigma_read('sends.jsonl'));
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if (!empty($INV_OUT)): ?><section class="card" style="border-color:var(--brand)"><h2>دعوة <?= e($INV_OUT['name']) ?></h2>
 <p style="margin:0 0 8px"><?= e($INV_OUT['result']) ?>، إلى <span class="en"><?= e(sg_mask($INV_OUT['to'] ?? '')) ?></span>. الرابط صالح 72 ساعة ولمرة واحدة، والمستخدم يعيّن كلمة مروره بنفسه.</p>
-<?php if ($INV_OUT['wa']): ?><p class="acts" style="margin:0 0 8px"><a class="btn wa" href="<?= e($INV_OUT['wa']) ?>" target="_blank" rel="noopener">افتح واتساب برسالة الدعوة للرقم المسجل</a></p><p class="mu" style="margin:0 0 8px">الإرسال الآلي بواتساب يشتغل بعد اختيار مزود رسمي (القسم 12). لحد ما، أرسلها أنت من واتساب الشركة.</p><?php endif; ?>
+<?php if ($INV_OUT['wa']): ?><p class="acts" style="margin:0 0 8px"><a class="btn wa" href="<?= e($INV_OUT['wa']) ?>" target="_blank" rel="noopener">افتح واتساب برسالة الدعوة للرقم المسجل</a></p><p class="mu" style="margin:0 0 8px">الإرسال الآلي بواتساب يعمل بعد اختيار مزود رسمي (القسم 12). إلى ذلك الحين، أرسلها أنت من واتساب الشركة.</p><?php endif; ?>
 <label>رابط الدعوة (لا ترسله لغير صاحبه)<input readonly value="<?= e($INV_OUT['link']) ?>" dir="ltr" onclick="this.select()"></label></section><?php endif; ?>
 
 <?php if ($editU && $canEd): ?><section class="card"><h2>تعديل <?= e($editU['name']) ?></h2><?= $uform($editU) ?></section><?php endif; ?>
@@ -53,7 +53,7 @@ $sends = array_reverse(sigma_read('sends.jsonl'));
 <form method="post"><?= $hid('usr_invite') ?><input type="hidden" name="uid" value="<?= e($u['id']) ?>"><button class="gh sm"><?= $u['status'] === 'invited' ? 'إعادة الدعوة' : 'رابط كلمة مرور' ?></button></form>
 <?php if (!$me): ?><form method="post"><?= $hid($u['status'] === 'suspended' ? 'usr_resume' : 'usr_suspend') ?><input type="hidden" name="uid" value="<?= e($u['id']) ?>"><button class="sm <?= $u['status'] === 'suspended' ? 's' : 'dg' ?>"><?= $u['status'] === 'suspended' ? 'تفعيل' : 'إيقاف فوري' ?></button></form><?php endif; ?>
 <?php endif; ?>
-<?php if (sg_is_admin() && !$me && $u['status'] === 'active'): ?><form method="post"><?= $hid('as_on') ?><input type="hidden" name="as" value="<?= e($u['id']) ?>"><button class="gh sm" title="شوف اللوحة كما يراها">معاينة</button></form><?php endif; ?>
+<?php if (sg_is_admin() && !$me && $u['status'] === 'active'): ?><form method="post"><?= $hid('as_on') ?><input type="hidden" name="as" value="<?= e($u['id']) ?>"><button class="gh sm" title="اعرض اللوحة كما يراها">معاينة</button></form><?php endif; ?>
 <?php if ($canDel && !$me): ?><details style="display:inline-block"><summary class="mu" style="font-size:13px">حذف</summary><form method="post" style="display:flex;gap:6px;margin-top:6px"><?= $hid('usr_del') ?><input type="hidden" name="uid" value="<?= e($u['id']) ?>"><input name="reason" placeholder="سبب الحذف" required><button class="dg sm">حذف</button></form></details><?php endif; ?>
 </td></tr>
 <?php endforeach; ?>
@@ -64,7 +64,7 @@ $sends = array_reverse(sigma_read('sends.jsonl'));
 <?= $uform(null) ?></section><?php endif; ?>
 
 <?php if (sg_is_admin()): ?><section class="card"><h2>معاينة اللوحة بدور معيّن</h2>
-<p class="mu" style="margin:0 0 10px">شوف بالضبط ما يراه المستخدم قبل ما تضيفه. المعاينة للعرض فقط، والحفظ متوقف فيها.</p>
+<p class="mu" style="margin:0 0 10px">اطّلع على ما يراه المستخدم بالضبط قبل إضافته. المعاينة للعرض فقط، والحفظ متوقف فيها.</p>
 <form method="post" style="display:flex;gap:8px;flex-wrap:wrap;max-width:560px"><?= $hid('as_on') ?><select name="as" style="flex:1"><?php foreach (SG_ROLES as $k => $l) if (!in_array($k, ['admin', 'custom'], true)) echo '<option value="' . $k . '"' . ($k === 'site' ? ' selected' : '') . '>الدخول كـ ' . $l . '</option>'; ?></select><button class="s">ابدأ المعاينة</button></form></section><?php endif; ?>
 
 <section class="card"><h2>آخر الإرسالات (دعوات ورموز)</h2>

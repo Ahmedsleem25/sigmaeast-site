@@ -28,7 +28,7 @@ function kit_eq_block($onEqPage = false) {
   $stL = fn($k) => FL_STATUS[$k] ?? $k; $kL = fn($k) => FL_KINDS[$k] ?? 'أخرى';
   $o .= '<div class="kitg">' . kit_card('المعدات حسب الحالة', kit_donut($st, 'المعدات حسب الحالة', ['money' => false, 'f' => 's', 'lab' => $stL, 'mid' => 'معدة', 'href' => $go('s')]))
     . kit_card('المعدات حسب النوع', kit_hbars($kinds, 'المعدات حسب النوع', ['money' => false, 'f' => 'k', 'lab' => $kL, 'href' => $go('k')]))
-    . kit_card('ساعات التشغيل حسب المعدة', $hrs ? kit_hbars($hrs, 'ساعات التشغيل حسب المعدة', ['money' => false, 'f' => 'e', 'lab' => fn($id) => trim(($eq[$id]['code'] ?? '') . ' ' . ($eq[$id]['name'] ?? '')), 'href' => $onEqPage ? null : fn($id) => '?p=ts&m=' . date('Y-m')]) : '<p class="kitn">مفيش ساعات متسجلة الشهر ده.</p>', 'هذا الشهر') . '</div>';
+    . kit_card('ساعات التشغيل حسب المعدة', $hrs ? kit_hbars($hrs, 'ساعات التشغيل حسب المعدة', ['money' => false, 'f' => 'e', 'lab' => fn($id) => trim(($eq[$id]['code'] ?? '') . ' ' . ($eq[$id]['name'] ?? '')), 'href' => $onEqPage ? null : fn($id) => '?p=ts&m=' . date('Y-m')]) : '<p class="kitn">لا توجد ساعات مسجلة هذا الشهر.</p>', 'هذا الشهر') . '</div>';
   if ($onEqPage) $o .= '<p class="kitfx" id="kitfx" hidden><span></span> <button type="button" class="btn gh sm" id="kitfxc">عرض الكل</button></p>';
   return $o;
 }

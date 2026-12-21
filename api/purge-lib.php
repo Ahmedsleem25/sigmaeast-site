@@ -15,7 +15,7 @@ function pg_plan($kind, $id) {
   else {
     $rid = $id; $c = null; $cids = [];
     $on = array_values(array_filter($cs, fn($x) => $x['qid'] === $rid));
-    if ($on) return ['err' => 'عرض السعر ده عليه ' . (count($on) > 1 ? 'عقود' : 'عقد') . ' (' . implode('، ', array_column($on, 'no')) . '). احذف العقد من صفحته، والعرض يتحذف معاه.'];
+    if ($on) return ['err' => 'عرض السعر هذا عليه ' . (count($on) > 1 ? 'عقود' : 'عقد') . ' (' . implode('، ', array_column($on, 'no')) . '). احذف العقد من صفحته، وسيُحذف العرض معه.'];
   }
   // the request goes only when no other contract still uses its quote
   $others = array_values(array_filter($cs, fn($x) => $x['qid'] === $rid && $x['id'] !== ($c['id'] ?? '')));
@@ -37,8 +37,8 @@ function pg_plan($kind, $id) {
     if (!$mine) continue;
     if (inv_paid_sum($i) > 0) $paid[] = $i['no'] ?: $i['month']; else $p['inv'][$iid] = $i['no'] ?: $i['month'];
   }
-  if ($paid) return ['err' => 'عليه فواتير مسجل فيها دفعات (' . implode('، ', $paid) . ')، فما ينفعش يتحذف. ' . ($kind === 'c' ? 'ألغِ العقد بدل الحذف.' : '')];
-  if ($withReq) foreach (sigma_json('quotes.json')[$rid]['inst'] ?? [] as $in) if (!empty($in['paid'])) return ['err' => 'عرض السعر عليه دفعة مسجلة كمدفوعة، فما ينفعش يتحذف.'];
+  if ($paid) return ['err' => 'عليه فواتير مسجل فيها دفعات (' . implode('، ', $paid) . ')، فلا يمكن حذفه. ' . ($kind === 'c' ? 'ألغِ العقد بدل الحذف.' : '')];
+  if ($withReq) foreach (sigma_json('quotes.json')[$rid]['inst'] ?? [] as $in) if (!empty($in['paid'])) return ['err' => 'عرض السعر عليه دفعة مسجلة كمدفوعة، فلا يمكن حذفه.'];
   foreach (ts_all() as $tid => $t) if (in_array($t['ctr'] ?? '', $cids, true) || ($withReq && ($t['qid'] ?? '') === $rid && $rid !== '')) $p['ts'][] = $tid;
   if ($withReq) foreach (fl_bookings() as $bid => $b) if (($b['qid'] ?? '') === $rid && $rid !== '') $p['bk'][] = $bid;
   // the client
@@ -50,7 +50,7 @@ function pg_plan($kind, $id) {
       $more = array_unique(array_column(array_filter($reqs, fn($r) => ($r['id'] ?? '') !== $rid && (($r['client'] ?? '') === $clid || in_array($r['id'] ?? '', $cl['reqs'] ?? [], true))), 'id'));
       $lg = function_exists('lg_all') ? lg_sum(lg_all(), $clid) : ['n' => 0, 'np' => 0];
       $pt = function_exists('pt_get') ? pt_get($clid) : ['on' => false];
-      if ($more) $p['clientKeep'] = 'له ' . count($more) . ' طلب تاني';
+      if ($more) $p['clientKeep'] = 'له ' . count($more) . ' طلب آخر';
       elseif (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) $p['clientKeep'] = 'له عقود أو دفعات مُدخلة يدوياً';
       elseif (!empty($pt['on'])) $p['clientKeep'] = 'ظاهر في شركاء النجاح على الموقع';
     }
@@ -66,10 +66,10 @@ function pg_lines($p) {
     if ($p['rows']) $L[] = 'طلب العميل ' . $p['rno'] . ($p['rname'] !== '' ? ' (' . $p['rname'] . ')' : '') . ' وسجل حالته ومتابعاته';
     if ($p['quote'] || $p['vers']) $L[] = 'عرض السعر' . ($p['vers'] ? ' بكل نسخه (' . count($p['vers']) . ')، وظهوره في صفحة التحقق' : ' (مسودة)');
     if ($p['bk']) $L[] = count($p['bk']) . ' حجز معدات على العرض';
-  } else $L[] = 'الطلب وعرض السعر يفضلوا، لأن عليهم عقد تاني: ' . implode('، ', $p['others']);
+  } else $L[] = 'يبقى الطلب وعرض السعر، لأن عليهما عقداً آخر: ' . implode('، ', $p['others']);
   if ($p['inv']) $L[] = count($p['inv']) . ' فاتورة غير مدفوعة (' . implode('، ', $p['inv']) . ')';
   if ($p['ts']) $L[] = count($p['ts']) . ' سطر تايم شيت مسجل عليه';
-  if ($p['client']) $L[] = $p['clientKeep'] === '' ? 'العميل ' . $p['client']['name'] . '، لأن ما لوش أي حاجة تانية' : 'العميل ' . $p['client']['name'] . ' يفضل، لأنه ' . $p['clientKeep'];
+  if ($p['client']) $L[] = $p['clientKeep'] === '' ? 'العميل ' . $p['client']['name'] . '، لأنه ليس له أي شيء آخر' : 'العميل ' . $p['client']['name'] . ' يبقى، لأنه ' . $p['clientKeep'];
   return $L;
 }
 
@@ -125,13 +125,13 @@ function pg_client_plan($clid) {
   foreach ($cl['reqs'] ?? [] as $rid) $rids[$rid] = 1;
   $cs = sd_contracts(); $on = [];
   foreach ($cs as $c) if (isset($rids[$c['qid'] ?? ''])) $on[] = $c['no'];
-  if ($on) return ['err' => 'العميل عليه ' . (count($on) > 1 ? 'عقود' : 'عقد') . ' (' . implode('، ', $on) . '). احذف العقد من صفحته الأول، أو سيب العميل.'];
+  if ($on) return ['err' => 'العميل عليه ' . (count($on) > 1 ? 'عقود' : 'عقد') . ' (' . implode('، ', $on) . '). احذف العقد من صفحته أولاً، أو اترك العميل.'];
   $lg = function_exists('lg_all') ? lg_sum(lg_all(), $clid) : ['n' => 0, 'np' => 0];
-  if (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) return ['err' => 'العميل له عقود أو دفعات مُدخلة يدوياً (' . $lg['n'] . ' عقد، ' . $lg['np'] . ' دفعة). احذفها من صفحة «الفواتير والسندات» الأول لو هي تجربة.'];
+  if (($lg['n'] ?? 0) + ($lg['np'] ?? 0) > 0) return ['err' => 'العميل له عقود أو دفعات مُدخلة يدوياً (' . $lg['n'] . ' عقد، ' . $lg['np'] . ' دفعة). احذفها من صفحة «الفواتير والسندات» أولاً إذا كانت تجربة.'];
   $subs = [];
   foreach (array_keys($rids) as $rid) {
     $sp = pg_plan('q', $rid);
-    if (isset($sp['err'])) { if ($sp['err'] === 'الطلب غير موجود.') continue; return ['err' => 'مش هينفع يتحذف: ' . $sp['err']]; }
+    if (isset($sp['err'])) { if ($sp['err'] === 'الطلب غير موجود.') continue; return ['err' => 'لا يمكن حذفه: ' . $sp['err']]; }
     $subs[] = $sp;
   }
   $pt = function_exists('pt_get') ? pt_get($clid) : ['on' => false];
@@ -145,9 +145,9 @@ function pg_client_lines($p) {
     if ($sp['bk']) $x[] = count($sp['bk']) . ' حجز';
     if ($sp['inv']) $x[] = count($sp['inv']) . ' فاتورة غير مدفوعة';
     if ($sp['ts']) $x[] = count($sp['ts']) . ' سطر تايم شيت';
-    $L[] = 'طلب ' . ($sp['rno'] !== '' ? $sp['rno'] : $sp['rid']) . ($x ? ' ومعاه ' . implode(' و', $x) : '');
+    $L[] = 'طلب ' . ($sp['rno'] !== '' ? $sp['rno'] : $sp['rid']) . ($x ? ' ومعه ' . implode(' و', $x) : '');
   }
-  if (!$p['subs']) $L[] = 'ما عليهوش أي طلبات';
+  if (!$p['subs']) $L[] = 'ليس عليه أي طلبات';
   if ($p['partner']) $L[] = 'ظهوره في شركاء النجاح على الموقع';
   return $L;
 }

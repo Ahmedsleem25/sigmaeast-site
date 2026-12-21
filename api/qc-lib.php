@@ -108,7 +108,7 @@ function qc_save($d, $assign, $names, $who, $why, $today) {
   // where each invoice goes: a page group (saved or proposed) of the same client, or a new contract of its own
   $to = []; foreach ($P['refOf'] as $ref => $gid) { $t = (string)($assign[$ref] ?? $gid);
     if (str_starts_with($t, 'new:')) { $to[$ref] = 'n' . substr(md5($ref), 0, 9); continue; }
-    if (!isset($G[$t]) || $G[$t]['code'] !== $d['inv'][$ref]['code']) return [null, 'الفاتورة ' . $ref . ' لازم تفضل في عقد لنفس العميل.'];
+    if (!isset($G[$t]) || $G[$t]['code'] !== $d['inv'][$ref]['code']) return [null, 'الفاتورة ' . $ref . ' يجب أن تبقى في عقد للعميل نفسه.'];
     $to[$ref] = $t; }
   $by = []; foreach ($to as $ref => $t) $by[$t][] = $ref;
   $used = qc_used_nos(); $now = date('c'); $ctr = (array)($d['ctr'] ?? []); $done = []; $gmap = [];

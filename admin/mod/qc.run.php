@@ -10,12 +10,12 @@ if ($act === 'qc_save' && sg_is_admin()) {
     $QD = qy_all(); $first = empty($QD['ctr']); $why = sigma_clean($_POST['why'] ?? '', 200);
     [$ND, $err, $done] = array_pad(qc_save($QD, $QC_POST['to'], $QC_POST['nm'], sg_me()['name'] ?? $who, $why, $today ?? date('Y-m-d')), 3, []);
     if (!$ND) $msg = $err;
-    elseif (!$done) { $msg = 'ما فيش تغيير يتحفظ.'; $QC_POST = null; }
+    elseif (!$done) { $msg = 'لا يوجد تغيير للحفظ.'; $QC_POST = null; }
     else {
       qy_backup_today(); qy_put($ND); $QC_POST = null;
       $nAll = count(array_filter($ND['ctr'], fn($c) => !empty($c['refs'])));
       sg_audit($first ? 'تأكيد أرقام عقود فواتير قيود' : 'تعديل تقسيم عقود فواتير قيود', count($done) . ' عقد', implode('، ', array_slice($done, 0, 40)) . ($why !== '' ? ' · السبب: ' . $why : ''));
-      $msg = $first ? 'تم حفظ أرقام العقود: ' . $nAll . ' عقد، وكل فاتورة مربوطة برقم عقدها. أرقام الفواتير ومبالغها زي ما هي.' : 'تم حفظ التعديل على ' . count($done) . ' عقد. أرقام العقود زي ما هي.';
+      $msg = $first ? 'تم حفظ أرقام العقود: ' . $nAll . ' عقد، وكل فاتورة مربوطة برقم عقدها. أرقام الفواتير ومبالغها كما هي.' : 'تم حفظ التعديل على ' . count($done) . ' عقد. أرقام العقود كما هي.';
     }
   }
 }

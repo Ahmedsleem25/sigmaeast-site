@@ -122,7 +122,7 @@ $FL = ['ref' => 'المرجع', 'cl' => $sv === 'rcpt' ? 'اسم الجهة' : '
 <section class="card sgc">
 <h1 class="sgh"><?= $SVIEWS[$sv] ?></h1>
 <div class="sgin"><?= kit_css() ?><?= kit_tiles($TILES) ?>
-<h2 class="sgo">نظرة عامة على <?= $sv === 'cl' ? 'العملاء' : ($sv === 'ctr' ? 'العقود' : 'المستندات') ?> <span class="mu">اضغط على أي جزء من الشارت عشان الجدول يعرض بياناته بس</span></h2>
+<h2 class="sgo">نظرة عامة على <?= $sv === 'cl' ? 'العملاء' : ($sv === 'ctr' ? 'العقود' : 'المستندات') ?> <span class="mu">اضغط على أي جزء من الرسم البياني ليعرض الجدول بياناته فقط</span></h2>
 <div class="kitg"><?php
 $clT = ['cl' => 'الرصيد حسب العميل', 'ctr' => 'المتبقي حسب العميل', 'rcpt' => 'المقبوض حسب الجهة'][$sv] ?? 'القيمة حسب العميل';
 if ($sv === 'cl') { $cS = array_count_values(array_map(fn($r) => $r['st'][0], $rows)); arsort($cS);
@@ -139,7 +139,7 @@ else { echo kit_card('حسب الحالة', kit_donut($byS, 'حسب الحالة
 <div class="sgfb"><button class="s"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18l-7 8v6l-4-2v-4z"/></svg> بحث</button><a class="btn sgrs" href="?p=sales&amp;v=<?= $sv ?>"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v4h-4"/></svg> إعادة تعيين</a></div></form>
 <?php if ($filtered) echo '<p class="mu sz" style="margin:0 0 8px">النتايج بالفلاتر: ' . count($rows) . '.</p>'; ?>
 <div class="sgpp"><label>في الصفحة <select id="sgpp"><option>15</option><option>30</option><option>50</option><option>100</option></select></label><span class="mu sz" id="sgpi"></span></div>
-<?php if (!$rows) echo '<p class="mu">مفيش ' . ($sv === 'ctr' ? 'عقود' : 'مستندات') . ' هنا' . ($filtered ? ' بالفلاتر دي. اضغط «إعادة تعيين».' : '.') . '</p>'; else { ?>
+<?php if (!$rows) echo '<p class="mu">لا توجد ' . ($sv === 'ctr' ? 'عقود' : 'مستندات') . ' هنا' . ($filtered ? ' بهذه الفلاتر. اضغط «إعادة تعيين».' : '.') . '</p>'; else { ?>
 <div class="tbl"><table class="sgt" id="sgt"><thead><tr><?php foreach ($COLS as $i => $c) echo '<th data-k="' . $c[3] . '" data-i="' . $i . '" tabindex="0" aria-sort="none">' . $c[0] . '<i aria-hidden="true"></i></th>'; ?><th data-k="t" data-i="<?= count($COLS) ?>" tabindex="0" aria-sort="none">الحالة<i aria-hidden="true"></i></th><th>الخيارات</th></tr></thead><tbody>
 <?php foreach ($rows as $r) { echo '<tr data-cl="' . e($r['cl']) . '" data-st="' . e($r['st'][0] ?: 'بدون حالة') . '" data-m="' . e(substr($r['d'], 0, 7)) . '">'; foreach ($COLS as $c) echo '<td data-s="' . e((string)$c[2]($r)) . '">' . $c[1]($r) . '</td>'; echo '<td data-s="' . e($r['st'][0]) . '">' . $stCell($r['st']) . '</td><td><span class="ibs">' . $opt($r) . '</span></td></tr>'; } ?>
 </tbody></table></div>
