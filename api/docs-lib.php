@@ -106,15 +106,33 @@ function sd_mask($m) { [$u, $d] = array_pad(explode('@', (string)$m, 2), 2, '');
 function sd_email_ok($m) { return (bool)filter_var(trim((string)$m), FILTER_VALIDATE_EMAIL); }
 function sd_mail($to, $subject, $body) {
   if (!sd_email_ok($to)) return false;
+  $sig = sd_sig_text(); $main = str_ends_with($body, $sig) ? rtrim(substr($body, 0, -strlen($sig))) : $body;
+  $html = sd_mail_html($main, str_ends_with($body, $sig));
   $log = getenv('SIGMA_MAIL_LOG'); // local tests only: the message is written to a file instead of sent
-  if ($log) { file_put_contents($log, json_encode(['to' => $to, 's' => $subject, 'b' => $body], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); return true; }
-  $from = sd_co('mail') ?: SD_MAIL;
-  $h = 'From: =?UTF-8?B?' . base64_encode(sd_co('co_ar')) . "?= <$from>\r\nReply-To: $from\r\nMIME-Version: 1.0\r\nContent-Type: text/plain; charset=UTF-8\r\n";
-  return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, $h);
+  if ($log) { file_put_contents($log, json_encode(['to' => $to, 's' => $subject, 'b' => $body, 'h' => $html], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); return true; }
+  $from = sd_co('mail') ?: SD_MAIL; $bd = 'sg' . bin2hex(random_bytes(8));
+  $h = 'From: =?UTF-8?B?' . base64_encode(sd_co('co_ar') . ' · إدارة العقود') . "?= <$from>\r\nReply-To: $from\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$bd\"\r\n";
+  $m = "--$bd\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($body))
+    . "--$bd\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$bd--\r\n";
+  return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $m, $h);
+}
+// the formal signature of every e-mail the site sends to clients: Sigma logo, signed by the contracts department
+function sd_sig_text() { return "\n\n--\nمع خالص التحية،\nإدارة العقود\n" . sd_co('co_ar') . "\nواتساب: " . sd_co('phone') . ' · هاتف: ' . sd_co('tel') . "\n" . (sd_co('mail') ?: SD_MAIL) . " · www.sigmaeast.com"; }
+function sd_mail_html($main, $withSig = true) {
+  $t = htmlspecialchars($main, ENT_QUOTES, 'UTF-8');
+  $t = preg_replace('~(https://[^\s<]+)~', '<a href="$1" style="color:#0f2340;word-break:break-all">$1</a>', $t);
+  $t = nl2br($t, false);
+  $e = fn($v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8'); $mail = sd_co('mail') ?: SD_MAIL;
+  $sig = $withSig ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:26px;border-top:2px solid #F58921;padding-top:14px;width:100%"><tr>'
+    . '<td style="vertical-align:middle;padding-left:16px;width:140px"><img src="' . SIGMA_SITE . '/mail-logo.png" width="130" alt="سجما" style="display:block;border:0;width:130px;height:auto"></td>'
+    . '<td style="vertical-align:middle;font:14px/1.7 Tahoma,Arial,sans-serif;color:#1d2433">مع خالص التحية،<br><b style="font-size:15px;color:#0f2340">إدارة العقود</b><br>' . $e(sd_co('co_ar'))
+    . '<br><span style="color:#5a6272;font-size:13px">واتساب: <span dir="ltr">' . $e(sd_co('phone')) . '</span> · هاتف: <span dir="ltr">' . $e(sd_co('tel')) . '</span><br><a href="mailto:' . $e($mail) . '" style="color:#5a6272">' . $e($mail) . '</a> · <a href="' . SIGMA_SITE . '" style="color:#5a6272">www.sigmaeast.com</a></span></td></tr></table>' : '';
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;background:#f4f6f9"><div dir="rtl" style="max-width:620px;margin:0 auto;padding:22px 16px"><div style="background:#fff;border:1px solid #dfe4ec;border-radius:10px;padding:22px 24px;font:15px/1.9 Tahoma,Arial,sans-serif;color:#1d2433;text-align:right">'
+    . $t . $sig . '</div></div></body></html>';
 }
 function sd_quote_mlink($id, $ver) { return sigma_quote_url($id) . '&m=' . sd_mtok('q:' . $id . ':' . $ver['v'], $ver['req']['email']); }
 function sd_contract_mlink($c) { return sd_contract_url($c['id']) . '&m=' . sd_mtok('c:' . $c['id'] . ':' . $c['hash'], $c['req']['email']); }
-function sd_mail_foot() { return "\n\nلأي استفسار: " . sd_co('phone') . "\n" . sd_co('co_ar') . "\nwww.sigmaeast.com"; }
+function sd_mail_foot() { return sd_sig_text(); }
 function sd_send_quote($id, $ver) {
   $b = 'السلام عليكم ' . ($ver['req']['name'] ?? '') . "،\n\nهذا عرض السعر رقم " . $ver['req']['no'] . ' (النسخة ' . $ver['v'] . ') بإجمالي ' . qs_money($ver['T']['total']) . " ريال شامل الضريبة.\n\nللاطلاع على العرض والموافقة عليه أو طلب تعديل رسمي:\n" . sd_quote_mlink($id, $ver)
     . "\n\nالموافقة على العرض تتم من هذا الرابط فقط، وتُسجل باسم المعتمد ووقت الموافقة ورقم النسخة على هذا البريد الرسمي، وتُعد اعتماداً للعرض. العرض صالح حتى " . sd_exp($ver) . '.' . sd_mail_foot();
