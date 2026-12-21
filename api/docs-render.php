@@ -134,6 +134,7 @@ function sd_render_contract($c, $l) {
 <h2><?= $T['item'] ?></h2><?= sd_items($q['items'], $T, $l) ?>
 <div class="pt"><div><?= sd_pay_html($q, $Tt, $T, $l) ?></div><div><?= sd_totals_html($Tt, $q['vat'], $T) ?></div></div>
 <?php if (($c['tv'] ?? 1) >= 2) echo '<h2>' . $T['indep_t'] . '</h2><p class="indep">' . $T['indep'] . '</p>'; ?>
+<?php if (!empty($c['endn'])) echo '<h2>' . $T['end_t'] . '</h2><p class="indep">' . sprintf($l === 'en' ? SD_END_EN : SD_END_AR, (int)$c['endn']) . '</p>'; // Ahmed, 21 Dec 2026: ending on breach, notice period from Settings ?>
 <?php if (($c['tv'] ?? 1) >= 3) echo '<h2>' . $T['ts_t'] . '</h2><p class="indep">' . $T['ts'] . '</p>'; // Ahmed, 20 Dec 2026: approved timesheet clause, contracts issued from now on ?>
 <h2><?= $T['c_terms'] ?></h2>
 <ul class="l cols"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach ($T['terms'] as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>

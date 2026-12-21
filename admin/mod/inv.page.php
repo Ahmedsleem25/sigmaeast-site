@@ -60,7 +60,7 @@ foreach ($I['refunds'] as $p) echo '<tr><td><span class="pill dg">رد</span></t
 <?php if ($I['state'] === 'void'): ?><p class="msg e">أُلغيت بواسطة <?= e($I['void']['by']) ?> في <?= e(substr($I['void']['at'], 0, 16)) ?>: <?= e($I['void']['why']) ?></p>
 <?php elseif ($iDel && $paid <= 0): ?><section class="card"><h2>إلغاء الفاتورة</h2><form method="post" class="form" style="align-items:end"><?= $hid('inv_void') ?><input type="hidden" name="i" value="<?= e($I['id']) ?>"><label class="w2">سبب الإلغاء<input name="why" required maxlength="200"></label><div class="acts"><button class="s dg">إلغاء الفاتورة</button></div></form></section><?php endif; ?>
 </main>
-<?php else: $act_c = array_filter(sd_contracts(), fn($c) => $c['state'] === 'active'); $late = array_filter($IA, fn($i) => inv_is_late($i));
+<?php else: $act_c = array_filter(sd_contracts(), fn($c) => in_array($c['state'], ['active', 'ended'], true)); $late = array_filter($IA, fn($i) => inv_is_late($i));
  $lateSum = array_sum(array_map(fn($i) => $i['T']['total'] - inv_paid_sum($i), $late)); ?>
 <header class="top"><div class="tt"><h1>الفواتير الشهرية</h1><p>تُبنى الفاتورة من بنود العقد الساري وأيام التايم شيت ومحاضر التسليم، وتُستحق بعد 72 ساعة من نهاية الشهر، أو من نهاية الأسبوع لعقود طقم الأسفلت.</p></div></header>
 <main class="body">

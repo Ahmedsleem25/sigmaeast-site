@@ -27,7 +27,7 @@ if (in_array($act, ['c_edit', 'c_del'], true)) {
       if (!$chg) $msg = 'لا يوجد تغيير في بيانات العقد.';
       else {
         $c['delivery'] = $dlv; $c['lang'] = $lang; $c['req']['name'] = $nm; $c['req']['phone'] = $ph;
-        $c['hash'] = sd_hash([$c['no'], $c['qno'], $c['qv'], $c['lang'], $c['q'], $c['T'], $c['eqs'], $c['housing'], $c['delivery'], $c['seal'], $c['sig']]);
+        $c['hash'] = sd_ctr_hash($c);
         $c['edits'][] = ['by' => $xBy, 'at' => date('c'), 'why' => $why, 'old' => array_intersect_key($old, array_flip($chg)), 'new' => array_intersect_key($new, array_flip($chg))];
         $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
         $L = ['delivery' => 'تاريخ التسليم', 'lang' => 'اللغة', 'name' => 'اسم العميل', 'phone' => 'جوال العميل'];

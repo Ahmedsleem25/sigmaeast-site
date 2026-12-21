@@ -20,7 +20,7 @@ const SD_CHK_OP = ['lic' => ['رخصة السائق / المشغّل', 'Driver /
 
 function sd_settings() {
   $s = sigma_json('settings.json', []);
-  return $s + ['unified' => '', 'bank' => '', 'iban' => '', 'acct' => SD_CO_AR, 'extra_terms' => '', 'seal' => null, 'sig' => null, 'seal_hist' => [], 'sig_hist' => []];
+  return $s + ['unified' => '', 'bank' => '', 'iban' => '', 'acct' => SD_CO_AR, 'extra_terms' => '', 'end_notice' => '', 'seal' => null, 'sig' => null, 'seal_hist' => [], 'sig_hist' => []];
 }
 function sd_settings_put($s) { sigma_json_put('settings.json', $s); }
 // company details: entered once in Settings and printed on every document (final design file, 20 Dec 2026).
@@ -79,6 +79,11 @@ function sd_quote_status($qid) {
   return ['issued', 'صادر بانتظار رد العميل'];
 }
 function sd_hash($data) { return hash('sha256', json_encode($data, JSON_UNESCAPED_UNICODE)); }
+// a contract's fingerprint; the ending clause's notice period counts only on contracts that carry it (from 21 Dec 2026), so older fingerprints stay the same
+function sd_ctr_hash($c) { return sd_hash(array_merge([$c['no'], $c['qno'], $c['qv'], $c['lang'], $c['q'], $c['T'], $c['eqs'], $c['housing'], $c['delivery'], $c['seal'], $c['sig']], isset($c['endn']) ? [(int)$c['endn']] : [])); }
+// the ending clause (draft for Ahmed's review, 21 Dec 2026): printed only on new contracts, and only once he sets the notice period in Settings
+const SD_END_AR = 'يحق لسجما إنهاء هذا العقد واسترداد المعدات إذا تأخر المستأجر في سداد أي مستحقات عن موعدها أو خالف أياً من شروطه، وذلك بعد إنذار كتابي مدته %d يوماً دون تصحيح المخالفة أو السداد. ويلتزم المستأجر عند الإنهاء بتسليم المعدات بمحضر استلام، وتُستحق كل مبالغ الإيجار حتى تاريخ استلام سجما للمعدات فعلياً.';
+const SD_END_EN = 'Sigma may end this contract and take back the equipment if the renter is late in paying any amount due or breaches any of its terms, after a written notice of %d days without the breach being remedied or the amount paid. On ending, the renter hands the equipment back with a return record, and all rent is due until the date Sigma actually receives the equipment.';
 // equipment and operator paper checklist for the quote: each assigned machine on its own, crew machines included
 function sd_checklist($targets, $withOp, $eq = null, $crews = null) {
   $eq = $eq ?? fl_eq(); $crews = $crews ?? fl_crews(); $rows = [];
@@ -94,7 +99,7 @@ function sd_checklist($targets, $withOp, $eq = null, $crews = null) {
 function sd_contracts() { return sigma_json('contracts.json'); }
 function sd_contract_of($qid) { foreach (sd_contracts() as $c) if ($c['qid'] === $qid && $c['state'] !== 'void') return $c; return null; }
 function sd_contract_url($cid) { return SIGMA_SITE . '/contract/?id=' . rawurlencode($cid) . '&k=' . sigma_quote_key('c:' . $cid); }
-const SD_C_ST = ['issued' => ['صادر بانتظار توقيع العميل', 'wr'], 'uploaded' => ['رفع العميل النسخة الموقعة، بانتظار المراجعة', 'pr'], 'rejected' => ['رُفضت النسخة الموقعة، بانتظار نسخة جديدة', 'dg'], 'active' => ['معتمد وساري', 'ok'], 'void' => ['ملغي', 'plain']];
+const SD_C_ST = ['issued' => ['صادر بانتظار توقيع العميل', 'wr'], 'uploaded' => ['رفع العميل النسخة الموقعة، بانتظار المراجعة', 'pr'], 'rejected' => ['رُفضت النسخة الموقعة، بانتظار نسخة جديدة', 'dg'], 'active' => ['معتمد وساري', 'ok'], 'ended' => ['منتهي بسبب خلاف', 'dg'], 'void' => ['ملغي', 'plain']];
 
 // ---------- verify lookup (public, by document number only) ----------
 function sd_verify($no) {
@@ -141,7 +146,7 @@ function sd_txt($l) {
     'pre' => 'أُبرم هذا العقد بناءً على عرض السعر رقم %s المعتمد من العميل بتاريخ %s، وتنتقل بنوده وأسعاره إلى هذا العقد دون تغيير إلا بطلب رسمي موافق عليه.',
     'party1' => 'الطرف الأول (المؤجر)', 'party2' => 'الطرف الثاني (المستأجر)', 'eqlist' => 'المعدات المؤجرة', 'code' => 'الكود', 'chassis' => 'رقم الهيكل', 'crew_of' => 'ضمن', 'period' => 'المدة',
     'c_terms' => 'الشروط الأساسية', 'kq' => 'عرض السعر', 'kc' => 'العقد', 'sub_q' => 'Equipment Rental Quotation', 'sub_c' => 'Equipment Rental Contract',
-    'ts_t' => 'بند اعتماد كشف ساعات التشغيل',
+    'ts_t' => 'بند اعتماد كشف ساعات التشغيل', 'end_t' => 'إنهاء العقد عند الإخلال',
     'ts' => 'تُسجَّل ساعات تشغيل المعدات في كشف ساعات التشغيل يوميًا طوال مدة العقد، ويلتزم المستأجر أو من يمثله بالتوقيع على الكشف اليومي مع سائق المعدة، ويُقفل الكشف في آخر يوم عمل من كل شهر ميلادي، أو في تاريخ انتهاء العمل بالمشروع أيهما أسبق. ويلتزم المستأجر باعتماد الكشف خلال (48) ثمانٍ وأربعين ساعة من نهاية الشهر الميلادي أو من انتهاء العمل بالمشروع، ويُعد الكشف المعتمد أساسًا لإصدار الفاتورة واستحقاق الأجرة. وإذا لم يعترض المستأجر كتابيًا على الكشف خلال المدة المذكورة، عُدَّ الكشف معتمدًا منه ونافذًا في حقه.',
     'indep_t' => 'بند استقلال الالتزام بالسداد',
     'indep' => 'هذا العقد عقد تأجير معدات فقط، ولا يرتبط التزام المستأجر بسداد الأجرة المستحقة في مواعيدها المحددة في هذا العقد، سواء أكانت أسبوعية أم في نهاية الشهر الميلادي، بتحصيل المستأجر أي مبالغ من الشركة مالكة المشروع أو من أي جهة أخرى، ولا يجوز للمستأجر تأجيل السداد أو الامتناع عنه بحجة عدم استلام مستحقاته من الغير، وتظل شركة سجما غير مسؤولة عن أي تأخير في تحصيل المستأجر لمستحقاته لدى الغير.',
@@ -169,7 +174,7 @@ function sd_txt($l) {
     'prevail_q' => 'This quotation is issued in Arabic and English; the Arabic text prevails in case of any difference.',
     'pre' => 'This contract is concluded on the basis of quotation No. %s approved by the client on %s; its items and prices carry over unchanged except by an approved official request.',
     'party1' => 'First party (lessor)', 'party2' => 'Second party (lessee)', 'eqlist' => 'Rented equipment', 'code' => 'Code', 'chassis' => 'Chassis No.', 'crew_of' => 'part of', 'period' => 'Duration',
-    'ts_t' => 'Approval of the operating hours sheet',
+    'ts_t' => 'Approval of the operating hours sheet', 'end_t' => 'Ending the contract on breach',
     'ts' => 'The operating hours of the equipment are recorded daily in the operating hours sheet throughout the term of this contract, and the renter or its representative shall sign the daily sheet together with the equipment driver. The sheet is closed on the last working day of each calendar month or on the date the work on the project ends, whichever comes first. The renter shall approve the sheet within forty-eight (48) hours of the end of the calendar month or of the end of the work on the project, and the approved sheet is the basis for issuing the invoice and for the rent falling due. If the renter does not object to the sheet in writing within that period, the sheet is deemed approved by the renter and binding on it.',
     'kq' => 'Quotation', 'kc' => 'Contract', 'sub_q' => '', 'sub_c' => '', 'indep_t' => 'Independence of the payment obligation',
     'indep' => 'This contract is an equipment rental contract only. The renter\'s obligation to pay the rent due on the dates set out in this contract, whether weekly or at the end of the calendar month, is not linked to the renter collecting any amounts from the company that owns the project or from any other party. The renter may not postpone or withhold payment on the ground that it has not received its own dues from others, and Sigma is not responsible for any delay in the renter collecting its dues from others.',

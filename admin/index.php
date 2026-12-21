@@ -21,6 +21,7 @@ require_once __DIR__ . '/../api/users-lib.php';
 require_once __DIR__ . '/../api/fleet-lib.php';
 require_once __DIR__ . '/../api/docs-lib.php';
 require_once __DIR__ . '/../api/ho-lib.php';
+require_once __DIR__ . '/../api/end-lib.php';
 require_once __DIR__ . '/../api/inv-lib.php';
 require_once __DIR__ . '/../api/crm-lib.php';
 require_once __DIR__ . '/../api/docs-render.php';

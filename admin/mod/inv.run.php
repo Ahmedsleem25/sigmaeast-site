@@ -11,7 +11,7 @@ if (str_starts_with($act, 'inv_')) {
     $cur = $same ? reset($same) : null;
     if (!$c) $msg = 'اختر العقد.';
     elseif (!$m) $msg = $wk ? 'هذا العقد فيه طقم أسفلت ويُفوتر أسبوعياً. اختر أول يوم في الأسبوع.' : 'اختر الشهر.';
-    elseif (!in_array($c['state'], ['active'], true)) $msg = 'الفاتورة تُنشأ من عقد ساري فقط.';
+    elseif (!in_array($c['state'], ['active', 'ended'], true)) $msg = 'الفاتورة تُنشأ من عقد ساري، أو منتهي بسبب خلاف عن المدة لحد استلام المعدات.';
     elseif ($wk ? $m > date('Y-m-d') : $m > date('Y-m')) $msg = $wk ? 'لا تُنشأ فاتورة لأسبوع لم يبدأ.' : 'لا تُنشأ فاتورة لشهر قادم.';
     elseif ($overlap) { $o = reset($overlap); $msg = 'هذه الفترة تتداخل مع فاتورة ' . ($o['no'] ?: 'مسودة') . ' (' . inv_plabel($o['month']) . ') لنفس العقد.'; }
     elseif (($tsc = ts_of_contract($c['qid'], inv_first_day($m), inv_last_day($m))) && !$tsc[0]) $msg = 'مفيش تايم شيت مربوط بالعقد ' . $c['no'] . ' في ' . inv_plabel($m) . '. الفاتورة بتطلع من تايم شيت معتمد مربوط بالعقد بس.';
