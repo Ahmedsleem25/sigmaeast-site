@@ -120,7 +120,7 @@ function sd_mail($to, $subject, $body) {
 function sd_sig_text() { return "\n\n--\nمع خالص التحية،\nإدارة العقود\n" . sd_co('co_ar') . "\nواتساب: " . sd_co('phone') . ' · هاتف: ' . sd_co('tel') . "\n" . (sd_co('mail') ?: SD_MAIL) . " · www.sigmaeast.com"; }
 function sd_mail_html($main, $withSig = true) {
   $t = htmlspecialchars($main, ENT_QUOTES, 'UTF-8');
-  $t = preg_replace('~(https://[^\s<]+)~', '<a href="$1" style="color:#0f2340;word-break:break-all">$1</a>', $t);
+  $t = preg_replace('~^(https://\S+)$~m', '<a href="$1" style="display:inline-block;background:#0f2340;color:#ffffff;padding:10px 24px;border-radius:6px;text-decoration:none;font-weight:bold">افتح الرابط</a>', $t);
   $t = nl2br($t, false);
   $e = fn($v) => htmlspecialchars($v, ENT_QUOTES, 'UTF-8'); $mail = sd_co('mail') ?: SD_MAIL;
   $sig = $withSig ? '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:26px;border-top:2px solid #F58921;padding-top:14px;width:100%"><tr>'
