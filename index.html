@@ -23,6 +23,12 @@
 <meta property="og:locale:alternate" content="en_US">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="logo2.webp">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/sigma-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سجما">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <!-- Google Search Console / Bing verification tags go here -->
 <meta name="google-site-verification" content="iGIQC61Q0zB9FQ_MnuyR0MJDZi7z4I34Ddb4UrCJmN0">
 <script>
@@ -795,5 +801,6 @@ $('rq').addEventListener('submit',async e=>{e.preventDefault();if(busy)return;
 $('yr').textContent=new Date().getFullYear();
 }
 </script>
+<script>if('serviceWorker' in navigator&&location.protocol==='https:')window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})});</script>
 </body>
 </html>

@@ -1,0 +1,33 @@
+{
+ "name": "لوحة سجما",
+ "short_name": "لوحة سجما",
+ "description": "لوحة إدارة سجما المعمارية للمقاولات العامة.",
+ "id": "/admin/",
+ "start_url": "/admin/",
+ "scope": "/admin/",
+ "display": "standalone",
+ "dir": "rtl",
+ "lang": "ar",
+ "background_color": "#0f2340",
+ "theme_color": "#0f2340",
+ "icons": [
+  {
+   "src": "/icons/admin-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icons/admin-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "/icons/admin-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}

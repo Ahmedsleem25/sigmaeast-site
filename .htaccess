@@ -1,5 +1,6 @@
 Options -Indexes
 DirectoryIndex index.html index.php
+AddType application/manifest+json .webmanifest
 ErrorDocument 404 /404.html
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
@@ -12,6 +13,10 @@ ErrorDocument 404 /404.html
   Require all denied
 </FilesMatch>
 RedirectMatch 404 /\.git
+# phone app files: always checked fresh, so an update reaches phones on their next visit
+<FilesMatch "^(sw\.js|manifest\.webmanifest)$">
+  <IfModule mod_headers.c>Header set Cache-Control "no-cache"</IfModule>
+</FilesMatch>
 <IfModule mod_rewrite.c>
   RewriteEngine On
   # one address for search engines: sigmaeast.com -> https://www.sigmaeast.com

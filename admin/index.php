@@ -388,7 +388,7 @@ function sg_kpi_rs($html) {
 }
 ob_start(fn($h) => sg_ar_dates(sg_kpi_rs($h)));
 ?><!DOCTYPE html>
-<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><script>(()=>{let t=null;try{t=localStorage.getItem("sg-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f2340"><link rel="apple-touch-icon" href="../icons/admin-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لوحة سجما"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script>(()=>{let t=null;try{t=localStorage.getItem("sg-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
 <title><?= $auth ? e($NAV[$page][0] ?? '') . ' | ' : '' ?>لوحة سجما</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600&family=Inter:wght@500;600;700&family=Noto+Naskh+Arabic:wght@600;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
@@ -597,6 +597,13 @@ html[data-theme=dark] img.logo,html[data-theme=dark] .brand img{background:#fff}
 .thm{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--navy);border:1px solid var(--ln);background:var(--sf);padding:0;min-height:0;cursor:pointer}.thm:hover{border-color:var(--ln2);background:var(--sf2)}.thm .i-sun{display:none}html[data-theme=dark] .thm .i-sun{display:block}html[data-theme=dark] .thm .i-moon{display:none}
 .brand{flex-direction:column;align-items:stretch;gap:6px;text-align:center}.brand img{display:block;width:100%;height:auto;max-height:120px;object-fit:contain;background:#fff;border-radius:10px;padding:8px 12px;box-sizing:border-box}.brand small{font-size:12.5px}
 .wkd-logo{display:block;height:14px;width:auto}
+.navb{display:none;place-items:center;width:42px;height:42px;flex:none;border-radius:10px;color:var(--navy);border:1px solid var(--ln);background:var(--sf);padding:0;min-height:0;cursor:pointer}.navx{position:fixed;inset:0;background:rgba(10,18,32,.5);z-index:55}
+@media screen and (max-width:900px){.app.nb .side{display:none}.app.nb .navb{display:grid}
+ html.nav-open .app.nb .side{display:flex;position:fixed;top:0;bottom:0;inset-inline-start:0;width:min(86vw,320px);height:100%;max-height:none;z-index:60;overflow-y:auto;overscroll-behavior:contain;padding:16px 14px calc(16px + env(safe-area-inset-bottom));box-shadow:0 0 40px rgba(0,0,0,.35)}
+ html.nav-open,html.nav-open body{overflow:hidden}html.nav-open .app.nb .who{display:flex}
+ .gbar{gap:8px}.gbar .gs{min-width:0;flex:1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fab{bottom:calc(18px + env(safe-area-inset-bottom))}}
+@media screen and (max-width:380px){.kpis{grid-template-columns:minmax(0,1fr)}}
+@media (display-mode:standalone){.side{padding-top:max(16px,env(safe-area-inset-top))}}
 </style></head><body>
 <?php
 $wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><img class="wkd-logo" src="../wkd-works-reversed.svg" alt="WKD Works" width="104" height="14"></a></span>';
@@ -676,8 +683,8 @@ if (!$auth): ?>
  if (sg_is_admin() && ($pmis = sd_pay_missing())) $todo[] = ['dg', 'بيانات الحساب البنكي ناقصة', implode('، ', $pmis), 'العروض والعقود لا تصدر قبل إكمالها', '', 'dg', '?p=stamp', 'إكمال البيانات'];
  if (sg_is_admin() && !sg_totp_enabled()) $todo[] = ['pr', 'التحقق بخطوتين غير مفعّل', 'حساب الأدمن الرئيسي', 'فعّله من الدخول والأمان بتطبيق المصادقة على جوالك', '', '', '?p=acc#sec', 'تفعيل'];
 ?>
-<div class="app">
-<aside class="side">
+<div class="app<?= $NAV ? ' nb' : '' ?>">
+<aside class="side" id="side" aria-label="القائمة">
  <div class="brand"><img src="../logo-lg.webp" alt="سجما المعمارية للمقاولات العامة" width="694" height="408"><small>لوحة الإدارة</small></div>
  <nav class="nav" aria-label="القائمة الرئيسية"><?php // seven sections; the open one is the current page's, and hovering or focusing a section opens its pages
  $nvG = []; foreach ($NAV as $k => $n) if ($k !== 'find' && $k !== 'sales') $nvG[$n[3]][$k] = $n; $nvI = 0;
@@ -715,10 +722,17 @@ document.querySelectorAll('.ngh').forEach(b=>{const g=b.parentNode,k=key(b);if(g
 <div class="main">
 <?php if ($NAV): $tdN = count($todo); $tdD = count(array_filter($todo, fn($t) => $t[0] === 'dg'));
  $fab = array_filter(['req' => [can('req'), '?p=req#add', 'طلب أو عرض سعر جديد'], 'pay' => [can('pay'), '?p=pay&f=open', 'تسجيل دفعة من عميل'], 'ts' => [can('ts'), '?p=ts', 'تايم شيت اليوم'], 'led' => [sg_is_admin(), '?p=led#mv', 'حركة حساب أو عهدة'], 'lg' => [sg_is_admin(), '?p=lg#addp', 'دفعة أو عقد يدوي'], 'eq' => [can('eq'), '?p=eq', 'حالة معدة']], fn($x) => $x[0]); ?>
-<div class="gbar"><form class="gs" role="search" method="get" action="./"><input type="hidden" name="p" value="find"><label><span class="sr">ابحث في الأدمن</span><?= ico('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 17) ?><input type="search" name="s" value="<?= e($page === 'find' ? (string)($_GET['s'] ?? '') : '') ?>" placeholder="ابحث باسم عميل، رقم جوال، رقم عقد أو فاتورة، أو كود معدة" maxlength="80" autocomplete="off"></label></form>
+<div class="gbar"><button type="button" class="navb" id="navb" aria-controls="side" aria-expanded="false" title="القائمة"><?= ico('M4 6h16M4 12h16M4 18h16', 20) ?><span class="sr">فتح القائمة</span></button><form class="gs" role="search" method="get" action="./"><input type="hidden" name="p" value="find"><label><span class="sr">ابحث في الأدمن</span><?= ico('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 17) ?><input type="search" name="s" value="<?= e($page === 'find' ? (string)($_GET['s'] ?? '') : '') ?>" placeholder="ابحث باسم عميل، رقم جوال، رقم عقد أو فاتورة، أو كود معدة" maxlength="80" autocomplete="off"></label></form>
  <a class="bell<?= $tdD ? ' dg' : '' ?>" href="./#todo" title="التنبيهات"><?= ico('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', 19) ?><span class="sr">التنبيهات</span><?= $tdN ? '<b class="num">' . $tdN . '</b>' : '' ?></a>
  <button type="button" class="thm" id="thm" title="الوضع الليلي / النهاري" aria-label="تبديل الوضع الليلي والنهاري"><span class="i-moon"><?= ico('M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z', 18) ?></span><span class="i-sun"><?= ico('M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', 18) ?></span></button>
  <script>document.getElementById('thm').onclick=()=>{const r=document.documentElement,t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('sg-theme',t)}catch(e){}};</script></div>
+<div class="navx" id="navx" hidden></div>
+<script>(()=>{const h=document.documentElement,b=document.getElementById('navb'),x=document.getElementById('navx'),sd=document.getElementById('side');
+const set=o=>{h.classList.toggle('nav-open',o);b.setAttribute('aria-expanded',o);x.hidden=!o;if(o){const f=sd.querySelector('[aria-current],a,button');f&&f.focus()}else if(document.activeElement&&sd.contains(document.activeElement))b.focus()};
+b.addEventListener('click',()=>set(!h.classList.contains('nav-open')));x.addEventListener('click',()=>set(false));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&h.classList.contains('nav-open'))set(false)});
+sd.addEventListener('click',e=>{if(e.target.closest('a'))set(false)});
+matchMedia('(min-width:901px)').addEventListener&&matchMedia('(min-width:901px)').addEventListener('change',m=>{if(m.matches)set(false)})})();</script>
 <?php if ($fab && !sg_previewing()): ?><details class="fab"><summary><?= ico('M12 5v14M5 12h14', 20) ?><span>تسجيل حركة</span></summary><div class="fabm"><?php foreach ($fab as [$_o, $u, $l]) echo '<a href="' . $u . '">' . $l . '</a>'; ?></div></details><?php endif; ?>
 <?php endif; ?>
 <?php if (sg_previewing()): ?><div class="preview"><span>معاينة: أنت ترى اللوحة كما يراها <b><?= e($_SESSION['as']['label']) ?></b>. الحفظ متوقف في المعاينة.</span><form method="post"><?= $hid('as_off') ?><button class="sm">إنهاء المعاينة</button></form></div><?php endif; ?>
@@ -1031,4 +1045,5 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 <script>document.querySelectorAll('input[type=date]').forEach(i=>{const ph=i.placeholder||'اختار التاريخ',t=()=>{if(!i.value){i.type='text';i.placeholder=ph}};i.addEventListener('focus',()=>{if(i.type==='text'){i.type='date';try{i.showPicker()}catch(e){}}});i.addEventListener('blur',t);t()});</script>
 <script>document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const r=document.getElementById(b.dataset.edit);if(!r)return;r.hidden=!r.hidden;document.querySelectorAll('[data-edit="'+b.dataset.edit+'"][aria-expanded]').forEach(x=>x.setAttribute('aria-expanded',String(!r.hidden)));if(!r.hidden){const f=r.querySelector('input,select');f&&f.focus()}});</script>
 <?php endif; ?>
+<script>if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));</script>
 </body></html>
