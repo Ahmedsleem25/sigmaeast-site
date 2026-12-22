@@ -56,13 +56,13 @@ function fin_board($reqs, $pay, $today) {
   foreach ($qy['inv'] as $i) {
     if (!empty($i['draft'])) continue;
     if (!empty($i['rtn'])) { $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (isset($cls[$cid])) { $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid); $rows[$k]['docs'] = ($rows[$k]['docs'] ?? 0) + 1; } continue; } // returned: no money, the client still listed
-    $cno = $qyNo[$i['ref']] ?? ''; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue;
+    $cno = $qyNo[$i['ref']] ?? ''; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue; $fq = !empty($i['hand']) ? 'فاتورة ' : 'فاتورة قيود '; // typed on the site, not from Qoyod
     $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid);
     $rows[$k]['qn']++; $rows[$k]['lv'] += $i['total']; $rows[$k]['lp'] += $i['paid']; $rows[$k]['lrem'] += $i['due'] + $i['ret']; $rows[$k]['ret'] += $i['ret'];
-    if ($i['due'] > 0.009 && $i['due_on'] < $today) $addLate($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . $cno . ($i['desc'] !== '' ? ' · ' . mb_substr($i['desc'], 0, 40) : ''), '?p=lg&c=' . $cid . '#qy', 'old');
-    if ($i['ret'] > 0.009 && $i['ret_on'] < $today) $addLate($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
-    $addNext($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
-    $addNext($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
+    if ($i['due'] > 0.009 && $i['due_on'] < $today) $addLate($k, $i['due'], $i['due_on'], $fq . $i['ref'] . $cno . ($i['desc'] !== '' ? ' · ' . mb_substr($i['desc'], 0, 40) : ''), '?p=lg&c=' . $cid . '#qy', 'old');
+    if ($i['ret'] > 0.009 && $i['ret_on'] < $today) $addLate($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · ' . $fq . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
+    $addNext($k, $i['due'], $i['due_on'], $fq . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
+    $addNext($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · ' . $fq . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
   }
   foreach ((array)($qy['crn'] ?? []) as $c) { if (!empty($c['rtn'])) continue; $cid = $qy['cus'][$c['code'] ?? '']['cid'] ?? ''; if (!isset($cls[$cid])) continue; // a credit note with no invoice of the same total
     $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid); $rows[$k]['lv'] -= (float)($c['total'] ?? 0); $rows[$k]['lp'] -= (float)($c['total'] ?? 0) - (float)($c['due'] ?? 0); $rows[$k]['lrem'] -= (float)($c['due'] ?? 0); }
