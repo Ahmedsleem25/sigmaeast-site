@@ -8,7 +8,7 @@ $owners = []; foreach ($eq as $e) $owners[] = ['eq', $e, fl_doc_kinds('eq', $e)]
 if ($ot && $oid) $owners = array_filter($owners, fn($o) => $o[0] === $ot && $o[1]['id'] === $oid);
 $al = fl_alerts(); $nExp = count(array_filter($al, fn($a) => $a['st'] === 'expired')); $nSoon = count($al) - $nExp;
 ?>
-<header class="top"><div class="tt"><h1>الوثائق الرسمية</h1><p>لكل معدة ولكل سائق أوراقه بتواريخها. يبدأ التنبيه قبل الانتهاء بـ <?= FL_SOON ?> يوماً.</p></div></header>
+<header class="top"><div class="tt"><h1>الوثائق الرسمية</h1><p>لكل معدة ولكل سائق أوراقه بتواريخها. يبدأ التنبيه قبل الانتهاء بـ <?= FL_SOON ?> يوماً. تغيير الزيت والفلاتر صار بقراءة العداد في <a href="?p=meter">العدادات وتغيير الزيت</a>، والفحص الدوري للوايت والتنكر فقط.</p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>منتهية</span><b><?= $nExp ?></b></div><div class="kpi"><span>تنتهي خلال <?= FL_SOON ?> يوماً</span><b><?= $nSoon ?></b></div><div class="kpi"><span>معدات</span><b><?= count($eq) ?></b></div><div class="kpi"><span>سائقون</span><b><?= count($dr) ?></b></div></div>

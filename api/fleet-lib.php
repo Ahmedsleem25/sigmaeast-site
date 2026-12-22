@@ -12,15 +12,18 @@ const FL_MODELS = ['SG27-C5' => ['grader', 'SHANTUI'], 'SE220' => ['excavator', 
   'SPR160C-8' => ['tire', 'SANY'], 'SSP90C-8C' => ['paver', 'SANY'], 'SPS60-C6' => ['paver', 'SHANTUI'],
   '18 TON' => ['water', 'MAN'], 'MC1/RC2/MC70' => ['spray', 'ISUZU']];
 // official documents and service dates, per equipment and per driver (each item on its own)
-const FL_DOCS_EQ = ['customs' => 'البطاقة الجمركية', 'tuv' => 'شهادة / رخصة TÜV', 'ins' => 'التأمين', 'svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)', 'insp' => 'الفحص الدوري (الموعد القادم)'];
+const FL_DOCS_EQ = ['customs' => 'البطاقة الجمركية', 'tuv' => 'شهادة / رخصة TÜV', 'ins' => 'التأمين'];
 const FL_DOCS_DRV = ['lic' => 'رخصة السائق / المشغّل', 'permits' => 'تصاريح السائق', 'tuv' => 'شهادة TÜV للمشغّل'];
 // vehicles (the MAN water tanker and the Isuzu «وايت رش MC», which sprays MC1/RC2/MC70 for asphalt work) have their own papers, different from the heavy equipment (Ahmed, Dec 16 2026)
 const FL_VEH_KINDS = ['water', 'spray'];
-const FL_DOCS_VEH = ['vlic' => 'رخصة السيارة', 'reg' => 'الاستمارة', 'dlic' => 'رخصة السائق', 'vins' => 'تأمين السيارة', 'dmed' => 'التأمين الطبي للسائق', 'svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)'];
+const FL_DOCS_VEH = ['vlic' => 'رخصة السيارة', 'reg' => 'الاستمارة', 'dlic' => 'رخصة السائق', 'vins' => 'تأمين السيارة', 'dmed' => 'التأمين الطبي للسائق', 'insp' => 'الفحص الدوري (الموعد القادم)'];
+// Ahmed, 22 Dec 2026: oil changes go by the hour meter (equipment) or the odometer (water tanker and spray truck) on the meters page,
+// and the periodic inspection is for those two vehicles only. These labels stay so a paper recorded under the old rows still reads.
+const FL_DOCS_OLD = ['svc' => 'تغيير الفلاتر والزيوت (الموعد القادم)', 'insp' => 'الفحص الدوري (الموعد القادم)'];
 function fl_is_vehicle($e) { return in_array($e['kind'] ?? '', FL_VEH_KINDS, true); }
 // the papers kept for one item: driver, vehicle, or heavy equipment
 function fl_doc_kinds($owner, $item = null) { return $owner === 'drv' ? FL_DOCS_DRV : ($item && fl_is_vehicle($item) ? FL_DOCS_VEH : FL_DOCS_EQ); }
-function fl_doc_label($owner, $kind) { return ($owner === 'drv' ? FL_DOCS_DRV : FL_DOCS_EQ + FL_DOCS_VEH)[$kind] ?? 'ورقة'; }
+function fl_doc_label($owner, $kind) { return ($owner === 'drv' ? FL_DOCS_DRV : FL_DOCS_EQ + FL_DOCS_VEH + FL_DOCS_OLD)[$kind] ?? 'ورقة'; }
 const FL_SOON = 30; // days before expiry that count as "ends soon"
 
 // an Isuzu entered before the spray kind existed (kind water, model MC1/RC2/MC70 or brand Isuzu) reads as spray; it is saved that way on its next edit
@@ -70,7 +73,11 @@ function fl_doc_of($docs, $owner, $oid, $kind) { foreach ($docs as $d) if ($d['o
 // alerts for the dashboard: expired or ending-soon documents and service dates, per equipment and driver
 function fl_alerts() {
   $out = []; $docs = fl_docs();
-  foreach ($docs as $d) { $s = fl_doc_state($d); if ($s === 'expired' || $s === 'soon') $out[] = $d + ['st' => $s]; }
+  $eq = null;
+  foreach ($docs as $d) { $s = fl_doc_state($d); if ($s !== 'expired' && $s !== 'soon') continue;
+    // a row that no longer belongs to this machine (the old oil-change date, or the inspection on equipment) stays saved but raises no alert
+    if (($d['owner'] ?? '') === 'eq' && isset(FL_DOCS_OLD[$d['kind'] ?? ''])) { $eq ??= fl_eq(); if (!isset(fl_doc_kinds('eq', $eq[$d['oid'] ?? ''] ?? null)[$d['kind']])) continue; }
+    $out[] = $d + ['st' => $s]; }
   usort($out, fn($a, $b) => strcmp($a['exp'], $b['exp']));
   return $out;
 }
@@ -201,3 +208,26 @@ function fl_wait_list($reqs) {
   usort($o, fn($a, $b) => [$b['ready'], $a['r']['ts'] ?? ''] <=> [$a['ready'], $b['r']['ts'] ?? '']);
   return $o;
 }
+
+// ---------- meters and oil changes (Ahmed, 22 Dec 2026) ----------
+// «تغير الزيوت يتوقف علي عدد الساعات للمعده والوايت والتنكر يتوقف علي عدد الكيلوميتر»: equipment counts hours, the two vehicles count kilometres.
+// meters.json: every[kind] and every_eq[id] = how many hours/km between oil changes (typed by the team, no default),
+// m[id] = ['r' => readings, 'o' => oil changes], each entry {id, d, v, by, at, note, new}. Nothing in equipment.json is touched.
+function mt_all() { $d = sigma_json('meters.json'); return ['every' => (array)($d['every'] ?? []), 'every_eq' => (array)($d['every_eq'] ?? []), 'm' => (array)($d['m'] ?? [])]; }
+function mt_put($d) { sigma_json_put('meters.json', $d); }
+function mt_unit($e) { return fl_is_vehicle($e) ? 'km' : 'h'; }
+function mt_unit_tx($e, $long = false) { return fl_is_vehicle($e) ? ($long ? 'كيلومتر' : 'كم') : 'ساعة'; }
+function mt_every($e, $all = null) { $all ??= mt_all(); $v = (float)($all['every_eq'][$e['id'] ?? ''] ?? 0); return $v > 0 ? $v : (float)($all['every'][$e['kind'] ?? ''] ?? 0); }
+// the latest entry by date then time it was written; a reading taken at an oil change counts as a reading too
+function mt_last($list) { $b = null; foreach ((array)$list as $x) if (!$b || [$x['d'], $x['at'] ?? ''] > [$b['d'], $b['at'] ?? '']) $b = $x; return $b; }
+function mt_state($e, $all = null, $today = null) {
+  $all ??= mt_all(); $m = $all['m'][$e['id'] ?? ''] ?? []; $r = (array)($m['r'] ?? []); $o = (array)($m['o'] ?? []);
+  $cur = mt_last(array_merge($r, $o)); $oil = mt_last($o); $every = mt_every($e, $all);
+  $st = ['cur' => $cur, 'oil' => $oil, 'every' => $every, 'due' => null, 'left' => null, 'st' => 'none'];
+  if (!$every) { $st['st'] = 'noevery'; return $st; }
+  if (!$oil) { $st['st'] = 'nooil'; return $st; }
+  $st['due'] = (float)$oil['v'] + $every; $st['left'] = $st['due'] - (float)($cur['v'] ?? $oil['v']);
+  $st['st'] = $st['left'] <= 0 ? 'late' : ($st['left'] <= $every * 0.1 ? 'soon' : 'ok');
+  return $st;
+}
+

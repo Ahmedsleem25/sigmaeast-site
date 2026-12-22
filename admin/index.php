@@ -321,6 +321,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'ctr' => ['العقود', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', 'ctr', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
   'idle' => ['المعدات الفاضية', 'M4 7h16v10H4zM8 11h8M12 7V4', 'eq', 'التشغيل'],
+  'meter' => ['العدادات وتغيير الزيت', 'M12 13l3-3M5 18a8 8 0 1 1 14 0z', 'eq', 'التشغيل'],
   'docs' => ['الأوراق الرسمية', 'M6 3h9l4 4v14H6zM9 14l2 2 4-4', 'docs', 'التشغيل'],
   'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
   'ts' => ['التايم شيت', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'ts', 'التشغيل'],
@@ -680,7 +681,10 @@ if (!$auth): ?>
  if ($fleetOn) { $flDocs = fl_docs(); $msE = 0; $msD = 0; $paperK = fn($ks) => array_diff_key($ks, ['svc' => 1, 'insp' => 1]);
   foreach ($flEqAll as $fid => $fx) foreach ($paperK(fl_doc_kinds('eq', $fx)) as $fk => $_) if (fl_doc_state(fl_doc_of($flDocs, 'eq', $fid, $fk)) === 'missing') $msE++;
   foreach ($flDr as $fid => $fx) foreach ($paperK(FL_DOCS_DRV) as $fk => $_) if (fl_doc_state(fl_doc_of($flDocs, 'drv', $fid, $fk)) === 'missing') $msD++;
-  if ($msE + $msD) $todo[] = ['pr', 'أوراق رسمية غير مرفوعة', ($msE + $msD) . ' ورقة', $msE . ' للمعدات · ' . $msD . ' للسواقين', '', '', '?p=docs', 'رفع الأوراق']; }
+  if ($msE + $msD) $todo[] = ['pr', 'أوراق رسمية غير مرفوعة', ($msE + $msD) . ' ورقة', $msE . ' للمعدات · ' . $msD . ' للسواقين', '', '', '?p=docs', 'رفع الأوراق']; 
+  // oil change by hours / kilometres (22 Dec 2026)
+  $mtA = mt_all(); $mtL = 0; $mtS = 0; foreach ($flEqAll as $fx) { if (!is_array($fx)) continue; $mst = mt_state($fx, $mtA)['st']; if ($mst === 'late') $mtL++; elseif ($mst === 'soon') $mtS++; }
+  if ($mtL + $mtS) $todo[] = [$mtL ? 'dg' : 'wr', 'تغيير الزيت', ($mtL + $mtS) . ' معدة', ($mtL ? $mtL . ' فات موعدها' : '') . ($mtL && $mtS ? ' · ' : '') . ($mtS ? $mtS . ' اقترب موعدها' : ''), '', $mtL ? 'dg' : '', '?p=meter', 'العدادات']; }
  if (can('co')) { $unv = 0; foreach (crm_clients() as $ucl) if (($ucl['level'] ?? 'new') === 'new') $unv++; if ($unv) $todo[] = ['wr', 'عملاء غير موثقين', $unv . ' عميل', 'وثّقهم برفع السجل التجاري وقراءة QR', '', '', '?p=cl&l=new', 'توثيق العملاء']; }
  if (can('set')) { $rtE = sigma_rates()['eq']; $noPr = 0; foreach (SIGMA_EQ as $rm => $_) if (!array_filter(array_map('floatval', (array)($rtE[$rm] ?? [])))) $noPr++; if ($noPr) $todo[] = ['wr', 'معدات بدون سعر افتراضي', $noPr . ' من ' . count(SIGMA_EQ) . ' موديل', 'أي عرض يصدر قبل تسعيرها يطلع بسعر صفر', '', '', '?rates=1', 'إدخال الأسعار']; }
  if (sg_is_admin() && ($pmis = sd_pay_missing())) $todo[] = ['dg', 'بيانات الحساب البنكي ناقصة', implode('، ', $pmis), 'العروض والعقود لا تصدر قبل إكمالها', '', 'dg', '?p=stamp', 'إكمال البيانات'];
