@@ -395,7 +395,7 @@ ob_start(fn($h) => sg_ar_dates(sg_kpi_rs($h)));
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f2340"><link rel="apple-touch-icon" href="../icons/admin-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لوحة سجما"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script>(()=>{let t=null;try{t=localStorage.getItem("sg-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
 <title><?= $auth ? e($NAV[$page][0] ?? '') . ' | ' : '' ?>لوحة سجما</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600&family=Inter:wght@500;600;700&family=Noto+Naskh+Arabic:wght@600;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Sans:wght@500;600&family=Inter:wght@500;600;700&family=Noto+Naskh+Arabic:wght@600;700&family=Outfit:wght@500;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#eef1f6;--side:#0f2340;--side-act:#1c3560;--side-ln:#26406a;--side-tx:#dbe3ef;--side-mu:#93a3bd;--navy:#13294b;--navy2:#1d3a66;--sf:#fff;--sf2:#f8fafc;--ln:#e3e7ee;--ln-s:#edf1f6;--ln2:#cbd3de;--ink:#141517;--ink2:#334155;--mu:#64748b;--brand:#ee7b30;--pr:#c2541a;--prh:#a8471a;--prs:#fff4ec;--chip:#e9edf3;--dg:#b42318;--dgs:#fdecea;--ok:#1f7a4a;--oks:#e6f4ec;--wrs:#fbf1de;--wr:#8a5a00;--r:14px;--sh:0 1px 2px #0f1b2d0a}
 *{box-sizing:border-box}html,body{margin:0}body{font:14.5px/1.6 "IBM Plex Sans Arabic",Tahoma,sans-serif;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
@@ -608,6 +608,57 @@ html[data-theme=dark] img.logo,html[data-theme=dark] .brand img{background:#fff}
  .gbar{gap:8px}.gbar .gs{min-width:0;flex:1}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.fab{bottom:calc(18px + env(safe-area-inset-bottom))}}
 @media screen and (max-width:380px){.kpis{grid-template-columns:minmax(0,1fr)}}
 @media (display-mode:standalone){.side{padding-top:max(16px,env(safe-area-inset-top))}}
+
+/* «رملي» (Ahmed, 22 Dec 2026: «وعواز التصميم والشارت كله بنفس تصميم بولصيه» + «رملي ويكون اكثر تفاعلا ومنسق في الخطوط والكتابه»):
+   Bolisa's sand palette, one type family (Readex Pro, English tabular numbers), rounded buttons, charts that grow in, a tooltip on every chart item */
+@media screen{
+:root{--bg:#F3EFE7;--sf:#FFFDF9;--sf2:#F7F2E9;--ln:#E4DDD0;--ln-s:#EDE6D8;--ln2:#D6CCBA;--ink:#1E2A38;--ink2:#3A4250;--mu:#6A6458;--chip:#EFEBE3;
+ --side:#13233A;--side-act:#24375A;--side-ln:#22324D;--side-tx:#D9D2C3;--side-mu:#A9A294;--navy:#13233A;--navy2:#24375A;--brand:#B5562A;--cu:#B5562A;
+ --pr:#13233A;--prh:#24375A;--prs:#EDE6D8;--dg:#A63A32;--dgs:#FBEDEC;--ok:#0E6B4E;--oks:#E7F3EE;--wr:#8A5A00;--wrs:#FBF3E4;--bl:#2B4A73;--bls:#E8EEF7;
+ --r:14px;--sh:0 1px 2px #1e2a380a,0 1px 1px #1e2a3805;--shh:0 8px 24px #1e2a3814;
+ --k0:#13233A;--k1:#D3C8B2;--cb:#9AA6B8;--cn:#13233A;--chv:#B5562A;--c-ok:#13233A;--c-wr:#B5562A;--c-dg:#D3C8B2;--sel:#EDE6D8}
+html[data-theme=dark]{--bg:#111824;--sf:#182233;--sf2:#152031;--ln:#26324A;--ln-s:#202B40;--ln2:#33425E;--ink:#ECE6DA;--ink2:#D2CBBE;--mu:#A9A294;--chip:#1F2B40;
+ --side:#0B1220;--side-act:#1C2A42;--side-ln:#1A2639;--navy:#E2D6BD;--navy2:#ECE6DA;--brand:#E8956A;--cu:#E8956A;--pr:#E2D6BD;--prh:#ECE2CC;--prs:#1F2B40;
+ --dg:#FF9A90;--dgs:#2A1515;--ok:#5FD3A2;--oks:#0F2A20;--wr:#F0C060;--wrs:#2B2210;--bl:#9DBBE6;--bls:#152238;--sh:0 1px 2px #0007;--shh:0 10px 28px #0009;
+ --k0:#E2D6BD;--k1:#3A4A66;--cb:#4A5A78;--cn:#E2D6BD;--chv:#E8956A;--c-ok:#E2D6BD;--c-wr:#E8956A;--c-dg:#3A4A66;--sel:#1F2B40}
+body,button,.btn,input,select,textarea,h1,h2,h3,.num,.en,.kpi b,.kpi>b,.code,.otp,.who .av,.nav a .cnt,.card>h2 .mu,.card>h2>a,.auth-form h2,svg text,.ch text,.dn .dv,.kitdv{font-family:"Readex Pro",Tahoma,sans-serif!important}
+.num,.en,.kpi b,.kitdv,svg text{font-variant-numeric:tabular-nums lining-nums;font-feature-settings:"tnum","lnum"}
+body{font-size:14.5px;letter-spacing:0}h1{font-weight:700;font-size:26px;line-height:1.4;letter-spacing:-.2px}h2,h3{font-weight:600}.card>h2{font-size:15px;color:var(--ink)}b{font-weight:600}
+a{color:var(--bl)}html[data-theme=dark] a{color:var(--bl)}
+.side{background:var(--side)}.nav a{border-radius:10px;transition:background .18s,color .18s}.nav a:hover{background:#1C2E4A;color:#fff}html[data-theme=dark] .nav a:hover{background:#16233A}
+.nav a[aria-current]{background:var(--side-act);color:#fff;box-shadow:inset -3px 0 0 #E2D6BD}.nav a[aria-current] svg{color:#E2D6BD}.nav a .cnt{background:var(--cu)}
+.card,.kpi,.tile,.kitk{border-radius:14px;border-color:var(--ln);box-shadow:var(--sh);transition:box-shadow .22s ease,border-color .22s}
+.card:hover,.kitk:hover,a.kpi:hover{box-shadow:var(--shh)}
+.kpi>span{background:var(--kh,var(--navy));color:#fff;letter-spacing:.1px}html[data-theme=dark] .kpi>span,html[data-theme=dark] .kpi:not(.ok):not(.dg):not(.wr):not(.pr):not(.bl)>span{background:var(--kh,#24375A);color:#fff}
+.kpi.ok{--kh:#0E6B4E}.kpi.dg{--kh:#A63A32}.kpi.wr{--kh:#8A5A00}.kpi.pr{--kh:#B5562A}.kpi.bl{--kh:#2B4A73}.kpi.pr>b{color:var(--cu)}
+html[data-theme=dark] .kpi.pr>span{color:#fff}
+button,.btn{border-radius:999px;transition:background .18s,border-color .18s,box-shadow .18s,transform .12s}button:active,.btn:active{transform:scale(.98)}
+.btn.s,button.s,.btn.gh,button.gh{background:var(--sf);color:var(--ink);border-color:var(--ln)}.btn.s:hover,button.s:hover,.btn.gh:hover,button.gh:hover{background:var(--sf2);border-color:var(--ln2)}
+html[data-theme=dark] .btn:not(.s):not(.gh):not(.dg),html[data-theme=dark] button:not(.s):not(.gh):not(.dg):not(.thm):not(.navb):not(.kitbr):not(.kitcc):not(.kitlg){color:#13233A}
+input,select,textarea{border-radius:10px;border-color:var(--ln2);transition:border-color .18s,box-shadow .18s}input:focus,select:focus,textarea:focus{outline:0;border-color:var(--navy);box-shadow:0 0 0 3px #13233A22}
+html[data-theme=dark] input:focus,html[data-theme=dark] select:focus,html[data-theme=dark] textarea:focus{box-shadow:0 0 0 3px #E2D6BD33}
+:focus-visible{outline-color:var(--navy)}
+th{color:var(--mu);font-weight:500}tr td{transition:background .15s}tr:hover td{background:#F7F2E9}html[data-theme=dark] tr:hover td{background:#1C2738}
+.pill{border-radius:999px;font-weight:500;display:inline-flex;align-items:center;gap:5px}.pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.pill.dg{background:var(--dgs);color:var(--dg)}.pill.ok{background:var(--oks);color:var(--ok)}.pill.wr{background:var(--wrs);color:var(--wr)}.pill.pr{background:var(--bls);color:var(--bl)}
+html[data-theme=dark] .pill{filter:none}
+.msg{border-radius:12px}.mvb{border-radius:999px}
+.brand img{border-radius:12px}
+/* charts: navy for the biggest, sand for the smallest; copper on hover */
+.ch .b,.ch .b-dg,.ch .b-ok{fill:var(--cb)}.ch .b-now,.ch g.ck.on .b,.ch g.ck.on .b-now,.ch g.ck.on .b-dg,.ch g.ck.on .b-ok{fill:var(--cn)}
+.ch g:hover .b,.ch g:hover .b-now,.ch g.ck:hover .b,.ch g.ck:hover .b-dg,.ch g.ck:hover .b-ok{fill:var(--chv)}
+.dn .s-ok{stroke:var(--c-ok)}.dn .s-wr{stroke:var(--c-wr)}.dn .s-dg{stroke:var(--c-dg)}.lg i.s-ok{background:var(--c-ok)}.lg i.s-wr{background:var(--c-wr)}.lg i.s-dg{background:var(--c-dg)}
+html[data-theme=dark] .ch rect,html[data-theme=dark] .dn circle,html[data-theme=dark] .dn path,html[data-theme=dark] .lg i{filter:none}
+.ch text,.dn text{fill:var(--mu)}.dn .dv{fill:var(--ink)}
+.ch rect{transform-box:fill-box;transform-origin:50% 100%;transition:fill .18s}.ch g{cursor:default}.ch g.ck{cursor:pointer}
+@keyframes sgy{from{transform:scaleY(0)}to{transform:scaleY(1)}}@keyframes sgx{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes sgd{from{opacity:0;transform:rotate(-30deg) scale(.9)}to{opacity:1;transform:none}}
+.ch rect{animation:sgy .7s cubic-bezier(.2,.7,.2,1) both}.ch g:nth-child(n+4) rect{animation-delay:.05s}.ch g:nth-child(n+8) rect{animation-delay:.1s}.ch g:nth-child(n+12) rect{animation-delay:.15s}
+.dn,.kitd svg{animation:sgd .8s cubic-bezier(.2,.7,.2,1) both;transform-origin:50% 50%}
+.sgtt{position:fixed;z-index:90;pointer-events:none;background:#13233A;color:#F3EFE7;font:500 12.5px/1.5 "Readex Pro",Tahoma,sans-serif;padding:7px 11px;border-radius:10px;box-shadow:0 8px 22px #0003;max-width:280px;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;white-space:pre-line;font-variant-numeric:tabular-nums}
+.sgtt.on{opacity:1;transform:none}html[data-theme=dark] .sgtt{background:#E2D6BD;color:#13233A}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+}
 </style></head><body>
 <?php
 $wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><img class="wkd-logo" src="../wkd-works-reversed.svg" alt="WKD Works" width="104" height="14"></a></span>';
@@ -1053,4 +1104,14 @@ foreach (array_slice($shownR, 0, 300) as $r): $eid = 'r-' . $r['id']; $hasQ = is
 <script>document.addEventListener('click',e=>{const b=e.target.closest('[data-edit]');if(!b)return;const r=document.getElementById(b.dataset.edit);if(!r)return;r.hidden=!r.hidden;document.querySelectorAll('[data-edit="'+b.dataset.edit+'"][aria-expanded]').forEach(x=>x.setAttribute('aria-expanded',String(!r.hidden)));if(!r.hidden){const f=r.querySelector('input,select');f&&f.focus()}});</script>
 <?php endif; ?>
 <script>if('serviceWorker'in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{}));</script>
+<script>/* «رملي» (22 Dec 2026): a tooltip on every chart item; numbers stay still (final design file: «بلا أرقام تعدّ») */
+(()=>{const tt=document.createElement('div');tt.className='sgtt';tt.setAttribute('aria-hidden','true');document.body.appendChild(tt);let cur=null;
+const SEL='.ch g,.dn circle,.dn path,.kitd path,.kitd circle,.kitbr,.kitcc,.kitlg,[data-sgt]';
+const txt=el=>{if(el.dataset.sgt!==undefined)return el.dataset.sgt;let t='';const ti=el.querySelector(':scope>title');if(ti){t=ti.textContent;el.setAttribute('aria-label',t);ti.remove()}else if(el.getAttribute('title')){t=el.getAttribute('title');el.removeAttribute('title');if(!el.getAttribute('aria-label'))el.setAttribute('aria-label',t)}el.dataset.sgt=t;return t};
+const place=e=>{const w=tt.offsetWidth,h=tt.offsetHeight;let x=e.clientX-w/2,y=e.clientY-h-14;if(y<6)y=e.clientY+18;x=Math.max(6,Math.min(innerWidth-w-6,x));tt.style.left=x+'px';tt.style.top=y+'px'};
+document.addEventListener('pointerover',e=>{const el=e.target.closest&&e.target.closest(SEL);if(!el||!el.closest('.ch,.dn,.kitk,.kitd,[data-sgt]'))return;const t=txt(el);if(!t)return;cur=el;tt.textContent=t;tt.classList.add('on');place(e)});
+document.addEventListener('pointermove',e=>{if(cur)place(e)},{passive:true});
+document.addEventListener('pointerout',e=>{if(cur&&(!e.relatedTarget||!cur.contains(e.relatedTarget))){cur=null;tt.classList.remove('on')}});
+addEventListener('scroll',()=>{cur=null;tt.classList.remove('on')},{passive:true});
+})();</script>
 </body></html>
