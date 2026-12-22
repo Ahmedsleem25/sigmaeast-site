@@ -16,12 +16,12 @@ if ($act === 'eq_save' || $act === 'eq_edit') {
   $err = '';
   if (!$isNew && !$old) $err = 'المعدة غير موجودة.';
   elseif ($f['chassis'] === '') $err = 'رقم الهيكل مطلوب لكل معدة.';
-  else foreach ($eq as $x) if ($x['id'] !== $id && ($x['chassis'] ?? '') === $f['chassis']) { $err = 'رقم الهيكل مسجل لمعدة أخرى: ' . $x['code'] . '.'; break; }
+  else foreach ($eq as $x) if ($x['id'] !== $id && ($x['chassis'] ?? '') === $f['chassis']) { $err = 'رقم الهيكل مسجل لمعدة أخرى: ' . fl_no($x) . '.'; break; }
   if (!$err && $crew !== '') {
     if (!in_array($kind, FL_CREW_KINDS, true)) $err = 'طقم الأسفلت فيه فرادة ورصاصة استيل ورصاصة كفرات فقط.';
     elseif ($crew === 'new') { $no = $crews ? max(array_column($crews, 'no')) + 1 : 1; $crew = fl_id(); $crews[$crew] = ['id' => $crew, 'no' => $no, 'name' => 'طقم أسفلت ' . $no, 'created' => date('c')]; $newCrew = true; }
     elseif (!isset($crews[$crew])) $err = 'الطقم غير موجود.';
-    if (!$err) foreach (fl_crew_members($crew, $eq) as $m) if ($m['id'] !== $id && $m['kind'] === $kind) { $err = $crews[$crew]['name'] . ' فيه ' . FL_KINDS[$kind] . ' بالفعل (' . $m['code'] . '). انقلها أولاً.'; break; }
+    if (!$err) foreach (fl_crew_members($crew, $eq) as $m) if ($m['id'] !== $id && $m['kind'] === $kind) { $err = $crews[$crew]['name'] . ' فيه ' . FL_KINDS[$kind] . ' بالفعل (' . fl_no($m) . '). انقلها أولاً.'; break; }
   }
   if ($err) $msg = $err;
   else {
@@ -30,8 +30,8 @@ if ($act === 'eq_save' || $act === 'eq_edit') {
     $rec = array_merge($rec, $f, ['crew' => $crew]);
     $eq[$id] = $rec; fl_eq_put($eq);
     $chg = []; if ($old) foreach (['status', 'crew', 'chassis', 'site'] as $k) if (($old[$k] ?? '') !== $rec[$k]) $chg[] = $k . ': ' . ($old[$k] ?? '') . ' ← ' . $rec[$k];
-    sg_audit($isNew ? 'إضافة معدة' : 'تعديل معدة', $rec['code'], $isNew ? fl_eq_label($rec) : implode(' · ', $chg));
-    $msg = ($isNew ? 'أُضيفت المعدة ' : 'حُفظت المعدة ') . $rec['code'] . (!empty($newCrew) ? ' وأُنشئ ' . $crews[$crew]['name'] : '') . '.';
+    $recNo = fl_no(fl_eq()[$id] ?? $rec); sg_audit($isNew ? 'إضافة معدة' : 'تعديل معدة', $recNo, $isNew ? fl_eq_label($rec) : implode(' · ', $chg));
+    $msg = ($isNew ? 'أُضيفت المعدة ' : 'حُفظت المعدة ') . $recNo . (!empty($newCrew) ? ' وأُنشئ ' . $crews[$crew]['name'] : '') . '.';
   }
 }
 if ($act === 'eq_del') {
@@ -39,7 +39,7 @@ if ($act === 'eq_del') {
   $used = array_filter(fl_bookings(), fn($b) => ($b['state'] ?? '') !== 'cancelled' && $b['to'] >= date('Y-m-d') && in_array($id, fl_targets_eq($b['target'], $eq), true));
   if (!isset($eq[$id])) $msg = 'المعدة غير موجودة.';
   elseif ($used) $msg = 'المعدة عليها حجز قائم أو قادم. ألغِ الحجز أولاً.';
-  else { $c = $eq[$id]['code']; unset($eq[$id]); fl_eq_put($eq); sg_audit('حذف معدة', $c, (sigma_clean($r, 200) !== '' ? 'السبب: ' . sigma_clean($r, 200) : '')); $msg = 'حُذفت المعدة ' . $c . '.'; }
+  else { $c = fl_no($eq[$id] ?? []); unset($eq[$id]); fl_eq_put($eq); sg_audit('حذف معدة', $c, (sigma_clean($r, 200) !== '' ? 'السبب: ' . sigma_clean($r, 200) : '')); $msg = 'حُذفت المعدة ' . $c . '.'; }
 }
 if ($act === 'crew_add') {
   $crews = fl_crews(); $no = $crews ? max(array_column($crews, 'no')) + 1 : 1; $id = fl_id();
@@ -85,8 +85,8 @@ if ($act === 'doc_save') {
     else {
       $docs[$id] = ['id' => $id, 'owner' => $owner, 'oid' => $oid, 'kind' => $kind, 'no' => sigma_clean($_POST['no'] ?? '', 40), 'exp' => $exp, 'file' => $file, 'hist' => $hist ?? ($cur['hist'] ?? []), 'by' => $meName, 'at' => date('c')];
       sigma_json_put('docs.json', $docs);
-      sg_audit($cur ? 'تحديث ورقة رسمية' : 'إضافة ورقة رسمية', ($list[$oid]['code'] ?? '') . ' · ' . $kinds[$kind], 'ينتهي ' . $exp . (!empty($_FILES['file']['name']) ? ' · رُفع ملف' : ''));
-      $msg = 'حُفظت ورقة «' . $kinds[$kind] . '» لـ ' . ($list[$oid]['code'] ?? '') . '.';
+      sg_audit($cur ? 'تحديث ورقة رسمية' : 'إضافة ورقة رسمية', ($owner === 'eq' ? fl_no($list[$oid] ?? []) : ($list[$oid]['code'] ?? '')) . ' · ' . $kinds[$kind], 'ينتهي ' . $exp . (!empty($_FILES['file']['name']) ? ' · رُفع ملف' : ''));
+      $msg = 'حُفظت ورقة «' . $kinds[$kind] . '» لـ ' . ($owner === 'eq' ? fl_no($list[$oid] ?? []) : ($list[$oid]['code'] ?? '')) . '.';
     }
   }
 }
@@ -105,8 +105,8 @@ if ($act === 'bk_save') {
     $cf = fl_conflicts($target, $from, $to, '', $bk, $eq);
     $maintNow = $from <= date('Y-m-d') && $to >= date('Y-m-d') ? array_filter($ids, fn($i) => in_array($eq[$i]['status'] ?? '', $kind === 'rent' ? ['maintenance', 'rented'] : ['rented'], true)) : [];
     if ($cf || $maintNow) {
-      $l = []; foreach ($cf as $c) $l[] = ($eq[$c['eq']]['code'] ?? '') . ' ' . ($c['b']['kind'] === 'maint' ? 'في صيانة' : 'محجوزة') . ' من ' . $c['b']['from'] . ' إلى ' . $c['b']['to'] . ($c['b']['client'] ? ' (' . $c['b']['client'] . ')' : '');
-      foreach ($maintNow as $i) $l[] = $eq[$i]['code'] . ' حالتها الآن ' . FL_STATUS[$eq[$i]['status']];
+      $l = []; foreach ($cf as $c) $l[] = (fl_no($eq[$c['eq']] ?? [])) . ' ' . ($c['b']['kind'] === 'maint' ? 'في صيانة' : 'محجوزة') . ' من ' . $c['b']['from'] . ' إلى ' . $c['b']['to'] . ($c['b']['client'] ? ' (' . $c['b']['client'] . ')' : '');
+      foreach ($maintNow as $i) $l[] = fl_no($eq[$i] ?? []) . ' حالتها الآن ' . FL_STATUS[$eq[$i]['status']];
       $msg = 'لا يمكن الحجز بسبب تعارض: ' . implode('؛ ', array_unique($l)) . '.';
     } else {
       $id = fl_id();

@@ -59,8 +59,8 @@ if ($act === 'q_book') {
     $err = [];
     foreach ($ver['targets'] as $t) {
       if (str_starts_with($t, 'crew:') && ($miss = fl_crew_missing(substr($t, 5), $eq))) $err[] = fl_target_label($t, $eq) . ' ناقص ' . implode('، ', array_map(fn($k) => FL_KINDS[$k], $miss));
-      foreach (fl_conflicts($t, $from, $to, '', $bk, $eq) as $c) $err[] = ($eq[$c['eq']]['code'] ?? '') . ' ' . ($c['b']['kind'] === 'maint' ? 'في صيانة' : 'محجوزة') . ' من ' . $c['b']['from'] . ' إلى ' . $c['b']['to'];
-      if ($from <= date('Y-m-d')) foreach (fl_targets_eq($t, $eq) as $i) if (in_array($eq[$i]['status'] ?? '', ['maintenance', 'rented'], true)) $err[] = $eq[$i]['code'] . ' حالتها الآن ' . FL_STATUS[$eq[$i]['status']];
+      foreach (fl_conflicts($t, $from, $to, '', $bk, $eq) as $c) $err[] = (fl_no($eq[$c['eq']] ?? [])) . ' ' . ($c['b']['kind'] === 'maint' ? 'في صيانة' : 'محجوزة') . ' من ' . $c['b']['from'] . ' إلى ' . $c['b']['to'];
+      if ($from <= date('Y-m-d')) foreach (fl_targets_eq($t, $eq) as $i) if (in_array($eq[$i]['status'] ?? '', ['maintenance', 'rented'], true)) $err[] = fl_no($eq[$i] ?? []) . ' حالتها الآن ' . FL_STATUS[$eq[$i]['status']];
     }
     if ($err) $msg = 'لا يمكن تأكيد الحجز بسبب تعارض: ' . implode('؛ ', array_unique($err)) . '.';
     else {

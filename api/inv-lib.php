@@ -60,7 +60,7 @@ function inv_build($c, $m, $tsAll = null, $eqAll = null) {
     foreach (array_merge([$model, '*'], !empty($r['att']) ? array_map(fn($ak) => 'att:' . $ak, array_keys(array_filter($r['att'], fn($v) => $v > 0))) : []) as $mk) {
       $hd[$mk][$r['eq'] . '|' . $r['date']] = ($hd[$mk][$r['eq'] . '|' . $r['date']] ?? 0) + (float)$r['hrs']; $dn[$mk] = ($dn[$mk] ?? 0) + (float)($r['down'] ?? 0);
       if (date('N', strtotime($r['date'])) == 5) $fr[$mk][$r['eq'] . '|' . $r['date']] = 1; }
-    $t = &$tsum[$r['eq']]; $t = $t ?? ['code' => $eqAll[$r['eq']]['code'] ?? '', 'days' => [], 'hrs' => 0, 'n' => 0, 'ok' => 0];
+    $t = &$tsum[$r['eq']]; $t = $t ?? ['code' => fl_no($eqAll[$r['eq']] ?? []), 'days' => [], 'hrs' => 0, 'n' => 0, 'ok' => 0];
     $t['days'][$r['date']] = 1; $t['hrs'] += $r['hrs']; $t['n']++; if (!empty($r['approved'])) $t['ok']++; unset($t);
   }
   $first = !inv_of_contract($c['id']) || !array_filter(inv_of_contract($c['id']), fn($i) => $i['month'] < $m);

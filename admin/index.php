@@ -702,7 +702,7 @@ if (!$auth): ?>
  $fleetOn = can('eq') || can('docs');
  if ($fleetOn) { $flEq = fl_eq(); $flSt = array_count_values(array_column($flEq, 'status')); $flAl = fl_alerts(); $flEqAll = $flEq; $flDr = fl_drivers();
   foreach ($flAl as $a) { $own = $a['owner'] === 'drv' ? ($flDr[$a['oid']] ?? null) : ($flEqAll[$a['oid']] ?? null); if (!$own) continue; $kl = fl_doc_label($a['owner'], $a['kind']);
-   $todo[] = [$a['st'] === 'expired' ? 'dg' : 'wr', $a['st'] === 'expired' ? 'وثيقة معدة منتهية' : 'وثيقة تنتهي قريباً', $own['code'] . ' · ' . $own['name'], $kl, ($a['st'] === 'expired' ? 'انتهت ' : 'تنتهي ') . strip_tags(ard($a['exp'])), $a['st'] === 'expired' ? 'dg' : '', '?p=docs&o=' . $a['owner'] . ':' . $a['oid'], 'تحديث الورقة']; } }
+   $todo[] = [$a['st'] === 'expired' ? 'dg' : 'wr', $a['st'] === 'expired' ? 'وثيقة معدة منتهية' : 'وثيقة تنتهي قريباً', fl_no($own) . ' · ' . $own['name'], $kl, ($a['st'] === 'expired' ? 'انتهت ' : 'تنتهي ') . strip_tags(ard($a['exp'])), $a['st'] === 'expired' ? 'dg' : '', '?p=docs&o=' . $a['owner'] . ':' . $a['oid'], 'تحديث الورقة']; } }
  foreach ($lateC as $c) $todo[] = ['dg', 'دفعة متأخرة', $c['name'], $c['count'] . ' دفعة بإجمالي ' . number_format($c['amount'], 2) . ' ريال', 'متأخر ' . $c['days'] . ' يوم', 'dg', '?p=pay&f=late', 'متابعة الدفعة'];
  foreach ($expiring as $x) if ($x['exp'] < $today) $todo[] = ['dg', 'مستند منتهي', $x['co'], $x['title'], 'انتهى ' . strip_tags(ard($x['exp'])), 'dg', '?p=co&c=' . $x['c'], 'تجديد المستند'];
  foreach ($pay as $r) if ($r['st'] === 'soon') $todo[] = ['wr', 'دفعة قريبة', $r['name'], $r['label'] . ' · ' . number_format($r['amount'], 2) . ' ريال', 'تستحق ' . strip_tags(ard($r['due'])), '', '?p=pay&f=soon', 'تسجيل الدفع'];

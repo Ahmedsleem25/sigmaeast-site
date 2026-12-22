@@ -63,8 +63,8 @@ function ts_conflict($r, $all, $skip = '') {
 }
 function ts_conflict_msg($c, $eq, $dr) {
   [$k, $x] = $c; $t = $x['date'] . ' ' . $x['from'] . '–' . $x['to'];
-  if ($k === 'eq') return 'المعدة ' . ($eq[$x['eq']]['code'] ?? '') . ' مسجلة في نفس الوقت (' . $t . ')' . ($x['drv'] ? ' مع ' . ($dr[$x['drv']]['name'] ?? '') : '') . '. لسائقين على نفس المعدة سجّل ورديات منفصلة بأوقات لا تتداخل.';
-  return 'السائق ' . ($dr[$x['drv']]['name'] ?? '') . ' مسجل على المعدة ' . ($eq[$x['eq']]['code'] ?? '') . ' في نفس الوقت (' . $t . ').';
+  if ($k === 'eq') return 'المعدة ' . (fl_no($eq[$x['eq']] ?? [])) . ' مسجلة في نفس الوقت (' . $t . ')' . ($x['drv'] ? ' مع ' . ($dr[$x['drv']]['name'] ?? '') : '') . '. لسائقين على نفس المعدة سجّل ورديات منفصلة بأوقات لا تتداخل.';
+  return 'السائق ' . ($dr[$x['drv']]['name'] ?? '') . ' مسجل على المعدة ' . (fl_no($eq[$x['eq']] ?? [])) . ' في نفس الوقت (' . $t . ').';
 }
 // a machine in a maintenance booking that day cannot log operating hours
 function ts_in_maint($eqId, $date, $eq) {
@@ -144,7 +144,7 @@ function ts_build($in, $all, $eq, $dr, $links, $skip = '') {
   if ($wait + $down > $hrs + 0.001) return [null, 'ساعات الانتظار والتوقف أكثر من ساعات اليوم.'];
   $r = ['id' => $skip ?: fl_id(), 'date' => $date, 'eq' => $eid, 'drv' => $did, 'src' => $src, 'from' => $from, 'to' => $to, 'hrs' => $hrs, 'shift' => $shift,
     'site' => $site, 'ctr' => $rent['ctr'] ?? '', 'qid' => $rent['qid'] ?? '', 'att' => $att, 'note' => sigma_clean($in['note'] ?? '', 200)] + ($wait > 0 ? ['wait' => $wait] : []) + ($down > 0 ? ['down' => $down] : []);
-  if (ts_in_maint($eid, $date, $eq)) return [null, 'المعدة ' . $eq[$eid]['code'] . ' في صيانة بهذا التاريخ حسب التقويم.'];
+  if (ts_in_maint($eid, $date, $eq)) return [null, 'المعدة ' . fl_no($eq[$eid] ?? []) . ' في صيانة بهذا التاريخ حسب التقويم.'];
   if ($c = ts_conflict($r, $all, $skip)) return [null, ts_conflict_msg($c, $eq, $dr)];
   return [$r, ''];
 }

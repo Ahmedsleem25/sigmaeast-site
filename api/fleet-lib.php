@@ -36,7 +36,8 @@ function fl_eq() { return fl_tags(array_map('fl_kind_fix', sigma_json('equipment
 // the type's letters, then the last 3 digits of the chassis number (the plate's when there is no chassis). Worked out when read, never saved,
 // so a registered machine stays as it was recorded; two machines of one type with the same last 3 digits both show 4.
 const FL_TAG = ['excavator' => 'EX', 'soil' => 'SR', 'grader' => 'GR', 'paver' => 'PV', 'tire' => 'TR', 'steel' => 'DR', 'water' => 'WT', 'spray' => 'SP', 'other' => 'EQ'];
-function fl_tag_digits($e) { $d = preg_replace('/\D/', '', (string)($e['chassis'] ?? '')); if (strlen($d) < 3) $d = preg_replace('/\D/', '', (string)($e['plate'] ?? '')); return $d; }
+function fl_tag_digits($e) { $d = preg_replace('/\D/', '', (string)($e['chassis'] ?? '')); if (strlen($d) < 3) { $p = preg_replace('/\D/', '', (string)($e['plate'] ?? '')); if (strlen($p) > strlen($d)) $d = $p; }
+  if ($d === '') $d = preg_replace('/\D/', '', (string)($e['code'] ?? '')); return $d; } // no digits at all: the internal number, so no SG-EQ shows (22 Dec 2026)
 function fl_tags($eq) {
   $base = []; foreach ($eq as $id => $e) { if (!is_array($e)) continue; $d = fl_tag_digits($e); $base[$id] = $d === '' ? '' : (FL_TAG[$e['kind'] ?? 'other'] ?? 'EQ') . '-' . str_pad(substr($d, -3), 3, '0', STR_PAD_LEFT); }
   $cnt = array_count_values(array_filter($base, 'strlen'));
@@ -231,3 +232,5 @@ function mt_state($e, $all = null, $today = null) {
   return $st;
 }
 
+// a machine's number by its internal code (contracts and handovers keep the internal code as their key; Ahmed, 22 Dec 2026: «SG-EQ-001 الكود ده امسحه الكود هو EX-319»)
+function fl_code_tag($code) { static $m = null; if ($m === null) { $m = []; foreach (fl_eq() as $e) if (is_array($e) && ($e['code'] ?? '') !== '') $m[$e['code']] = fl_no($e); } return $m[$code] ?? (string)$code; }

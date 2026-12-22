@@ -65,8 +65,8 @@ function sd_docs_html($rows, $dst, $withOp, $T, $l) {
     $who = trim(($r['eq'] ? $r['eq'] . ' · ' : '') . $r['name'] . ($r['crew'] ? ' (' . $T['crew_of'] . ' ' . $r['crew'] . ')' : ''));
     $veh = in_array($r['kind'] ?? '', FL_VEH_KINDS, true); // a vehicle (tanker or وايت): vehicle papers, and its driver's
     foreach ($veh ? SD_CHK_VEH : SD_CHK_EQ as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . e($who) . '</td><td>' . $st($k) . '</td></tr>';
-    if ($veh) foreach (SD_CHK_VDR as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . $T['op_of'] . ' ' . e($r['eq'] ?: $r['name']) . '</td><td>' . $st($k) . '</td></tr>';
-    elseif ($r['op']) foreach (SD_CHK_OP as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . $T['op_of'] . ' ' . e($r['eq'] ?: $r['name']) . '</td><td>' . $st($k) . '</td></tr>';
+    if ($veh) foreach (SD_CHK_VDR as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . $T['op_of'] . ' ' . e(($r['tag'] ?? $r['eq']) ?: $r['name']) . '</td><td>' . $st($k) . '</td></tr>';
+    elseif ($r['op']) foreach (SD_CHK_OP as $k => $n) $h .= '<tr><td>' . $n[$i] . '</td><td>' . $T['op_of'] . ' ' . e(($r['tag'] ?? $r['eq']) ?: $r['name']) . '</td><td>' . $st($k) . '</td></tr>';
   }
   return $h . '<tr><td>' . $T['permits_client'] . '</td><td>' . $T['client'] . '</td><td><b>' . $T['on_client'] . '</b></td></tr></table>';
 }
@@ -131,7 +131,7 @@ function sd_render_contract($c, $l) {
 <?= sd_vblock($T, $c['no'], $c['hash'], 0, $l) ?>
 <p style="font-weight:500"><?= sprintf($T['pre'], '<span class="en">' . e($c['qno']) . '</span>', '<span class="en">' . e(substr($c['acc_at'], 0, 10)) . '</span>') ?></p>
 <?php if ($c['eqs']): ?><h2><?= $T['eqlist'] ?></h2><table><tr><th><?= $T['code'] ?></th><th><?= $T['eq_g'] ?></th><th><?= $T['chassis'] ?></th><th><?= $T['crew_of'] ?></th></tr>
-<?php foreach ($c['eqs'] as $r) echo '<tr><td class="n">' . e($r['eq']) . '</td><td>' . e($r['name']) . '</td><td class="n">' . e($r['chassis']) . '</td><td>' . e($r['crew'] ?: '—') . '</td></tr>'; ?></table><?php endif; ?>
+<?php foreach ($c['eqs'] as $r) echo '<tr><td class="n">' . e($r['tag'] ?? $r['eq']) . '</td><td>' . e($r['name']) . '</td><td class="n">' . e($r['chassis']) . '</td><td>' . e($r['crew'] ?: '—') . '</td></tr>'; ?></table><?php endif; ?>
 <h2><?= $T['item'] ?></h2><?= sd_items($q['items'], $T, $l) ?>
 <div class="pt"><div><?= sd_pay_html($q, $Tt, $T, $l) ?></div><div><?= sd_totals_html($Tt, $q['vat'], $T) ?></div></div>
 <?php if (($c['tv'] ?? 1) >= 2) echo '<h2>' . $T['indep_t'] . '</h2><p class="indep">' . $T['indep'] . '</p>'; ?>

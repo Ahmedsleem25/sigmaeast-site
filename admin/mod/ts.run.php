@@ -13,9 +13,9 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
     if ($err) $msg = $err;
     else {
       $all[$r['id']] = $stamp($r); sigma_json_put('ts.json', $all);
-      sg_audit('تسجيل دوام', $eq[$r['eq']]['code'], $r['date'] . ' ' . $r['from'] . '–' . $r['to'] . ' (' . ts_fmt($r['hrs']) . ' س)' . ($r['drv'] ? ' · ' . $dr[$r['drv']]['name'] : ' · بدون سائق'));
-      $msg = 'سُجل اليوم: ' . $eq[$r['eq']]['code'] . ' ' . ts_fmt($r['hrs']) . ' ساعة' . ($r['drv'] ? ' مع ' . $dr[$r['drv']]['name'] : ' بدون سائق') . '. مجموع المعدة في هذا اليوم ' . ts_fmt($dayTotal($r['date'], $r['eq'], $all)) . ' ساعة.';
-      if ($r['drv'] && ($le = ts_link_eq($r['drv'], $r['date'], $r['from'], $links)) && $le !== $r['eq']) $msg .= ' تنبيه: السائق مرتبط في هذا الوقت بالمعدة ' . ($eq[$le]['code'] ?? '') . '.';
+      sg_audit('تسجيل دوام', fl_no($eq[$r['eq']] ?? []), $r['date'] . ' ' . $r['from'] . '–' . $r['to'] . ' (' . ts_fmt($r['hrs']) . ' س)' . ($r['drv'] ? ' · ' . $dr[$r['drv']]['name'] : ' · بدون سائق'));
+      $msg = 'سُجل اليوم: ' . fl_no($eq[$r['eq']] ?? []) . ' ' . ts_fmt($r['hrs']) . ' ساعة' . ($r['drv'] ? ' مع ' . $dr[$r['drv']]['name'] : ' بدون سائق') . '. مجموع المعدة في هذا اليوم ' . ts_fmt($dayTotal($r['date'], $r['eq'], $all)) . ' ساعة.';
+      if ($r['drv'] && ($le = ts_link_eq($r['drv'], $r['date'], $r['from'], $links)) && $le !== $r['eq']) $msg .= ' تنبيه: السائق مرتبط في هذا الوقت بالمعدة ' . (fl_no($eq[$le] ?? [])) . '.';
     }
   }
 
@@ -32,7 +32,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
         foreach ($x['att'] ?? [] as $k => $v) $in['att_' . $k] = $v;
         [$r, $err] = ts_build($in, $all, $eq, $dr, $links);
         if (!$r) { $c = ts_conflict(['id' => '-', 'date' => $to, 'eq' => $x['eq'], 'drv' => '', 'from' => $x['from'], 'to' => $x['to']], $all);
-          if ($c && $c[1]['date'] === $to) $dup++; else $bad[] = ($eq[$x['eq']]['code'] ?? '') . ': ' . $err; continue; }
+          if ($c && $c[1]['date'] === $to) $dup++; else $bad[] = (fl_no($eq[$x['eq']] ?? [])) . ': ' . $err; continue; }
         $all[$r['id']] = $stamp($r + ['copied' => $from]); $n++;
       }
       if ($n) { sigma_json_put('ts.json', $all); sg_audit('نسخ اليوم السابق', $to, $n . ' سجل من ' . $from . ($dup ? '، تخطي ' . $dup . ' مسجل أصلاً' : '')); }
@@ -48,8 +48,8 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
       foreach ($sel as $eid) {
         $in = ['date' => $_POST['date'] ?? '', 'from' => $_POST['from'] ?? '', 'to' => $_POST['to'] ?? '', 'site' => $_POST['site'] ?? '', 'shift' => $_POST['shift'] ?? '', 'eq' => $eid, 'drv' => (string)($drvs[$eid] ?? 'auto')];
         [$r, $err] = ts_build($in, $all, $eq, $dr, $links);
-        if (!$r) { $bad[] = ($eq[$eid]['code'] ?? 'معدة') . ': ' . $err; continue; }
-        $all[$r['id']] = $stamp($r + ['bulk' => 1]); $n++; $done[] = $eq[$eid]['code'];
+        if (!$r) { $bad[] = ((fl_no($eq[$eid] ?? []) ?: 'معدة')) . ': ' . $err; continue; }
+        $all[$r['id']] = $stamp($r + ['bulk' => 1]); $n++; $done[] = fl_no($eq[$eid] ?? []);
       }
       if ($n) { sigma_json_put('ts.json', $all); sg_audit('إدخال جماعي للدوام', ts_date($_POST['date'] ?? ''), implode('، ', $done)); }
       $msg = ($n ? 'تم تسجيل ' . $n . ' معدة مرة واحدة' : 'لم يُسجل شيء') . '.' . ($bad ? ' لم يُسجل: ' . implode(' · ', $bad) : '');
@@ -62,7 +62,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
     elseif (!empty($old['approved'])) $msg = 'هذا اليوم معتمد. يلغي المعتمِد الاعتماد أولاً ثم يُعدّل.';
     elseif ($act === 'ts_del') {
       unset($all[$id]); sigma_json_put('ts.json', $all);
-      sg_audit('حذف دوام', $eq[$old['eq']]['code'] ?? '', $old['date'] . ' ' . $old['from'] . '–' . $old['to'] . ' · ' . sigma_clean($_POST['reason'] ?? '', 120));
+      sg_audit('حذف دوام', fl_no($eq[$old['eq']] ?? []), $old['date'] . ' ' . $old['from'] . '–' . $old['to'] . ' · ' . sigma_clean($_POST['reason'] ?? '', 120));
       $msg = 'حُذف السجل.';
     } else {
       [$r, $err] = ts_build($_POST + ['date' => $old['date']], $all, $eq, $dr, $links, $id);
@@ -72,7 +72,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
         foreach (['wait', 'down'] as $pk) if (!isset($r[$pk])) unset($nw[$pk]);
         if (!empty($nw['rej'])) { $nw['rejh'][] = $nw['rej']; unset($nw['rej']); } unset($nw['sent']); // an edited line goes back to draft
         $all[$id] = $nw; sigma_json_put('ts.json', $all);
-        sg_audit('تعديل دوام', $eq[$r['eq']]['code'], $old['from'] . '–' . $old['to'] . ' ← ' . $r['from'] . '–' . $r['to'] . ' (' . ts_fmt($r['hrs']) . ' س)');
+        sg_audit('تعديل دوام', fl_no($eq[$r['eq']] ?? []), $old['from'] . '–' . $old['to'] . ' ← ' . $r['from'] . '–' . $r['to'] . ' (' . ts_fmt($r['hrs']) . ' س)');
         $msg = 'حُفظ التعديل. مجموع المعدة في هذا اليوم ' . ts_fmt($dayTotal($r['date'], $r['eq'], $all)) . ' ساعة.';
       }
     }
@@ -97,7 +97,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
     {
       foreach ($ids as $k) if (isset($all[$k]) && empty($all[$k]['approved'])) { $all[$k]['rej'] = ['by' => $meName, 'at' => date('c'), 'why' => $why]; unset($all[$k]['sent']); $n++; }
       if (!$n) $msg = 'السجل معتمد أو غير موجود. يُلغى اعتماد المعتمد أولاً.';
-      else { sigma_json_put('ts.json', $all); sg_audit('رفض تايم شيت', implode(',', array_map(fn($k) => ($eq[$all[$k]['eq'] ?? '']['code'] ?? '') . ' ' . ($all[$k]['date'] ?? ''), array_filter($ids, fn($k) => isset($all[$k])))), $why); $msg = 'تم رفض ' . $n . ' سجل بسبب: ' . $why . '. يُعدّل ويُرسل مرة أخرى.'; }
+      else { sigma_json_put('ts.json', $all); sg_audit('رفض تايم شيت', implode(',', array_map(fn($k) => (fl_no($eq[$all[$k]['eq'] ?? ''] ?? [])) . ' ' . ($all[$k]['date'] ?? ''), array_filter($ids, fn($k) => isset($all[$k])))), $why); $msg = 'تم رفض ' . $n . ' سجل بسبب: ' . $why . '. يُعدّل ويُرسل مرة أخرى.'; }
     }
   }
   if ($act === 'ts_approve_month') { // bulk approval of a whole month, main admin only
@@ -124,7 +124,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
   if ($act === 'ts_unapprove') {
     $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? '');
     if (empty($all[$id]['approved'])) $msg = 'السجل غير معتمد أصلاً.';
-    else { $all[$id]['approved'] = null; sigma_json_put('ts.json', $all); sg_audit('إلغاء اعتماد دوام', $eq[$all[$id]['eq']]['code'] ?? '', $all[$id]['date']); $msg = 'أُلغي اعتماد السجل ويمكن تعديله الآن.'; }
+    else { $all[$id]['approved'] = null; sigma_json_put('ts.json', $all); sg_audit('إلغاء اعتماد دوام', fl_no($eq[$all[$id]['eq']] ?? []), $all[$id]['date']); $msg = 'أُلغي اعتماد السجل ويمكن تعديله الآن.'; }
   }
 }
 
@@ -138,19 +138,19 @@ if (in_array($act, ['lk_start', 'lk_move', 'lk_end'], true)) {
   elseif ($act === 'lk_start') {
     if (!isset($eq[$eid])) $msg = 'اختر المعدة بكودها.';
     elseif (($dr[$did]['status'] ?? '') === 'off') $msg = 'السائق متوقف عن العمل في سجله.';
-    elseif ($open) $msg = 'السائق مرتبط الآن بالمعدة ' . ($eq[$open['eq']]['code'] ?? '') . '. استخدم «نقل السائق».';
+    elseif ($open) $msg = 'السائق مرتبط الآن بالمعدة ' . (fl_no($eq[$open['eq']] ?? [])) . '. استخدم «نقل السائق».';
     elseif ($e = ts_link_clash($did, $eid, $at, '', $shift, $links)) $msg = $e;
     else {
       $id = fl_id(); $links[$id] = ['id' => $id, 'drv' => $did, 'eq' => $eid, 'start' => $at, 'end' => '', 'shift' => $shift, 'by' => $meName, 'at' => date('c')];
-      sigma_json_put('links.json', $links); sg_audit('ربط سائق بمعدة', $dr[$did]['code'], $dr[$did]['name'] . ' ← ' . $eq[$eid]['code'] . ' من ' . $at);
-      $msg = 'تم ربط ' . $dr[$did]['name'] . ' بالمعدة ' . $eq[$eid]['code'] . ' من ' . $at . '.';
+      sigma_json_put('links.json', $links); sg_audit('ربط سائق بمعدة', $dr[$did]['code'], $dr[$did]['name'] . ' ← ' . fl_no($eq[$eid] ?? []) . ' من ' . $at);
+      $msg = 'تم ربط ' . $dr[$did]['name'] . ' بالمعدة ' . fl_no($eq[$eid] ?? []) . ' من ' . $at . '.';
     }
   } elseif (!$open) $msg = 'السائق غير مرتبط بمعدة الآن.';
   elseif ($at <= $open['start']) $msg = 'وقت النقل أو الإنهاء يجب أن يكون بعد بداية الربط الحالي (' . $open['start'] . ').';
   elseif ($act === 'lk_end') {
     $links[$open['id']]['end'] = $at; $links[$open['id']]['end_by'] = $meName; sigma_json_put('links.json', $links);
-    sg_audit('إنهاء ربط سائق', $dr[$did]['code'], ($eq[$open['eq']]['code'] ?? '') . ' حتى ' . $at);
-    $msg = 'تم إنهاء ربط ' . $dr[$did]['name'] . ' بالمعدة ' . ($eq[$open['eq']]['code'] ?? '') . ' في ' . $at . '.';
+    sg_audit('إنهاء ربط سائق', $dr[$did]['code'], (fl_no($eq[$open['eq']] ?? [])) . ' حتى ' . $at);
+    $msg = 'تم إنهاء ربط ' . $dr[$did]['name'] . ' بالمعدة ' . (fl_no($eq[$open['eq']] ?? [])) . ' في ' . $at . '.';
   } else {
     $test = $links; $test[$open['id']]['end'] = $at;
     if (!isset($eq[$eid])) $msg = 'اختر المعدة الجديدة.';
@@ -160,8 +160,8 @@ if (in_array($act, ['lk_start', 'lk_move', 'lk_end'], true)) {
       $test[$open['id']]['end_by'] = $meName; $id = fl_id();
       $test[$id] = ['id' => $id, 'drv' => $did, 'eq' => $eid, 'start' => $at, 'end' => '', 'shift' => $shift, 'by' => $meName, 'at' => date('c'), 'from_link' => $open['id']];
       sigma_json_put('links.json', $test);
-      sg_audit('نقل سائق بين معدتين', $dr[$did]['code'], ($eq[$open['eq']]['code'] ?? '') . ' ← ' . $eq[$eid]['code'] . ' في ' . $at);
-      $msg = 'تم نقل ' . $dr[$did]['name'] . ' من ' . ($eq[$open['eq']]['code'] ?? '') . ' إلى ' . $eq[$eid]['code'] . ' في ' . $at . '.';
+      sg_audit('نقل سائق بين معدتين', $dr[$did]['code'], (fl_no($eq[$open['eq']] ?? [])) . ' ← ' . fl_no($eq[$eid] ?? []) . ' في ' . $at);
+      $msg = 'تم نقل ' . $dr[$did]['name'] . ' من ' . (fl_no($eq[$open['eq']] ?? [])) . ' إلى ' . fl_no($eq[$eid] ?? []) . ' في ' . $at . '.';
     }
   }
 }

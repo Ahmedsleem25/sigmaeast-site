@@ -90,7 +90,7 @@ function sd_checklist($targets, $withOp, $eq = null, $crews = null) {
   foreach ($targets as $t) {
     [$k, $id] = array_pad(explode(':', $t, 2), 2, '');
     $ids = fl_targets_eq($t, $eq); $crewName = $k === 'crew' ? ($crews[$id]['name'] ?? '') : '';
-    foreach ($ids as $eid) if (isset($eq[$eid])) $rows[] = ['eq' => $eq[$eid]['code'], 'name' => $eq[$eid]['name'], 'kind' => $eq[$eid]['kind'], 'chassis' => $eq[$eid]['chassis'], 'crew' => $crewName ?: ($crews[$eq[$eid]['crew'] ?? '']['name'] ?? ''), 'op' => $withOp];
+    foreach ($ids as $eid) if (isset($eq[$eid])) $rows[] = ['eq' => $eq[$eid]['code'], 'tag' => fl_no($eq[$eid]), 'name' => $eq[$eid]['name'], 'kind' => $eq[$eid]['kind'], 'chassis' => $eq[$eid]['chassis'], 'crew' => $crewName ?: ($crews[$eq[$eid]['crew'] ?? '']['name'] ?? ''), 'op' => $withOp];
   }
   return $rows;
 }

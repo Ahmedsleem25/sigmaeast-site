@@ -17,7 +17,7 @@ if (in_array($act, ['mt_read', 'mt_oil', 'mt_every', 'mt_del'], true)) {
       $rec = ['id' => fl_id(), 'd' => $d, 'v' => $v, 'by' => $mtMe, 'at' => date('c'), 'note' => sigma_clean($_POST['note'] ?? '', 160)] + ($isNew ? ['new' => 1] : []);
       $mt['m'][$mtId][$act === 'mt_oil' ? 'o' : 'r'][] = $rec; mt_put($mt);
       $u = mt_unit_tx($mtE);
-      sg_audit($act === 'mt_oil' ? 'تسجيل تغيير زيت' : 'تسجيل قراءة عداد', $mtE['code'], fl_no($mtE) . ' · ' . $v . ' ' . $u . ' · ' . $d);
+      sg_audit($act === 'mt_oil' ? 'تسجيل تغيير زيت' : 'تسجيل قراءة عداد', fl_no($mtE), fl_no($mtE) . ' · ' . $v . ' ' . $u . ' · ' . $d);
       $msg = ($act === 'mt_oil' ? 'سُجّل تغيير الزيت على ' : 'سُجّلت القراءة على ') . fl_no($mtE) . ': ' . $v . ' ' . $u . '.';
     }
   }
@@ -34,6 +34,6 @@ if (in_array($act, ['mt_read', 'mt_oil', 'mt_every', 'mt_del'], true)) {
     $eid = preg_replace('/[^a-f0-9]/', '', (string)($_POST['eid'] ?? '')); $found = null;
     foreach (['r', 'o'] as $t) foreach ((array)($mt['m'][$mtId][$t] ?? []) as $i => $x) if (($x['id'] ?? '') === $eid) { $found = [$t, $x]; unset($mt['m'][$mtId][$t][$i]); $mt['m'][$mtId][$t] = array_values($mt['m'][$mtId][$t]); }
     if (!$found) $msg = 'القيد غير موجود.';
-    else { mt_put($mt); sg_audit($found[0] === 'o' ? 'حذف تغيير زيت' : 'حذف قراءة عداد', $mtE['code'] ?? $mtId, ($mtE ? fl_no($mtE) . ' · ' : '') . $found[1]['v'] . ' · ' . $found[1]['d']); $msg = 'حُذف القيد.'; }
+    else { mt_put($mt); sg_audit($found[0] === 'o' ? 'حذف تغيير زيت' : 'حذف قراءة عداد', $mtE ? fl_no($mtE) : $mtId, ($mtE ? fl_no($mtE) . ' · ' : '') . $found[1]['v'] . ' · ' . $found[1]['d']); $msg = 'حُذف القيد.'; }
   }
 }

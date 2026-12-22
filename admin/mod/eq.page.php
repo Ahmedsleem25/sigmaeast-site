@@ -14,7 +14,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
   ob_start(); ?>
 <form method="post" id="add" data-eqf><?= $hid($isNew ? 'eq_save' : 'eq_edit') ?><?php if (!$isNew) echo '<input type="hidden" name="id" value="' . e($e['id']) . '">'; ?>
 <div class="form w4">
- <label>الكود<input value="<?= e($isNew ? fl_next_code($eq, 'SG-EQ-') : $e['code']) ?>" readonly dir="ltr" title="يتولد تلقائياً ولا يتكرر"></label>
+ <label>رقم المعدة<input value="<?= e($isNew ? '' : fl_no($e)) ?>" readonly dir="ltr" placeholder="يتكوّن من نوع المعدة وآخر 3 أرقام من الشاسيه" title="حروف النوع وآخر 3 أرقام من رقم الهيكل"></label>
  <label>تعبئة سريعة من موديل<select data-model><option value="">اختر موديلاً</option><?php foreach (FL_MODELS as $m => [$k, $b]) echo '<option value="' . e($m) . '" data-k="' . $k . '" data-b="' . e($b) . '">' . e($b . ' ' . $m . ' · ' . FL_KINDS[$k]) . '</option>'; ?></select></label>
  <label>النوع<select name="kind" required><?php foreach (FL_KINDS as $k => $l) echo '<option value="' . $k . '"' . ($k === $e['kind'] ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
  <label>الاسم الداخلي<input name="name" value="<?= e($e['name']) ?>" maxlength="80" placeholder="مثل: فرادة 1"></label>
@@ -39,7 +39,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(true); if ($eqBlock !== '') echo '<section class="card"><h2>مؤشرات المعدات <span class="mu">اضغط على أي جزء ليعرض السجل أدناه معداته فقط</span></h2>' . $eqBlock . '</section>'; else echo '<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b>0</b></div></div>'; ?>
 <?php require_once __DIR__ . '/sc.part.php'; echo $scBox($cEd); ?>
-<?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e(fl_no($editE)) ?> <small class="mu en"><?= e($editE['code']) ?></small></h2><?= $eform($editE) ?></section><?php endif; ?>
+<?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e(fl_no($editE)) ?></h2><?= $eform($editE) ?></section><?php endif; ?>
 <section class="card"><h2>أطقم الأسفلت</h2>
 <?php if (!$crews) echo '<p class="empty">لا توجد أطقم بعد. أنشئ طقماً، أو اختر «طقم جديد» وأنت تضيف الفرادة.</p>'; ?>
 <div class="crews" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
@@ -56,7 +56,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <?php if (!$list) echo '<p class="empty">' . ($eq ? 'لا توجد معدات بهذه التصفية.' : 'لم تُضف معدات بعد. ابدأ من نموذج الإضافة بالأسفل.') . '</p>'; else { ?>
 <div class="tbl"><table id="eqt"><thead><tr><th>الكود</th><th>المعدة</th><th>رقم الهيكل</th><th>الطقم</th><th>الحالة</th><th>اليوم</th><th>الوثائق</th><th></th></tr></thead><tbody>
 <?php foreach ($list as $x): $b = fl_day_booking($x['id'], $today, $bk, $eq); $bad = $docBad($x['id']); ?>
-<tr data-s="<?= e($x['status']) ?>" data-k="<?= e($x['kind']) ?>" data-e="<?= e($x['id']) ?>"><td class="en"><b><?= e(fl_no($x)) ?></b><small class="mu" style="display:block"><?= e($x['code']) ?></small></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
+<tr data-s="<?= e($x['status']) ?>" data-k="<?= e($x['kind']) ?>" data-e="<?= e($x['id']) ?>"><td class="en"><b><?= e(fl_no($x)) ?></b></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
 <td class="en"><?= e($x['chassis']) ?></td><td><?= $x['crew'] && isset($crews[$x['crew']]) ? e($crews[$x['crew']]['name']) : '<span class="mu">—</span>' ?></td>
 <td><span class="pill <?= $ST_P[$x['status']] ?>"><?= FL_STATUS[$x['status']] ?></span></td>
 <td><?= $b ? '<span class="pill ' . ($b['kind'] === 'maint' ? 'wr' : 'pr') . '">' . ($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . '</span> <span class="mu">' . e($b['client']) . '</span>' : '<span class="mu">متاحة</span>' ?></td>
