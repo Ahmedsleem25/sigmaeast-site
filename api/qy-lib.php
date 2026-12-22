@@ -4,8 +4,24 @@
 // Due dates (Ahmed, 16 Dec 2026): an invoice is due one month after its date; the quality-of-work retention is due one year after it.
 if (!defined('SIGMA_DATA')) { http_response_code(404); exit; }
 const QY_FILE = 'qoyod.json';
-function qy_all() { $d = sigma_json(QY_FILE); foreach (['cus', 'inv', 'rcpt', 'crn'] as $k) $d[$k] = (array)($d[$k] ?? []); $d['imports'] = (array)($d['imports'] ?? []); return $d; }
-function qy_put($d) { sigma_json_put(QY_FILE, $d); }
+function qy_all() { $d = sigma_json(QY_FILE); foreach (['cus', 'inv', 'rcpt', 'crn'] as $k) $d[$k] = (array)($d[$k] ?? []); $d['imports'] = (array)($d['imports'] ?? []); return qy_mark_returns($d); }
+function qy_put($d) { foreach (['inv', 'crn'] as $k) foreach ($d[$k] ?? [] as $r => $x) unset($d[$k][$r]['rtn']); sigma_json_put(QY_FILE, $d); }
+// A credit note returns an invoice that went out with a mistake (Ahmed, 22 Dec 2026: «الاشعار الدائن هو لاي فاتوره تعتبر مرتجع ... لا يوجد مبلغ استلم
+// من العميل ولا تم دفع للعميل شي اكنها لم تكون»). Each credit note is paired, when it is read, with the invoice of the same client and the same total
+// (same date first, then the closest description, then one already settled, then the nearest date); the pair is marked «rtn» in memory only, never saved. A returned invoice counts in
+// no total: not as sales, not as paid (Qoyod shows the credit as paid on it), not as owed. A credit note with no such invoice comes off its client's totals.
+function qy_mark_returns($d) {
+  $crn = $d['crn']; uasort($crn, fn($a, $b) => strcmp(($a['date'] ?? '') . ($a['ref'] ?? ''), ($b['date'] ?? '') . ($b['ref'] ?? ''))); $used = [];
+  foreach ($crn as $cr => $c) { $cid = qy_cid($d, $c['code'] ?? ''); $best = null; $bs = null;
+    foreach ($d['inv'] as $ir => $i) { if (isset($used[$ir]) || !empty($i['draft']) || abs((float)$i['total'] - (float)($c['total'] ?? 0)) > 0.05) continue;
+      if (($i['code'] ?? '') !== ($c['code'] ?? '') && ($cid === '' || qy_cid($d, $i['code']) !== $cid)) continue;
+      similar_text(mb_strtolower(trim((string)($i['desc'] ?? ''))), mb_strtolower(trim((string)($c['desc'] ?? ''))), $pc);
+      $sc = [($i['date'] ?? '') === ($c['date'] ?? '') ? 0 : 1, -(int)round($pc), (float)($i['due'] ?? 0) > 0.009 ? 1 : 0, abs(strtotime((string)($i['date'] ?? '')) - strtotime((string)($c['date'] ?? ''))), $ir];
+      if ($bs === null || $sc < $bs) { $bs = $sc; $best = $ir; } }
+    if ($best !== null) { $used[$best] = 1; $d['inv'][$best]['rtn'] = $cr; $d['crn'][$cr]['rtn'] = $best; } }
+  return $d;
+}
+function qy_live($i) { return empty($i['draft']) && empty($i['rtn']); }
 function qy_num($v) { $n = function_exists('lg_amount') ? lg_amount($v) : (is_numeric($v) ? (float)$v : null); return $n === null ? 0.0 : (float)$n; }
 function qy_day($v) { $v = trim((string)$v); return preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && strtotime($v) ? $v : ''; }
 function qy_add($day, $mod) { return $day === '' ? '' : date('Y-m-d', strtotime($day . ' ' . $mod)); }
@@ -101,9 +117,11 @@ function qy_import($P, $who, &$cls, $file = '') {
 function qy_cid($d, $code) { return $d['cus'][$code]['cid'] ?? ''; }
 function qy_sum($d, $cid = '') {
   $o = ['n' => 0, 'total' => 0.0, 'vat' => 0.0, 'paid' => 0.0, 'due' => 0.0, 'ret' => 0.0, 'rem' => 0.0];
-  foreach ($d['inv'] as $i) if (empty($i['draft']) && ($cid === '' || qy_cid($d, $i['code']) === $cid)) {
+  foreach ($d['inv'] as $i) if (qy_live($i) && ($cid === '' || qy_cid($d, $i['code']) === $cid)) {
     $o['n']++; $o['total'] += $i['total']; $o['vat'] += $i['vat']; $o['paid'] += $i['paid']; $o['due'] += $i['due']; $o['ret'] += $i['ret'];
   }
+  foreach ($d['crn'] as $c) if (empty($c['rtn']) && ($cid === '' || qy_cid($d, $c['code'] ?? '') === $cid)) { // a credit note with no invoice of the same total
+    $o['total'] -= (float)($c['total'] ?? 0); $o['vat'] -= (float)($c['vat'] ?? 0); $o['paid'] -= (float)($c['total'] ?? 0) - (float)($c['due'] ?? 0); $o['due'] -= (float)($c['due'] ?? 0); }
   $o['rem'] = $o['due'] + $o['ret'];
   return $o;
 }
@@ -176,6 +194,7 @@ function qy_pay($d, $ref, $in, $who, $today) {
   $i = $d['inv'][$ref] ?? null;
   if (!$i) return [null, 'الفاتورة غير موجودة.', ''];
   if (!empty($i['draft'])) return [null, 'الفاتورة مسودة، فلا يُسجّل عليها سداد.', ''];
+  if (!empty($i['rtn'])) return [null, 'الفاتورة مرتجعة بالإشعار الدائن ' . $i['rtn'] . '، فلا يُسجّل عليها سداد.', ''];
   $from = ($in['from'] ?? 'due') === 'ret' ? 'ret' : 'due'; $left = round((float)($i[$from] ?? 0), 2);
   $raw = trim((string)($in['amount'] ?? '')); $amt = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null);
   $day = qy_day($in['date'] ?? '');
@@ -208,6 +227,7 @@ function qy_pay_many($d, $alloc, $in, $who, $today) {
     $n = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null);
     if ($n === null || $n < 0) return [null, 'اكتب المبلغ على الفاتورة ' . $ref . ' بالأرقام.', '', 0]; $n = round((float)$n, 2); if ($n <= 0) continue;
     $i = $d['inv'][$ref] ?? null; if (!$i || !empty($i['draft'])) return [null, 'الفاتورة ' . $ref . ' غير موجودة.', '', 0];
+    if (!empty($i['rtn'])) return [null, 'الفاتورة ' . $ref . ' مرتجعة بإشعار دائن.', '', 0];
     if ($code !== null && $i['code'] !== $code) return [null, 'السند الواحد يكون لعميل واحد فقط.', '', 0]; $code = $i['code'];
     $left = round($i['due'] + $i['ret'], 2);
     if ($n > $left + 0.009) return [null, 'المبلغ على الفاتورة ' . $ref . ' أكبر من المتبقي عليها (' . number_format($left, 2) . ' ريال).', '', 0];
@@ -273,8 +293,40 @@ function qy_move($d, $ref, $toCid, $toName, $withR, $withC, $who, $why = '') {
   $oldNo = ''; foreach ((array)($d['ctr'] ?? []) as $id => $c) { $p = array_search($ref, $c['refs'], true); if ($p !== false) {
     $d['ctr'][$id]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'نُقلت الفاتورة ' . $ref . ' إلى ' . $toName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
     array_splice($d['ctr'][$id]['refs'], $p, 1); $d['ctr'][$id]['upd'] = $now; $oldNo = $c['no'] ?? ''; } }
-  $to = null; foreach ((array)($d['ctr'] ?? []) as $id => $c) if (qy_cid($d, $c['code'] ?? '') === $toCid && ($to === null || strcmp($c['no'] ?? '', $d['ctr'][$to]['no'] ?? '') < 0)) $to = $id;
-  if ($to !== null) { $c = $d['ctr'][$to]; $d['ctr'][$to]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'أُضيفت الفاتورة ' . $ref . ' بنقلها من ' . $fromName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
+  [$d, $to] = qy_ctr_for($d, $toCid, $code, $toName, $who);
+  { $c = $d['ctr'][$to]; $d['ctr'][$to]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'أُضيفت الفاتورة ' . $ref . ' بنقلها من ' . $fromName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
     $refs = $c['refs']; $refs[] = $ref; usort($refs, fn($a, $b) => strcmp(($d['inv'][$a]['date'] ?? '') . $a, ($d['inv'][$b]['date'] ?? '') . $b)); $d['ctr'][$to]['refs'] = $refs; $d['ctr'][$to]['upd'] = $now; }
-  return [$d, '', ['code' => $code, 'from' => $fromName, 'old_ctr' => $oldNo, 'new_ctr' => $to !== null ? ($d['ctr'][$to]['no'] ?? '') : '', 'n' => count($sel['rcpt']) + count($sel['crn'])]];
+  return [$d, '', ['code' => $code, 'from' => $fromName, 'old_ctr' => $oldNo, 'new_ctr' => $d['ctr'][$to]['no'] ?? '', 'n' => count($sel['rcpt']) + count($sel['crn'])]];
+}
+
+// New invoices and credit notes typed on the site (Ahmed, 22 Dec 2026: «مادام يوجد رقم عقد يمكن انشاء فاتوره او سند او اشعار دائن»), and one contract
+// per client: a client with no contract gets one numbered by the client's own number (its Qoyod code, or the site code it was given).
+function qy_next_doc($d, $kind) { $pre = $kind === 'crn' ? 'SG-CN-' : 'SG-INV-'; $n = 1; do { $no = $pre . str_pad((string)$n++, 4, '0', STR_PAD_LEFT); } while (isset($d[$kind][$no]) || isset($d['gone'][$kind][$no]) || isset($d['renamed'][$kind][$no])); return $no; }
+function qy_ctr_of($d, $cid) { $to = null; foreach ((array)($d['ctr'] ?? []) as $id => $c) if (qy_cid($d, $c['code'] ?? '') === $cid && ($to === null || strcmp($c['no'] ?? '', $d['ctr'][$to]['no'] ?? '') < 0)) $to = $id; return $to; }
+function qy_ctr_for($d, $cid, $code, $name, $who) {
+  $id = qy_ctr_of($d, $cid); if ($id !== null) return [$d, $id];
+  $now = date('c'); $id = 'c' . substr(md5($code . $now . $cid), 0, 9); $no = $code; $used = array_column((array)($d['ctr'] ?? []), 'no');
+  for ($k = 2; in_array($no, $used, true); $k++) $no = $code . '-' . $k;
+  $d['ctr'][$id] = ['id' => $id, 'no' => $no, 'code' => $code, 'name' => $name, 'refs' => [], 'at' => $now, 'by' => $who, 'why' => 'عقد العميل برقمه', 'hist' => []];
+  return [$d, $id];
+}
+function qy_new_doc($d, $kind, $cid, $name, $in, $who, $today) {
+  if (!in_array($kind, ['inv', 'crn'], true)) return [null, 'نوع المستند غير صحيح.', '', ''];
+  $day = qy_day($in['date'] ?? ''); if ($day === '') return [null, 'اكتب التاريخ.', '', ''];
+  $amt = function ($k) use ($in) { $raw = trim((string)($in[$k] ?? '')); if ($raw === '') return 0.0; $n = function_exists('lg_amount') ? lg_amount($raw) : (is_numeric($raw) ? (float)$raw : null); return $n === null || $n < 0 ? null : round((float)$n, 2); };
+  $net = $amt('net'); $notax = $amt('notax'); $pct = $amt('vat_pct'); if (trim((string)($in['vat_pct'] ?? '')) === '') $pct = 15.0;
+  if ($net === null || $notax === null || $pct === null || $pct > 100) return [null, 'اكتب المبالغ ونسبة الضريبة بالأرقام.', '', ''];
+  if ($net + $notax <= 0) return [null, 'اكتب مبلغ ' . ($kind === 'crn' ? 'الإشعار' : 'الفاتورة') . '.', '', ''];
+  $no = strtoupper(trim((string)($in['no'] ?? ''))); if ($no === '') $no = qy_next_doc($d, $kind);
+  if (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'الرقم يتكون من حروف إنجليزية وأرقام وشرطة فقط.', '', ''];
+  if (isset($d[$kind][$no]) || isset($d['gone'][$kind][$no]) || isset($d['renamed'][$kind][$no])) return [null, 'الرقم ' . $no . ' مستخدم من قبل.', '', ''];
+  [$d, $code] = qy_code_for($d, $cid, $name); [$d, $cx] = qy_ctr_for($d, $cid, $code, $name, $who);
+  $vat = round($net * $pct / 100, 2); $tot = round($net + $notax + $vat, 2); $now = date('c'); $desc = sigma_clean($in['desc'] ?? '', 300);
+  $base = ['ref' => $no, 'date' => $day, 'code' => $code, 'desc' => $desc, 'net' => $net, 'notax' => $notax, 'vat' => $vat, 'total' => $tot, 'status' => 'من الموقع', 'hand' => 1, 'edited' => 1, 'at' => $now, 'by' => $who, 'hist' => []];
+  if ($kind === 'inv') {
+    $d['inv'][$no] = $base + ['paid' => 0.0, 'due' => $tot, 'ret' => 0.0, 'draft' => false, 'due_on' => qy_add($day, '+1 month'), 'ret_on' => qy_add($day, '+1 year')];
+    $refs = $d['ctr'][$cx]['refs']; $refs[] = $no; usort($refs, fn($a, $b) => strcmp(($d['inv'][$a]['date'] ?? '') . $a, ($d['inv'][$b]['date'] ?? '') . $b));
+    $d['ctr'][$cx]['refs'] = $refs; $d['ctr'][$cx]['upd'] = $now;
+  } else $d['crn'][$no] = $base + ['due' => $tot];
+  return [$d, '', $no, $d['ctr'][$cx]['no']];
 }

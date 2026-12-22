@@ -92,6 +92,7 @@ function qc_money($d, $refs, $today) {
   $o = ['n' => 0, 'total' => 0.0, 'paid' => 0.0, 'rem' => 0.0, 'ret' => 0.0, 'late' => 0.0, 'last' => '', 'drafts' => 0];
   foreach ($refs as $r) { $i = $d['inv'][$r] ?? null; if (!$i) continue; $o['last'] = max($o['last'], $i['date']);
     if (!empty($i['draft'])) { $o['drafts']++; continue; }
+    if (!empty($i['rtn'])) { $o['rtn'] = ($o['rtn'] ?? 0) + 1; continue; }
     $o['n']++; $o['total'] += $i['total']; $o['paid'] += $i['paid']; $o['rem'] += $i['due'] + $i['ret']; $o['ret'] += $i['ret'];
     if ($i['due'] > 0.009 && $i['due_on'] < $today) $o['late'] += $i['due'];
     if ($i['ret'] > 0.009 && $i['ret_on'] < $today) $o['late'] += $i['ret']; }

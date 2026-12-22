@@ -82,8 +82,24 @@ if ($act === 'qy_move' && sg_is_admin()) {
       qy_backup_today(); qy_put($ND);
       sg_audit('نقل فاتورة إلى عميل آخر', $ref, $info['from'] . ' ← ' . ($CLm[$to]['name'] ?? '') . ($info['n'] ? ' · ومعها ' . $info['n'] . ' مستند' : ''));
       $msg = 'نُقلت الفاتورة ' . $ref . ' إلى ' . ($CLm[$to]['name'] ?? '') . ($info['n'] ? '، ومعها ' . $info['n'] . ' من السندات والإشعارات' : '') . '. '
-        . ($info['new_ctr'] !== '' ? 'صارت ضمن العقد ' . $info['new_ctr'] . '.' : 'العميل المختار ليس له عقد بعد، فأعطها رقم عقد من صفحة «أرقام عقود فواتير قيود».')
+        . 'صارت ضمن العقد ' . $info['new_ctr'] . '.'
         . ' رقمها ومبالغها كما هي، والعميل السابق محفوظ في سجلها.';
+    }
+  }
+}
+// a new invoice or credit note typed on the site, on the client's contract (Ahmed, 22 Dec 2026): main admin only
+if ($act === 'qy_new' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  $kind = ($_POST['kind'] ?? '') === 'crn' ? 'crn' : 'inv'; $to = preg_replace('/[^a-f0-9]/', '', (string)($_POST['c'] ?? '')); $CLn = crm_clients();
+  if (!isset($CLn[$to])) $msg = 'اختر العميل.';
+  else {
+    [$ND, $err, $no, $cno] = qy_new_doc(qy_all(), $kind, $to, $CLn[$to]['name'] ?? '', $_POST, sg_me()['name'] ?? $who, date('Y-m-d'));
+    if (!$ND) $msg = $err;
+    else {
+      qy_backup_today(); qy_put($ND); $x = $ND[$kind][$no];
+      sg_audit($kind === 'crn' ? 'إنشاء إشعار دائن' : 'إنشاء فاتورة', $no, ($CLn[$to]['name'] ?? '') . ' · عقد ' . $cno . ' · ' . number_format($x['total'], 2) . ' ريال');
+      $msg = 'تم إنشاء ' . ($kind === 'crn' ? 'الإشعار الدائن ' : 'الفاتورة ') . $no . ' بمبلغ ' . number_format($x['total'], 2) . ' ريال على عقد العميل ' . $cno . '.';
+      $_GET['c'] = $to; unset($_GET['new']);
     }
   }
 }

@@ -54,7 +54,9 @@ function fin_board($reqs, $pay, $today) {
   $qy = function_exists('qy_all') ? qy_all() : ['inv' => [], 'cus' => []]; $qyC = function_exists('qy_cids') ? qy_cids($qy) : [];
   $qyNo = []; foreach ((array)($qy['ctr'] ?? []) as $c) foreach ($c['refs'] ?? [] as $r) $qyNo[$r] = ' · عقد ' . $c['no'];
   foreach ($qy['inv'] as $i) {
-    if (!empty($i['draft'])) continue; $cno = $qyNo[$i['ref']] ?? ''; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue;
+    if (!empty($i['draft'])) continue;
+    if (!empty($i['rtn'])) { $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (isset($cls[$cid])) { $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid); $rows[$k]['docs'] = ($rows[$k]['docs'] ?? 0) + 1; } continue; } // returned: no money, the client still listed
+    $cno = $qyNo[$i['ref']] ?? ''; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue;
     $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid);
     $rows[$k]['qn']++; $rows[$k]['lv'] += $i['total']; $rows[$k]['lp'] += $i['paid']; $rows[$k]['lrem'] += $i['due'] + $i['ret']; $rows[$k]['ret'] += $i['ret'];
     if ($i['due'] > 0.009 && $i['due_on'] < $today) $addLate($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . $cno . ($i['desc'] !== '' ? ' · ' . mb_substr($i['desc'], 0, 40) : ''), '?p=lg&c=' . $cid . '#qy', 'old');
@@ -62,6 +64,8 @@ function fin_board($reqs, $pay, $today) {
     $addNext($k, $i['due'], $i['due_on'], 'فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
     $addNext($k, $i['ret'], $i['ret_on'], 'حجز جودة أعمال · فاتورة قيود ' . $i['ref'] . $cno, '?p=lg&c=' . $cid . '#qy', 'old');
   }
+  foreach ((array)($qy['crn'] ?? []) as $c) { if (!empty($c['rtn'])) continue; $cid = $qy['cus'][$c['code'] ?? '']['cid'] ?? ''; if (!isset($cls[$cid])) continue; // a credit note with no invoice of the same total
+    $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid); $rows[$k]['lv'] -= (float)($c['total'] ?? 0); $rows[$k]['lp'] -= (float)($c['total'] ?? 0) - (float)($c['due'] ?? 0); $rows[$k]['lrem'] -= (float)($c['due'] ?? 0); }
   // typed-in contracts: no due dates were recorded, so what is left on a contract whose period has ended counts as late from its end date.
   // A client whose old work came from Qoyod takes its money from the Qoyod invoices only, so nothing is counted twice.
   foreach ($lg['ctr'] as $c) {
@@ -94,7 +98,7 @@ function fin_board($reqs, $pay, $today) {
   foreach ($lg['ctr'] as $c) if (isset($cls[$c['cid']]) && !isset($qyC[$c['cid']])) $c1($bill, 'c:' . $c['cid'], ($c['from'] ?? '') ?: ($c['at'] ?? ''), $c['total'], 'عقد ' . (($c['no'] ?? '') !== '' ? $c['no'] : mb_substr($c['eq'] ?? '', 0, 30)), 'ctr', '?p=lg&c=' . $c['cid'] . '&lc=' . $c['id'] . '#edc', 'lg:ctr:' . $c['id']);
   foreach ($lg['pay'] as $p) if (isset($cls[$p['cid']]) && !isset($qyC[$p['cid']])) $c1($col, 'c:' . $p['cid'], $p['date'] ?? '', $p['amount'], 'دفعة' . (($p['ref'] ?? '') !== '' ? ' ' . $p['ref'] : ''), 'pay', '?p=lg&c=' . $p['cid'] . '&lp=' . $p['id'] . '#edp', 'lg:pay:' . $p['id']);
   usort($col, fn($x, $y) => strcmp($y['d'], $x['d'])); usort($bill, fn($x, $y) => strcmp($y['d'], $x['d']));
-  $rows = array_filter($rows, fn($r) => $r['value'] > 0 || $r['paid'] > 0);
+  $rows = array_filter($rows, fn($r) => $r['value'] > 0 || $r['paid'] > 0 || !empty($r['docs']));
   uasort($rows, fn($a, $b) => [$b['days'], $b['rem'], $a['name']] <=> [$a['days'], $a['rem'], $b['name']]);
   usort($late, fn($a, $b) => $b['days'] <=> $a['days']);
   usort($next, fn($a, $b) => [$a['on'], -$a['amount']] <=> [$b['on'], -$b['amount']]);

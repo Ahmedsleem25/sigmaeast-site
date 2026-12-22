@@ -27,6 +27,7 @@ $doc = function ($src) use ($QD, $LG, $IA, $today) {
   $p = array_pad(explode(':', (string)$src, 3), 3, '');
   if ($p[0] === 'qy' && isset($QD[$p[1]][$p[2]])) { $r = $QD[$p[1]][$p[2]];
     if ($p[1] !== 'inv') return ['no' => $r['ref'], 'rec' => $r, 'st' => ''];
+    if (!empty($r['rtn'])) return ['no' => $r['ref'], 'rec' => $r, 'st' => ['مرتجعة · ' . $r['rtn'], 'dg'], 'rem' => 0.0];
     $rem = round($r['due'] + $r['ret'], 2); $st = $rem <= 0.009 ? ['مسددة', 'ok'] : ($r['due'] > 0.009 && ($r['due_on'] ?? '') !== '' && $r['due_on'] < $today ? ['متأخرة', 'dg'] : ($r['paid'] > 0.009 ? ['مسددة جزئياً', 'wr'] : ['مستحقة', 'wr']));
     return ['no' => $r['ref'], 'rec' => $r, 'st' => $st, 'rem' => $rem]; }
   if ($p[0] === 'lg' && isset($LG[$p[1]][$p[2]])) { $r = $LG[$p[1]][$p[2]];
@@ -103,9 +104,9 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
       foreach (['rcpt' => 'mr', 'crn' => 'mc'] as $mk => $nm) foreach ($MD[$mk] as $mr => $mi) {
         $ck .= '<label class="ck"><input type="checkbox" name="' . $nm . '[]" value="' . e($mr) . '"' . ($mi['mine'] ? ' checked' : '') . ($mi['split'] ? ' disabled' : '') . '> ' . QY_KINDS[$mk] . ' <span class="en">' . e($mr) . '</span> · ' . ard($mi['date']) . ' · <span class="num">' . number_format($mi['amount'], 2) . '</span>' . ($mi['split'] ? ' <small class="mu">(موزع على أكثر من فاتورة)</small>' : '') . ($mi['desc'] !== '' ? ' <small class="mu">' . e(mb_substr($mi['desc'], 0, 60)) . '</small>' : '') . '</label>';
       }
-      $o .= $box('نقل لعميل آخر', $f('qy_move') . '<input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"><label class="w2">انقلها إلى العميل<select name="to" required><option value="">اختر العميل</option>' . $opts . '</select></label></div>'
+      $o .= str_replace('<summary class="btn gh sm">نقل لعميل آخر', '<summary class="btn gh sm mvb">نقل لعميل آخر', $box('نقل لعميل آخر', $f('qy_move') . '<input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"><label class="w2">انقلها إلى العميل<select name="to" required><option value="">اختر العميل</option>' . $opts . '</select></label></div>'
         . ($ck !== '' ? '<p class="mu sm0" style="margin:10px 0 4px">السندات والإشعارات التي تنتقل معها (المعلَّم مربوط بالفاتورة أو مذكور رقمها فيه):</p><div class="mvl">' . $ck . '</div>' : '')
-        . '<p class="acts"><button>نقل الفاتورة ' . e($r['ref']) . '</button></p><p class="mu sm0">رقم الفاتورة ومبالغها لا تتغير. تخرج من عقد العميل الحالي وتدخل عقد العميل المختار إن كان له عقد، والعميل السابق يبقى في سجلها. هذا على الصفحة فقط، وقيود نفسه لا يتغير.</p></form>');
+        . '<p class="acts"><button>نقل الفاتورة ' . e($r['ref']) . '</button></p><p class="mu sm0">رقم الفاتورة ومبالغها لا تتغير. تخرج من عقد العميل الحالي وتدخل عقد العميل المختار إن كان له عقد، والعميل السابق يبقى في سجلها. هذا على الصفحة فقط، وقيود نفسه لا يتغير.</p></form>'));
     }
     $o .= $box('حذف', $f('qy_del') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"></div><p class="acts"><button class="dg">حذف ' . QY_KINDS[$k] . ' ' . e($r['ref']) . '</button></p><p class="mu sm0">تبقى نسخته محفوظة في الملف مع السبب.</p></form>', false, true);
     if (!empty($r['hist'])) { $hh = ''; foreach (array_reverse($r['hist']) as $h) $hh .= '<li><small class="mu">' . e(substr($h['at'], 0, 16)) . ' · ' . e($h['by']) . '</small> ' . e(($h['why'] ?? '') !== '' ? $h['why'] : 'تعديل: ' . implode('، ', array_map(fn($q) => QY_EDIT[$k][$q] ?? $q, array_keys((array)($h['new'] ?? []))))) . '</li>'; $o .= $box('سجل التعديلات (' . count($r['hist']) . ')', '<ul class="ach">' . $hh . '</ul>'); }
@@ -152,7 +153,7 @@ $CL = $mc !== '' && str_starts_with($mc, 'c:') ? (crm_clients()[substr($mc, 2)] 
 if ($mtab === 'mail' && !$CL) $mtab = 'inv';
 // official e-mails with this client (Ahmed, 21 Dec 2026: shown here and on the client's account page)
 $MLc = []; if ($CL) { require_once __DIR__ . '/../../api/maillog-lib.php'; $mlQ = []; foreach (crm_req_meta() as $qk => $qm) if (($qm['client'] ?? '') === $CL['id']) $mlQ[] = $qk; foreach (crm_all_requests() as $rq0) if (($rq0['client'] ?? '') === $CL['id']) $mlQ[] = $rq0['id']; $MLc = ml_for_client($CL['id'], $mlQ); }
-$invN = 0; $invS = 0.0; foreach ($L as $x) if ($x['dir'] === 'bill' && in_array($x['t'], ['inv', 'ctr'], true)) { $invN++; $invS += $x['a']; }
+$invN = 0; $invS = 0.0; foreach ($L as $x) if ($x['dir'] === 'bill' && in_array($x['t'], ['inv', 'ctr'], true) && !(str_starts_with($x['src'] ?? '', 'qy:inv:') && !empty($QD['inv'][substr($x['src'], 7)]['rtn']))) { $invN++; $invS += $x['a']; }
 // «طباعة» beside a Qoyod invoice, receipt or credit note: one printable page with the company details from Settings. It is a follow-up copy;
 // the official tax invoice with its QR code stays the one in Qoyod.
 if ($ma === 'print' && preg_match('/^qy:(inv|rcpt|crn):/', $mo)) { $PD = $doc($mo); $pr = $PD['rec'];
@@ -182,6 +183,24 @@ if ($ma === 'print' && preg_match('/^qy:(inv|rcpt|crn):/', $mo)) { $PD = $doc($m
 $rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="card" id="rv"><h2>سند قبض جديد</h2><?php if (!$rvC) echo '<p class="mu" style="margin:0">لا يوجد عميل عليه فواتير مفتوحة.</p>'; else { ?>
 <form method="get" class="form" style="align-items:end"><input type="hidden" name="p" value="money"><input type="hidden" name="tab" value="rcpt"><input type="hidden" name="new" value="rv"><label class="w2">العميل<select name="c" required><option value="">اختر العميل</option><?php foreach ($rvC as $k => $r) echo '<option value="' . e($k) . '">' . e($r['name']) . ' · متبقي ' . number_format($r['rem'], 2) . '</option>'; ?></select></label><button>التالي</button></form>
 <p class="mu" style="font-size:13px;margin:8px 0 0">يأخذ السند رقم الموقع التالي في التسلسل (<span class="en"><?= e(qy_next_rv($QD)) ?></span>)، منفصل عن ترقيم قيود.</p><?php } ?></section><?php endif; ?>
+<?php if (in_array($Q['new'] ?? '', ['inv', 'crn'], true)): // a new invoice or credit note on the client's contract (Ahmed, 22 Dec 2026)
+$ndK = $Q['new']; $ndCl = crm_clients(); uasort($ndCl, fn($a, $b) => strcmp((string)($a['name'] ?? ''), (string)($b['name'] ?? ''))); $ndSel = str_starts_with($mc, 'c:') ? substr($mc, 2) : (string)($_POST['c'] ?? '');
+$ndCtr = []; foreach ($ndCl as $cx => $cc) { $ci = qy_ctr_of($QD, $cx); $ndCtr[$cx] = $ci !== null ? $QD['ctr'][$ci]['no'] : ''; } ?>
+<section class="card" id="nd"><h2><?= $ndK === 'crn' ? 'إشعار دائن جديد' : 'فاتورة جديدة' ?></h2>
+<form method="post" action="<?= e($here()) ?>#nd"><?= $hid('qy_new') ?><input type="hidden" name="kind" value="<?= $ndK ?>"><div class="form w4">
+<label class="w2">العميل<select name="c" id="ndc" required><option value="">اختر العميل</option><?php foreach ($ndCl as $cx => $cc) if (trim((string)($cc['name'] ?? '')) !== '') echo '<option value="' . e($cx) . '" data-ctr="' . e($ndCtr[$cx]) . '"' . ($cx === $ndSel ? ' selected' : '') . '>' . e($cc['name']) . ($ndCtr[$cx] !== '' ? ' · عقد ' . e($ndCtr[$cx]) : '') . '</option>'; ?></select></label>
+<label>رقم <?= $ndK === 'crn' ? 'الإشعار' : 'الفاتورة' ?><input name="no" maxlength="30" dir="ltr" class="en" pattern="[A-Za-z0-9][A-Za-z0-9\-]*" placeholder="<?= e(qy_next_doc($QD, $ndK)) ?> تلقائياً إذا تركته فارغاً"></label>
+<label>التاريخ<input type="date" name="date" required value="<?= $today ?>"></label>
+<label class="w2">الوصف<input name="desc" maxlength="300" placeholder="مثال: إيجار بوكلين شهر ديسمبر"></label>
+<label>المبلغ الخاضع للضريبة (ريال)<input name="net" id="ndn" inputmode="decimal" dir="ltr" required></label>
+<label>غير خاضع للضريبة (ريال)<input name="notax" id="ndx" inputmode="decimal" dir="ltr" value="0.00"></label>
+<label>نسبة الضريبة %<input name="vat_pct" id="ndp" inputmode="decimal" dir="ltr" value="15"></label></div>
+<p class="mu" style="margin:10px 0 0" id="ndt">الضريبة <b class="num" id="ndv">0.00</b> · الإجمالي <b class="num" id="ndg">0.00</b> ريال</p>
+<p class="mu" style="margin:6px 0 0;font-size:13px" id="ndk">تدخل على عقد العميل، والعميل الذي ليس له عقد يُفتح له عقد برقم العميل نفسه.</p>
+<p class="acts"><button>إنشاء <?= $ndK === 'crn' ? 'الإشعار الدائن' : 'الفاتورة' ?></button> <a class="btn gh sm" href="?p=money&amp;new=<?= $ndK === 'crn' ? 'inv' : 'crn' ?>#nd"><?= $ndK === 'crn' ? 'فاتورة جديدة بدلاً منه' : 'إشعار دائن بدلاً منها' ?></a> <a class="btn gh sm" href="?p=money&amp;tab=rcpt&amp;new=rv">سند قبض جديد</a></p>
+<p class="mu sm0">هذا على الصفحة فقط، وقيود نفسه لا يتغير.</p></form>
+<script>(function(){const n=v=>parseFloat(String(v||'0').replace(/,/g,''))||0,N=document.getElementById('ndn'),X=document.getElementById('ndx'),P=document.getElementById('ndp'),C=document.getElementById('ndc'),K=document.getElementById('ndk');const up=()=>{const v=Math.round(n(N.value)*n(P.value))/100;document.getElementById('ndv').textContent=v.toFixed(2);document.getElementById('ndg').textContent=(n(N.value)+n(X.value)+v).toFixed(2);const o=C.options[C.selectedIndex];if(o&&o.value)K.textContent=o.dataset.ctr?'تدخل على عقد العميل '+o.dataset.ctr+'.':'هذا العميل ليس له عقد، فيُفتح له عقد برقم العميل نفسه.';};[N,X,P].forEach(x=>x.oninput=up);C.onchange=up;up();})();</script></section>
+<?php endif; ?>
 <form method="get" class="card hm-f" style="margin:0"><input type="hidden" name="p" value="money"><?= $mtab !== 'inv' ? '<input type="hidden" name="tab" value="' . $mtab . '">' : '' ?>
  <label><span>العميل</span><select name="c" onchange="this.form.submit()"><option value="">كل العملاء</option><?php foreach ($cl as $k => $r) echo '<option value="' . e($k) . '"' . ($k === $mc ? ' selected' : '') . '>' . e($r['name']) . '</option>'; ?></select></label>
  <label><span>النوع</span><select name="t"><option value="">كل الأنواع</option><?php foreach ($MT as $k => $l) echo '<option value="' . $k . '"' . ($k === $mt ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
@@ -198,6 +217,7 @@ $rvC = array_filter($cl, fn($r) => ($r['rem'] ?? 0) > 0.009); ?><section class="
  <dt>الجوال</dt><dd class="en" dir="ltr"><?= e(($CL['phone'] ?? '') ?: '—') ?></dd></dl>
  <dl><dt>آخر حركة</dt><dd><?= $L ? ard(max(array_column($L, 'd'))) : '—' ?></dd><dt>متأخر من</dt><dd><?= $R['since'] ? ard($R['since']) : '—' ?></dd><dt>حجز جودة الأعمال</dt><dd class="num"><?= number_format($R['ret'], 2) ?></dd>
  <dt>ملف العميل</dt><dd><?= $R['link'] !== '' ? '<a href="' . e($R['link']) . '">فتح</a>' : '—' ?></dd></dl></div></section>
+<p class="acts noprint" style="margin:0 0 12px"><a class="btn s sm" href="?p=money&amp;c=<?= e(rawurlencode($mc)) ?>&amp;new=inv#nd">+ فاتورة جديدة</a> <a class="btn gh sm" href="?p=money&amp;c=<?= e(rawurlencode($mc)) ?>&amp;new=crn#nd">+ إشعار دائن</a> <a class="btn gh sm" href="?p=money&amp;c=<?= e(rawurlencode($mc)) ?>&amp;tab=rcpt&amp;new=rv#rv">+ سند قبض</a></p>
 <div class="kpis k5">
  <div class="kpi"><span>الرصيد الختامي</span><b><?= number_format($open + $sB - $sC, 2) ?></b><small>ريال<?= $mfr !== '' ? ' · رصيد أول المدة ' . number_format($open, 2) : ' · الفواتير ناقص السداد' ?></small></div>
  <div class="kpi wr"><span>إجمالي المستحق</span><b><?= number_format($R['rem'], 2) ?></b><small>ريال · حتى اليوم</small></div>
@@ -214,7 +234,7 @@ $ctrTbl .= '</tbody></table></div><p class="acfoot">يتم عرض ' . count($rCt
 <?php $ag = $AG[$mc] ?? []; if ($ag): ?>
 <section class="card"><h2>أعمار المتأخرات <span class="mu">من تاريخ الاستحقاق</span></h2><div class="kpis k4 agk"><?php foreach ($AGB as $b => $lb) echo '<div class="kpi' . ($b === '90+' ? ' dg' : ($b === '1-30' ? '' : ' wr')) . '"><span>' . $lb . '</span><b>' . number_format($ag[$b] ?? 0, 2) . '</b><small>ريال</small></div>'; ?></div></section>
 <?php endif;
-$OPN = []; if ($CL) foreach ($QD['inv'] as $i) if (empty($i['draft']) && ($QD['cus'][$i['code']]['cid'] ?? '') === $CL['id'] && $i['due'] + $i['ret'] > 0.009) $OPN[] = $i;
+$OPN = []; if ($CL) foreach ($QD['inv'] as $i) if (qy_live($i) && ($QD['cus'][$i['code']]['cid'] ?? '') === $CL['id'] && $i['due'] + $i['ret'] > 0.009) $OPN[] = $i;
 usort($OPN, fn($a, $b) => strcmp($a['date'], $b['date']));
 $newRv = ($Q['new'] ?? '') === 'rv';
 if ($newRv && !$OPN) echo '<p class="msg e" id="rv">لا توجد فواتير مفتوحة على ' . e($R['name']) . ' يتعمل عليها سند قبض.</p>';
@@ -283,7 +303,7 @@ foreach ($show as $x) { $D = $doc($x['src']); $no = $D['no'] !== '' ? $D['no'] :
 .acc .eye{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--ink2);background:#fff}.acc .eye:hover{color:var(--ink);border-color:var(--ink2)}
 .acc tr.acp>td{background:var(--chip);padding:12px 14px}.acw .acr{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:10px}.acs{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}.acs b{margin-inline-start:4px}
 details.ac{width:100%}details.ac>summary{list-style:none;display:inline-flex}details.ac>summary::-webkit-details-marker{display:none}details.ac .acb{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px;margin-top:8px}
-.acb .acts{margin:10px 0 0}.acb .sm0{font-size:12.5px;margin:6px 0 0}.ach{margin:0;padding-inline-start:18px;font-size:13px}.mvl{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:8px 10px}.mvl .ck{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px}.mvl .ck input{width:auto}
+.acb .acts{margin:10px 0 0}.acb .sm0{font-size:12.5px;margin:6px 0 0}.ach{margin:0;padding-inline-start:18px;font-size:13px}.mvb,.ac[open] > .mvb{border:2px solid #d97706!important;color:#b45309!important;background:#fff7ed!important;font-weight:600}html[data-theme=dark] .mvb{background:#3b2a12!important;color:#fbbf24!important;border-color:#f59e0b!important}.mvl{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:8px 10px}.mvl .ck{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px}.mvl .ck input{width:auto}
 .acl{padding:0;overflow:hidden}.acl .ach2{background:#13263f;color:#fff;margin:0;padding:14px 18px;font-size:17px}.acg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 28px;padding:12px 18px}
 .acg dl{display:grid;grid-template-columns:130px 1fr;margin:0}.acg dt,.acg dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line,#eef0f3);font-size:14px}.acg dt{color:var(--mu)}
 .kpis.k5{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.acx{margin-bottom:12px}.acf{margin:0 0 10px}.acf select{min-width:180px}.acfoot{background:var(--chip);margin:0;padding:10px 14px;border-radius:0 0 10px 10px;font-size:13px}.acc tr.opn td{background:#f6f8fb}.kpis.k4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.agk{margin:0}.acm{padding:14px 18px}.acm>summary{margin:0}

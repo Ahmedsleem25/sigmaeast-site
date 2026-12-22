@@ -20,13 +20,14 @@ $mo = fn($src, $a) => '?p=money&o=' . rawurlencode($src) . '&a=' . $a . ($a === 
 // the state of one document, read from its record (the same reading as «كل الحسابات»)
 $stOf = function ($src) use ($QD, $LG, $IA, $today) {
   $p = array_pad(explode(':', (string)$src, 3), 3, '');
+  if ($p[0] === 'qy' && $p[1] === 'inv' && isset($QD['inv'][$p[2]]) && !empty($QD['inv'][$p[2]]['rtn'])) return [['مرتجعة · ' . $QD['inv'][$p[2]]['rtn'], 'dg'], 0.0, $QD['inv'][$p[2]]['due_on'] ?? '', $QD['inv'][$p[2]]];
   if ($p[0] === 'qy' && $p[1] === 'inv' && isset($QD['inv'][$p[2]])) { $r = $QD['inv'][$p[2]]; $rem = round($r['due'] + $r['ret'], 2);
     $s = $rem <= 0.009 ? ['دفعت', 'ok'] : ($r['due'] > 0.009 && ($r['due_on'] ?? '') !== '' && $r['due_on'] < $today ? ['متأخرة', 'dg'] : ($r['paid'] > 0.009 ? ['دفعت جزئياً', 'wr'] : ['موافق عليه', 'pr']));
     return [$s, $rem, $r['due_on'] ?? '', $r]; }
   if ($p[0] === 'ni' && isset($IA[$p[1]])) { $r = $IA[$p[1]]; $rem = round($r['T']['total'] - inv_paid_sum($r), 2); $s = INV_ST[$r['state']] ?? ['', 'plain'];
     if (in_array($r['state'], ['issued', 'part'], true) && ($r['due'] ?? '') !== '' && $r['due'] < $today) $s = ['متأخرة', 'dg'];
     return [$s, $rem, $r['due'] ?? '', $r]; }
-  if ($p[0] === 'qy' && isset($QD[$p[1]][$p[2]])) return [$p[1] === 'crn' ? ['مستعمل', 'ok'] : ['مستعمل', 'ok'], 0.0, '', $QD[$p[1]][$p[2]]];
+  if ($p[0] === 'qy' && isset($QD[$p[1]][$p[2]])) return [$p[1] === 'crn' ? (!empty($QD['crn'][$p[2]]['rtn']) ? ['أرجع ' . $QD['crn'][$p[2]]['rtn'], 'ok'] : ['مستعمل', 'ok']) : ['مستعمل', 'ok'], 0.0, '', $QD[$p[1]][$p[2]]];
   if ($p[0] === 'lg' && $p[1] === 'pay' && isset($LG['pay'][$p[2]])) return [['مقبوض', 'ok'], 0.0, '', $LG['pay'][$p[2]]];
   return [['', 'plain'], 0.0, '', null];
 };
@@ -75,8 +76,8 @@ $MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'ي�
 $mLabels = []; foreach ($byM as $k => $v) $mLabels[$k] = $MON[(int)substr($k, 5, 2) - 1] . ' ' . substr($k, 0, 4);
 // top buttons, like Qoyod's, each one opening the page that makes it
 $TOP = ['cl' => [['+ إضافة عميل', '?p=cl#new'], ['كشف حساب العملاء', '?p=money&tab=all']], 'qt' => [['+ إنشاء عرض سعر', '?p=req#add'], ['لوحة العمل', '?p=board']],
-  'inv' => [['+ إنشاء فاتورة', isset($NAV['inv']) ? '?p=inv#mk' : ''], ['+ إنشاء سند عميل', '?p=money&tab=rcpt&new=rv'], ['الإشعارات الدائنة', '?p=sales&v=crn'], ['إدارة السندات', '?p=sales&v=rcpt'], ['ربط قيود', '?p=qa']],
-  'crn' => [['فواتير المبيعات', '?p=sales&v=inv'], ['ربط قيود', '?p=qa']], 'rcpt' => [['+ إنشاء سند عميل', '?p=money&tab=rcpt&new=rv'], ['كشف حساب العملاء', '?p=money&tab=all']],
+  'inv' => [['+ إنشاء فاتورة', isset($NAV['money']) ? '?p=money&new=inv#nd' : ''], ['+ إنشاء إشعار دائن', isset($NAV['money']) ? '?p=money&new=crn#nd' : ''], ['فاتورة شهرية من التايم شيت', isset($NAV['inv']) ? '?p=inv#mk' : ''], ['+ إنشاء سند عميل', '?p=money&tab=rcpt&new=rv'], ['الإشعارات الدائنة', '?p=sales&v=crn'], ['إدارة السندات', '?p=sales&v=rcpt'], ['ربط قيود', '?p=qa']],
+  'crn' => [['+ إنشاء إشعار دائن', isset($NAV['money']) ? '?p=money&new=crn#nd' : ''], ['فواتير المبيعات', '?p=sales&v=inv'], ['ربط قيود', '?p=qa']], 'rcpt' => [['+ إنشاء سند عميل', '?p=money&tab=rcpt&new=rv'], ['كشف حساب العملاء', '?p=money&tab=all']],
   'ctr' => [['+ إضافة عقد', '?p=lg#addc'], ['تعديل تقسيم العقود', '?p=lg&v=ctr'], ['عقود عروض الأسعار', '?p=ctr']]][$sv];
 // table columns per view: [title, cell, sort value, sort kind]
 $opt = function ($r) use ($sv, $mo) { $ib = fn($k, $href, $t, $blank = false) => '<a class="ib ib-' . $k . '" href="' . e($href) . '" title="' . $t . '" aria-label="' . $t . ' ' . e($r['no']) . '"' . ($blank ? ' target="_blank" rel="noopener"' : '') . '>' . SL_IC[$k] . '</a>';
@@ -102,7 +103,7 @@ $COLS = [
   'rcpt' => [['الجهة', fn($r) => e($r['cl']), fn($r) => $r['cl'], 't'], ['رقم المرجع', fn($r) => '<b class="en">' . e($r['no']) . '</b>', fn($r) => $r['no'], 'r'], ['النوع', fn($r) => $r['a'] < 0 ? 'استرداد' : 'قبض', fn($r) => $r['a'] < 0 ? 1 : 0, 'n'], ['الوصف', fn($r) => '<span class="sdesc">' . e(mb_substr($r['desc'] ?: $r['w'], 0, 90)) . '</span>', fn($r) => $r['desc'], 't'], ['التاريخ', fn($r) => $dCell($r['d']), fn($r) => $r['d'], 't'], ['المبلغ', fn($r) => $m2($r['a']), fn($r) => $r['a'], 'n']],
   'ctr' => [['رقم العقد', fn($r) => '<b class="en">' . e($r['no']) . '</b><span class="l2">' . e($r['kind']) . '</span>', fn($r) => $r['no'], 'r'], ['اسم العميل', fn($r) => e($r['cl']), fn($r) => $r['cl'], 't'], ['أول حركة', fn($r) => $dCell($r['d']), fn($r) => $r['d'], 't'], ['آخر حركة', fn($r) => $dCell($r['due']), fn($r) => $r['due'], 't'], ['الفواتير', fn($r) => '<span class="num">' . (int)$r['n'] . '</span>', fn($r) => $r['n'], 'n'], ['القيمة', fn($r) => $m2($r['a']), fn($r) => $r['a'], 'n'], ['المدفوع', fn($r) => $m2($r['paid']), fn($r) => $r['paid'], 'n'], ['المتبقي', fn($r) => $r['rem'] > 0.009 ? '<b>' . $m2($r['rem']) . '</b>' : '<span class="mu">' . $m2(0) . '</span>', fn($r) => $r['rem'], 'n']],
 ][$sv];
-$tot = array_sum(array_map(fn($r) => abs($r['a']), $rows)); $totRem = array_sum(array_map(fn($r) => $r['rem'], $rows));
+$tot = array_sum(array_map(fn($r) => str_starts_with((string)($r['st'][0] ?? ''), 'مرتجعة') ? 0 : abs($r['a']), $rows)); // a returned invoice is no sale $totRem = array_sum(array_map(fn($r) => $r['rem'], $rows));
 // KPI tiles on top of each list, like the reference he sent: a coloured header and a big number with the riyal sign
 $sumOf = fn($fn) => array_sum(array_map($fn, $rows)); $late = $sumOf(fn($r) => ($r['late'] ?? (in_array($r['st'][0], ['متأخرة', 'متأخر'], true) ? $r['rem'] : 0)));
 $big = fn($v) => number_format($v, 2); $cntL = ['cl' => 'عدد العملاء', 'qt' => 'عدد العروض', 'inv' => 'عدد الفواتير', 'crn' => 'عدد الإشعارات', 'rcpt' => 'عدد السندات', 'ctr' => 'عدد العقود'][$sv];
