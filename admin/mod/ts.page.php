@@ -4,7 +4,7 @@ $eq = fl_eq(); $dr = fl_drivers(); $crews = fl_crews(); $all = ts_all(); $links 
 uasort($eq, fn($a, $b) => strcmp($a['code'], $b['code'])); uasort($dr, fn($a, $b) => strcmp($a['code'], $b['code']));
 $cAdd = can('ts', 'add') && !$ro; $cEd = can('ts', 'edit') && !$ro; $cDel = can('ts', 'delete') && !$ro; $cOk = can('ts', 'approve') && !$ro;
 $myDrv = ts_my_driver(); // null = not a driver account; '' = driver account with no matching driver record
-$v = in_array($_GET['v'] ?? '', ['month', 'links', 'blank'], true) ? $_GET['v'] : 'day';
+$v = in_array($_GET['v'] ?? '', ['month', 'grid', 'links', 'blank'], true) ? $_GET['v'] : 'day';
 $d = ts_date($_GET['d'] ?? '') ?: $today; $ym = preg_match('/^\d{4}-\d{2}$/', $_GET['m'] ?? '') ? $_GET['m'] : substr($d, 0, 7);
 $fDrv = preg_replace('/[^a-f0-9]/', '', $_GET['drv'] ?? ''); $fEq = preg_replace('/[^a-f0-9]/', '', $_GET['eq'] ?? '');
 if ($myDrv !== null) { $v = $v === 'links' ? 'links' : 'month'; $fDrv = $myDrv; $fEq = ''; $cAdd = $cEd = $cDel = $cOk = false; }
@@ -21,7 +21,7 @@ $attTxt = function ($r) { $o = []; foreach ($r['att'] ?? [] as $k => $h) $o[] = 
 $wdIn = fn($r = []) => '<label>منها انتظار (ساعة)<input name="wait" inputmode="decimal" placeholder="0" value="' . e(!empty($r['wait']) ? ts_fmt($r['wait']) : '') . '"></label><label>منها توقف (ساعة)<input name="down" inputmode="decimal" placeholder="0" value="' . e(!empty($r['down']) ? ts_fmt($r['down']) : '') . '"></label>';
 $std = ts_std();
 $where = function ($r) use ($ctrs) { $c = $r['ctr'] !== '' ? ($ctrs[$r['ctr']]['no'] ?? '') : ''; return e($r['site'] ?: '—') . ($c ? '<br><small class="mu en">' . e($c) . '</small>' : ''); };
-$tabs = function ($cur) use ($d, $ym, $myDrv) { $T = $myDrv !== null ? ['month' => 'تايم شيتي', 'links' => 'معدتي'] : ['day' => 'اليوم', 'month' => 'مجموع الشهر', 'links' => 'ربط السائقين بالمعدات'];
+$tabs = function ($cur) use ($d, $ym, $myDrv) { $T = $myDrv !== null ? ['month' => 'تايم شيتي', 'links' => 'معدتي'] : ['day' => 'اليوم', 'grid' => 'شهر كل سائق', 'month' => 'مجموع الشهر', 'links' => 'ربط السائقين بالمعدات'];
   $h = '<nav class="tabs" aria-label="عرض التايم شيت">'; foreach ($T as $k => $l) $h .= '<a href="?p=ts&v=' . $k . '&d=' . $d . '&m=' . $ym . '"' . ($k === $cur ? ' aria-current="page"' : '') . '>' . $l . '</a>'; return $h . '</nav>'; };
 if ($v === 'blank') { include __DIR__ . '/tsb.part.php'; return; }
 ?>
@@ -101,6 +101,48 @@ f.from.addEventListener('input',calc);f.to.addEventListener('input',calc);s.addE
 </script>
 <?php endif; ?>
 
+<?php elseif ($v === 'grid'):
+  // each driver's month on one strip (Ahmed, 22 Dec 2026), Fridays in their own colour («وميز يوم الجمعه بالون اخر»)
+  $prev = date('Y-m', strtotime($ym . '-01 -1 month')); $next = date('Y-m', strtotime($ym . '-01 +1 month')); $nd = (int)date('t', strtotime($ym . '-01'));
+  $days = []; for ($i = 1; $i <= $nd; $i++) $days[] = $ym . '-' . str_pad((string)$i, 2, '0', STR_PAD_LEFT);
+  $WD = ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت']; $lastOk = date('Y-m-d', strtotime('+1 day'));
+  $gDr = array_filter($dr, fn($x) => ($x['status'] ?? '') !== 'off' || $x['id'] === $fDrv); if ($fDrv) $gDr = array_intersect_key($gDr, [$fDrv => 1]);
+  $by = []; foreach ($all as $r) if ($r['drv'] !== '' && substr($r['date'], 0, 7) === $ym) $by[$r['drv']][$r['date']][] = $r;
+  $base = '?p=ts&v=grid&m='; $q = $fDrv ? '&drv=' . $fDrv : ''; ?>
+<section class="card"><div class="bar" style="justify-content:space-between;margin-bottom:12px"><div class="bar"><a class="btn gh sm" href="<?= $base . $prev . $q ?>" aria-label="الشهر السابق">›</a><b><?= $mLabel($ym) ?></b><a class="btn gh sm" href="<?= $base . $next . $q ?>" aria-label="الشهر التالي">‹</a></div>
+<form method="get" class="bar" style="margin:0"><input type="hidden" name="p" value="ts"><input type="hidden" name="v" value="grid"><input type="hidden" name="m" value="<?= $ym ?>">
+<select name="drv" onchange="this.form.submit()" aria-label="اختيار السائق"><option value="">كل السائقين</option><?php foreach ($dr as $x) echo '<option value="' . e($x['id']) . '"' . ($fDrv === $x['id'] ? ' selected' : '') . '>' . e($x['name']) . '</option>'; ?></select></form></div>
+<p class="mu" style="margin:0 0 10px">اكتب ساعات كل يوم تحت اسم السائق، ثم احفظ مرة واحدة. اليوم الجديد يُسجل من الساعة <?= TS_AUTO_START ?> على المعدة المربوط بها السائق في ذلك اليوم، أو على المعدة المختارة في سطره. اليوم المعتمد أو المرسل يظهر رقماً فقط، ويُعدَّل من صفحة اليوم. <span class="tsg-fri-k">الجمعة</span> بلون مختلف.</p>
+<?php if (!$gDr) echo '<p class="empty">لا يوجد سائقون. أضفهم من صفحة السائقين، ثم اكتب ساعاتهم هنا.</p>'; else { ?>
+<form method="post"><?= $hid('ts_grid') ?><input type="hidden" name="m" value="<?= $ym ?>">
+<div class="tsg"><table><thead><tr><th class="tsg-n">السائق</th><?php foreach ($days as $dd) { $w = (int)date('w', strtotime($dd)); echo '<th class="' . ($w === 5 ? 'fri' : '') . ($dd === $today ? ' td' : '') . '"><b class="num">' . (int)substr($dd, 8) . '</b><small>' . $WD[$w] . '</small></th>'; } ?><th class="tsg-t">المجموع</th></tr></thead><tbody>
+<?php foreach ($gDr as $did => $x): $open = ts_open_link($did, $links); $tot = 0; ?>
+<tr><th class="tsg-n" scope="row"><b><?= e($x['name']) ?></b><span class="l2"><?= $open && isset($eq[$open['eq']]) ? 'مربوط بـ <span class="en">' . e(fl_no($eq[$open['eq']])) . '</span>' : 'غير مربوط بمعدة' ?></span>
+<?php if ($cAdd): ?><select name="e[<?= e($did) ?>]" aria-label="معدة <?= e($x['name']) ?> للأيام غير المربوطة" class="tsg-e"><option value="">المعدة للأيام غير المربوطة</option><?php foreach ($eq as $ee) if (($ee['status'] ?? '') !== 'retired') echo '<option value="' . e($ee['id']) . '"' . ($open && $open['eq'] === $ee['id'] ? ' selected' : '') . '>' . e(fl_no($ee) . ' · ' . $ee['name']) . '</option>'; ?></select><?php endif; ?></th>
+<?php foreach ($days as $dd): $w = (int)date('w', strtotime($dd)); $ls = $by[$did][$dd] ?? []; $h = array_sum(array_column($ls, 'hrs')); $tot += $h; $cls = ($w === 5 ? 'fri' : '') . ($dd === $today ? ' td' : '');
+  $one = count($ls) === 1 ? reset($ls) : null; $st = $one ? ts_state($one) : ($ls ? 'many' : '');
+  $tip = $ls ? implode(' · ', array_map(fn($r) => (isset($eq[$r['eq']]) ? fl_no($eq[$r['eq']]) : '') . ' ' . $r['from'] . '–' . $r['to'], $ls)) : ''; ?>
+<td class="<?= trim($cls . ($st ? ' s-' . $st : '')) ?>"<?= $tip ? ' data-sgt="' . e(ard($dd) . ' · ' . $tip) . '"' : '' ?>><?php
+  if ($ls && !($one && $cEd && in_array($st, ['draft', 'rej'], true))) echo '<a class="num" href="?p=ts&d=' . $dd . '">' . ts_fmt($h) . '</a>';
+  elseif ($ls) echo '<input name="h[' . e($did) . '][' . $dd . ']" value="' . ts_fmt($h) . '" inputmode="decimal" class="num" aria-label="' . e($x['name'] . ' ' . $dd) . '">';
+  elseif ($cAdd && $dd <= $lastOk) echo '<input name="h[' . e($did) . '][' . $dd . ']" inputmode="decimal" class="num" aria-label="' . e($x['name'] . ' ' . $dd) . '">';
+  else echo '<span class="mu">·</span>'; ?></td>
+<?php endforeach; ?><td class="tsg-t"><b class="num" data-tot><?= ts_fmt($tot) ?></b></td></tr>
+<?php endforeach; ?></tbody></table></div>
+<div class="legend" style="margin-top:10px"><span><i class="s-ok"></i>معتمد</span><span><i class="s-sent"></i>أُرسل للاعتماد</span><span><i class="s-draft"></i>مسودة</span><span><i class="s-rej"></i>مرفوض</span><span><i class="fri"></i>الجمعة</span></div>
+<?php if ($cAdd) echo '<p style="margin-top:12px"><button class="btn">حفظ ساعات الشهر</button></p>'; ?>
+</form>
+<script>(()=>{document.querySelectorAll('.tsg tbody tr').forEach(tr=>{const t=tr.querySelector('[data-tot]');if(!t)return;const sum=()=>{let s=0;tr.querySelectorAll('td').forEach(td=>{const i=td.querySelector('input');const a=td.querySelector('a.num');const v=parseFloat(((i?i.value:(a?a.textContent:''))||'').replace(',','.'));if(v>0&&v<24)s+=v});t.textContent=Math.round(s*100)/100};tr.addEventListener('input',sum)})})();</script>
+<?php } ?></section>
+<style>.tsg{overflow-x:auto;border:1px solid var(--ln);border-radius:12px;background:var(--sf)}.tsg table{border-collapse:separate;border-spacing:0;min-width:100%}
+.tsg th,.tsg td{border-bottom:1px solid var(--ln-s);border-inline-start:1px solid var(--ln-s);padding:4px 3px;text-align:center;min-width:46px;font-size:12.5px}
+.tsg thead th{position:sticky;top:0;background:var(--sf2);font-weight:500;color:var(--mu)}.tsg thead th b{display:block;color:var(--ink);font-size:13px}.tsg thead th small{font-size:10.5px}
+.tsg .tsg-n{position:sticky;right:0;z-index:2;background:var(--sf);text-align:right;min-width:190px;padding:8px 10px}.tsg thead .tsg-n{z-index:3;background:var(--sf2)}.tsg .tsg-n .l2{display:block;font-size:12px;color:var(--mu);font-weight:400}
+.tsg .tsg-e{margin-top:6px;min-height:34px;font-size:12px;padding:4px 8px}.tsg .tsg-t{min-width:70px;background:var(--sf2)}
+.tsg td input{width:44px;min-height:34px;padding:4px 2px;text-align:center;border-radius:8px;font-size:13px}.tsg td a.num{display:block;font-weight:600;text-decoration:none;color:var(--ink);padding:6px 0;border-radius:8px}
+.tsg .fri,.legend i.fri{background:#FBF3E4}html[data-theme=dark] .tsg .fri,html[data-theme=dark] .legend i.fri{background:#2B2210}.tsg thead th.fri b,.tsg thead th.fri small{color:#8A5A00}html[data-theme=dark] .tsg thead th.fri b,html[data-theme=dark] .tsg thead th.fri small{color:#F0C060}
+.tsg .td{box-shadow:inset 0 -3px 0 var(--navy)}.tsg td.s-ok a{background:var(--oks);color:var(--ok)}.tsg td.s-sent a{background:var(--bls,#E8EEF7);color:var(--bl,#2B4A73)}.tsg td.s-rej a,.tsg td.s-rej input{background:var(--dgs);color:var(--dg)}.tsg td.s-draft input,.tsg td.s-draft a{background:var(--chip)}
+.legend i.s-ok{background:var(--oks)}.legend i.s-sent{background:var(--bls,#E8EEF7)}.legend i.s-draft{background:var(--chip)}.legend i.s-rej{background:var(--dgs)}.tsg-fri-k{background:#FBF3E4;color:#8A5A00;padding:0 6px;border-radius:6px}html[data-theme=dark] .tsg-fri-k{background:#2B2210;color:#F0C060}</style>
 <?php elseif ($v === 'month'):
   $prev = date('Y-m', strtotime($ym . '-01 -1 month')); $next = date('Y-m', strtotime($ym . '-01 +1 month'));
   $mRows = array_filter($all, fn($r) => substr($r['date'], 0, 7) === $ym && (!$fDrv || $r['drv'] === $fDrv) && (!$fEq || $r['eq'] === $fEq));

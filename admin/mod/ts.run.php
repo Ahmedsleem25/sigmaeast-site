@@ -180,3 +180,40 @@ if ($act === 'ts_mail') {
     $msg = $ok ? 'أُرسل التايم شيت المعتمد لشهر ' . tsd_month_label($mym) . ' للعقد ' . $mc['no'] . ' إلى ' . $mc['req']['email'] . '، وسُجّل في صفحة العميل.' : 'تعذّر إرسال الإيميل. حاول مرة أخرى بعد قليل.';
   }
 }
+
+// Each driver's month as one strip of days (Ahmed, 22 Dec 2026: «عند اختيار سائق يظهر تحت الشهر كله ... تحت اسمه الشهر كله بشريط اتمكن من اضافه الساعات»).
+// An empty day with hours becomes a line from 07:00 on the machine the driver is linked to that day (or the machine chosen on his row).
+// A day that already has one draft or returned line can have its hours changed by whoever has the edit right; approved or sent days are left as they are.
+if ($act === 'ts_grid') {
+  $all = ts_all(); $eq = fl_eq(); $dr = fl_drivers(); $links = ts_links(); $cEdG = can('ts', 'edit') && !sg_previewing();
+  $n = 0; $u = 0; $bad = []; $hrsIn = (array)($_POST['h'] ?? []); $eqIn = (array)($_POST['e'] ?? []);
+  foreach ($hrsIn as $did => $days) {
+    $did = preg_replace('/[^a-f0-9]/', '', (string)$did); if (!isset($dr[$did]) || !is_array($days)) continue;
+    foreach ($days as $date => $val) {
+      $date = ts_date($date); $val = trim(str_replace([',', '٫'], '.', sd_digits_safe((string)$val)));
+      if (!$date || $val === '') continue;
+      if (!is_numeric($val) || (float)$val <= 0 || (float)$val >= 24) { $bad[] = $date . ': اكتب الساعات رقماً من 0.5 إلى 23.5'; continue; }
+      $h = round((float)$val, 2); $mine = array_filter($all, fn($x) => $x['drv'] === $did && $x['date'] === $date);
+      if ($mine) {
+        if (count($mine) !== 1 || !$cEdG) continue; $old = reset($mine);
+        if (abs($old['hrs'] - $h) < 0.001 || !in_array(ts_state($old), ['draft', 'rej'], true)) continue;
+        $in = ['date' => $date, 'eq' => $old['eq'], 'drv' => $did, 'from' => $old['from'], 'to' => date('H:i', strtotime('2000-01-01 ' . $old['from']) + (int)round($h * 3600)), 'shift' => $old['shift'] ?? '', 'site' => $old['site'], 'note' => $old['note'] ?? '', 'wait' => $old['wait'] ?? '', 'down' => $old['down'] ?? ''];
+        foreach ($old['att'] ?? [] as $k => $v) $in['att_' . $k] = min($v, $h);
+        [$r, $err] = ts_build($in, $all, $eq, $dr, $links, $old['id']);
+        if ($err) { $bad[] = $date . ': ' . $err; continue; }
+        $nw = array_merge($old, $r, ['upd' => date('c'), 'upd_by' => $meName]); foreach (['wait', 'down'] as $pk) if (!isset($r[$pk])) unset($nw[$pk]);
+        if (!empty($nw['rej'])) { $nw['rejh'][] = $nw['rej']; unset($nw['rej']); } unset($nw['sent']);
+        $all[$old['id']] = $nw; $u++;
+        continue;
+      }
+      $eid = ts_link_eq($did, $date, TS_AUTO_START, $links) ?: preg_replace('/[^a-f0-9]/', '', (string)($eqIn[$did] ?? ''));
+      if ($eid === '') { $bad[] = $dr[$did]['name'] . ' ' . $date . ': اختر المعدة في سطره أو اربطه بمعدة'; continue; }
+      [$r, $err] = ts_build(['date' => $date, 'eq' => $eid, 'drv' => $did, 'from' => TS_AUTO_START, 'to' => date('H:i', strtotime('2000-01-01 ' . TS_AUTO_START) + (int)round($h * 3600))], $all, $eq, $dr, $links);
+      if ($err) { $bad[] = $dr[$did]['name'] . ' ' . $date . ': ' . $err; continue; }
+      $all[$r['id']] = $r + ['by' => $meName, 'at' => date('c'), 'approved' => null, 'grid' => 1]; $n++;
+    }
+  }
+  if ($n || $u) { sigma_json_put('ts.json', $all); sg_audit('تايم شيت السائقين بالشهر', (string)($_POST['m'] ?? ''), $n . ' يوم جديد' . ($u ? ' · ' . $u . ' تعديل' : '')); }
+  $msg = ($n || $u ? 'حُفظ: ' . $n . ' يوم جديد' . ($u ? ' و' . $u . ' تعديل' : '') . '.' : 'لم يتغير شيء.') . ($bad ? ' لم يُحفظ: ' . implode(' · ', array_slice($bad, 0, 5)) . (count($bad) > 5 ? ' …' : '') : '');
+}
+
