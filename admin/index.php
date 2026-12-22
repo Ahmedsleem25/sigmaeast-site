@@ -188,7 +188,6 @@ if ($auth && $okCsrf) {
         if (empty($p['paid'])) $rfErr = 'لا يُسجل رد على دفعة غير مدفوعة.';
         elseif ($rfd === '' || $rfd > date('Y-m-d') || $rfd < $p['paid']) $rfErr = 'تاريخ الرد بين تاريخ السداد واليوم.';
         elseif ($rfa <= 0 || $rfa > $instAmt) $rfErr = 'مبلغ الرد بين 0.01 و' . qs_money($instAmt) . ' ريال.';
-        elseif (mb_strlen($rfn) < 3) $rfErr = 'اكتب سبب الرد.';
         else { $p['refund'] = ['date' => $rfd, 'amt' => $rfa, 'note' => $rfn, 'by' => $who, 'at' => date('c')]; sg_audit('رد مبلغ من دفعة', $id, $p[0] . ' · ' . qs_money($rfa) . ' · ' . $rfn); }
       }
       $up = $_FILES['receipt'] ?? null; $saved = null;
@@ -787,7 +786,7 @@ matchMedia('(min-width:901px)').addEventListener&&matchMedia('(min-width:901px)'
 <tr class="ed" id="<?= $eid ?>" hidden><td colspan="7"><form method="post" enctype="multipart/form-data" class="form"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>">
  <label>موعد الاستحقاق<input type="date" name="due" value="<?= e($r['due']) ?>"></label><label>تاريخ السداد<input type="date" name="paid" value="<?= e($r['paid']) ?>"></label><label>رقم التحويل أو المرجع<input name="ref" value="<?= e($r['ref']) ?>" dir="auto"></label>
  <label>الإيصال (PDF أو صورة)<input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
- <?php if ($r['paid']): ?><label>تاريخ رد مبلغ<input type="date" name="refund_date" value="<?= e($r['refund']['date'] ?? '') ?>"></label><label>مبلغ الرد<input name="refund_amt" inputmode="decimal" dir="ltr" value="<?= e($r['refund']['amt'] ?? '') ?>"></label><label>سبب الرد<input name="refund_note" maxlength="200" value="<?= e($r['refund']['note'] ?? '') ?>"></label><?php endif; ?>
+ <?php if ($r['paid']): ?><label>تاريخ رد مبلغ<input type="date" name="refund_date" value="<?= e($r['refund']['date'] ?? '') ?>"></label><label>مبلغ الرد<input name="refund_amt" inputmode="decimal" dir="ltr" value="<?= e($r['refund']['amt'] ?? '') ?>"></label><?php endif; ?>
  <div class="acts"><button class="sm">حفظ الدفعة</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button><?= $r['file'] ? '<small class="mu">الإيصال الحالي: ' . e($r['file']['o']) . '. رفع ملف جديد يستبدله.</small>' : '' ?></div>
 </form></td></tr>
 <?php endforeach;

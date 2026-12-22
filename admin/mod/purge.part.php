@@ -13,6 +13,5 @@ $pgBox = function ($kind, $id, $no, $action) use ($hid) {
   $o .= '</ul><p class="mu" style="margin:0 0 10px;font-size:13px">تُحفظ نسخة من كل ذلك في السجل، ولا تتكرر الأرقام.' . ($kind === 'c' ? ' المعدات التي ما زالت لدى العميل بهذا العقد تعود متاحة.' : '') . '</p>';
   $o .= '<form method="post" class="form" style="align-items:end" action="' . e($action) . '">' . $hid($act) . '<input type="hidden" name="' . ($kind === 'c' ? 'c' : 'id') . '" value="' . e($id) . '">';
   $o .= '<label>للتأكيد اكتب رقم ' . $w . ': <b dir="ltr">' . e($no) . '</b><input name="confirm_no" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>';
-  $o .= '<label>سبب الحذف (مثلاً: ' . ($kind === 'c' ? 'عقد تجربة' : 'طلب تجربة') . ')<input name="why" maxlength="300"></label>';
   return $o . '<div class="acts"><button class="s dg">حذف ' . ($kind === 'c' ? 'العقد' : 'الطلب وعرض السعر') . '</button></div></form></section>';
 };

@@ -62,7 +62,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <td><?= $b ? '<span class="pill ' . ($b['kind'] === 'maint' ? 'wr' : 'pr') . '">' . ($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . '</span> <span class="mu">' . e($b['client']) . '</span>' : '<span class="mu">متاحة</span>' ?></td>
 <td><a href="?p=docs&o=eq:<?= e($x['id']) ?>"><?= $bad ? '<span class="pill ' . ($bad ? 'wr' : 'ok') . '">' . $bad . ' تحتاج متابعة</span>' : '<span class="pill ok">مكتملة</span>' ?></a></td>
 <td class="acts"><?php if ($cEd) echo '<a class="btn gh sm" href="?p=eq&e=' . e($x['id']) . '">تعديل</a> '; ?><a class="btn gh sm" href="?p=cal&t=eq:<?= e($x['id']) ?>">التقويم</a><?php if (can('ts')) echo ' <a class="btn gh sm" href="?p=ts&amp;v=blank&amp;eq=' . e($x['id']) . '" title="ورقة شهرية فارغة للسائق">تايم شيت فارغ</a>'; ?>
-<?php if ($cDel) echo '<details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px">' . $hid('eq_del') . '<input type="hidden" name="id" value="' . e($x['id']) . '"><input name="reason" required placeholder="سبب الحذف" maxlength="200"><button class="btn sm dg">تأكيد الحذف</button></form></details>'; ?></td></tr>
+<?php if ($cDel) echo '<details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px">' . $hid('eq_del') . '<input type="hidden" name="id" value="' . e($x['id']) . '"><button class="btn sm dg">تأكيد الحذف</button></form></details>'; ?></td></tr>
 <?php endforeach; ?></tbody></table></div><?php } ?>
 </section>
 <?php if ($cAdd && !$editE): ?><section class="card"><h2>إضافة معدة</h2><?= $eform(null) ?></section><?php endif; ?>

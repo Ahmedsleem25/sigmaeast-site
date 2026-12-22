@@ -81,8 +81,7 @@ if (in_array($act, ['usr_suspend', 'usr_resume', 'usr_del'], true)) {
   elseif ($act !== 'usr_resume' && $lastAdmin) $msg = 'لا يمكن إيقاف أو حذف آخر أدمن رئيسي نشط.';
   elseif ($u['role'] === 'admin' && !sg_is_admin()) $msg = 'إدارة حساب الأدمن الرئيسي من صلاحية الأدمن الرئيسي فقط.';
   elseif ($act === 'usr_del') {
-    if (trim((string)($_POST['reason'] ?? '')) === '') $msg = 'اكتب سبب حذف المستخدم.';
-    else { unset($users[$uid]); sg_users_put($users); sg_audit('حذف مستخدم', $u['name'], 'السبب: ' . sigma_clean($_POST['reason'], 200)); $msg = 'حُذف المستخدم ' . $u['name'] . '.'; }
+    { unset($users[$uid]); sg_users_put($users); sg_audit('حذف مستخدم', $u['name'], (sigma_clean($_POST['reason'] ?? '', 200) !== '' ? 'السبب: ' . sigma_clean($_POST['reason'] ?? '', 200) : '')); $msg = 'حُذف المستخدم ' . $u['name'] . '.'; }
   } else {
     $users[$uid]['status'] = $act === 'usr_suspend' ? 'suspended' : ((!empty($u['pw']) || ($u['method'] === 'email' && $u['email'])) ? 'active' : 'invited');
     if ($act === 'usr_suspend') unset($users[$uid]['inv']);

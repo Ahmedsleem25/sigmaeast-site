@@ -78,7 +78,6 @@ if (in_array($act, ['lg_ctr_save', 'lg_ctr_del', 'lg_pay_save', 'lg_pay_del'], t
   if ($act === 'lg_ctr_del' || $act === 'lg_pay_del') {
     $k = $act === 'lg_ctr_del' ? 'ctr' : 'pay'; $why = sigma_clean($_POST['reason'] ?? '', 200); $r = $D[$k][$id] ?? null;
     if (!$r) $msg = 'السجل غير موجود.';
-    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف.';
     elseif ($k === 'ctr' && array_filter($D['pay'], fn($p) => ($p['lc'] ?? '') === $id)) $msg = 'على هذا العقد دفعات مسجلة. احذف دفعاته أولاً.';
     else {
       unset($D[$k][$id]); lg_put($D);

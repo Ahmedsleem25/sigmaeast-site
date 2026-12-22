@@ -94,8 +94,7 @@ if (in_array($act, ['ts_add', 'ts_copy', 'ts_bulk', 'ts_edit', 'ts_del', 'ts_app
   }
   if ($act === 'ts_reject') {
     $ids = array_map(fn($v) => preg_replace('/[^a-f0-9]/', '', (string)$v), (array)($_POST['ids'] ?? [$_POST['id'] ?? ''])); $why = sigma_clean($_POST['why'] ?? '', 200); $n = 0;
-    if (mb_strlen($why) < 3) $msg = 'اكتب سبب الرفض.';
-    else {
+    {
       foreach ($ids as $k) if (isset($all[$k]) && empty($all[$k]['approved'])) { $all[$k]['rej'] = ['by' => $meName, 'at' => date('c'), 'why' => $why]; unset($all[$k]['sent']); $n++; }
       if (!$n) $msg = 'السجل معتمد أو غير موجود. يُلغى اعتماد المعتمد أولاً.';
       else { sigma_json_put('ts.json', $all); sg_audit('رفض تايم شيت', implode(',', array_map(fn($k) => ($eq[$all[$k]['eq'] ?? '']['code'] ?? '') . ' ' . ($all[$k]['date'] ?? ''), array_filter($ids, fn($k) => isset($all[$k])))), $why); $msg = 'تم رفض ' . $n . ' سجل بسبب: ' . $why . '. يُعدّل ويُرسل مرة أخرى.'; }

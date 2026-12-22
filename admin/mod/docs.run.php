@@ -43,7 +43,6 @@ if ($act === 'q_change') {
   $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $cid = preg_replace('/[^a-f0-9]/', '', $_POST['cid'] ?? ''); $st = sd_state($id); $reply = sigma_clean($_POST['reply'] ?? '', 500);
   $dec = ($_POST['dec'] ?? '') === 'reject' ? 'rejected' : 'done'; $ok = false;
   foreach ($st['changes'] as &$c) if ($c['id'] === $cid && $c['state'] === 'open') {
-    if ($dec === 'rejected' && mb_strlen($reply) < 3) { $msg = 'اكتب سبب رفض طلب التعديل، يظهر للعميل.'; break; }
     $c['state'] = $dec; $c['reply'] = $reply; $c['by'] = $meName; $c['done_at'] = date('c'); $ok = true;
   } unset($c);
   if ($ok) { sd_state_put($id, $st); sg_audit($dec === 'rejected' ? 'رفض طلب تعديل' : 'إغلاق طلب تعديل', sd_latest($id)['req']['no'] ?? $id, $reply); $msg = $dec === 'rejected' ? 'رُفض طلب التعديل، والسبب يظهر للعميل في رابط العرض.' : 'تم إغلاق طلب التعديل.'; }
@@ -102,7 +101,6 @@ if (in_array($act, ['c_review', 'c_void', 'c_end', 'c_held'], true)) {
   elseif ($act === 'c_review') {
     $dec = $_POST['dec'] ?? '';
     if ($c['state'] !== 'uploaded') $msg = 'لا توجد نسخة موقعة بانتظار المراجعة.';
-    elseif ($dec === 'reject' && mb_strlen($reason) < 3) $msg = 'اكتب سبب رفض النسخة الموقعة، يظهر للعميل.';
     else {
       $k = array_key_last($c['uploads']); $c['uploads'][$k]['review'] = ['dec' => $dec === 'reject' ? 'rejected' : 'approved', 'by' => $meName, 'at' => date('c'), 'reason' => $reason];
       $c['state'] = $dec === 'reject' ? 'rejected' : 'active'; if ($c['state'] === 'active') $c['active_at'] = date('c');
@@ -116,7 +114,6 @@ if (in_array($act, ['c_review', 'c_void', 'c_end', 'c_held'], true)) {
     $ed = preg_match('/^\d{4}-\d{2}-\d{2}$/', (string)($_POST['date'] ?? '')) ? $_POST['date'] : '';
     if (!sg_is_admin()) $msg = 'إنهاء العقد للأدمن الرئيسي فقط.';
     elseif ($c['state'] !== 'active') $msg = 'الإنهاء بسبب خلاف للعقد الساري فقط.';
-    elseif (mb_strlen($reason) < 10) $msg = 'اكتب سبب الخلاف بوضوح (10 أحرف على الأقل).';
     elseif (empty($_POST['sure'])) $msg = 'ضع علامة على «متأكد» لإنهاء العقد.';
     elseif ($ed === '' || $ed > date('Y-m-d')) $msg = 'اكتب تاريخ الإنهاء، ولا يجوز أن يكون تاريخاً قادماً.';
     elseif ($ed < substr($c['active_at'] ?? $c['at'], 0, 10)) $msg = 'تاريخ الإنهاء قبل اعتماد العقد.';
@@ -124,11 +121,11 @@ if (in_array($act, ['c_review', 'c_void', 'c_end', 'c_held'], true)) {
       $sm = end_summary($c, $ed); $clId = end_client_of($c);
       $c['state'] = 'ended'; $c['end'] = ['date' => $ed, 'reason' => $reason, 'by' => $meName, 'at' => date('c'), 'out' => array_values(array_filter(array_column(array_filter($sm['mach'], fn($m) => $m['out'] !== ''), 'eq'), 'strlen')), 'held' => [], 'legal' => $clId];
       $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
-      sg_audit('إنهاء عقد بسبب خلاف', $c['no'], $ed . ' · ' . $reason . ' · مستحق حتى الإنهاء ' . qs_money($sm['due_total']));
+      sg_audit('إنهاء عقد بسبب خلاف', $c['no'], $ed . ($reason !== '' ? ' · ' . $reason : '') . ' · مستحق حتى الإنهاء ' . qs_money($sm['due_total']));
       if ($clId !== '') { // a legal file on the client at «إنذار», or one more event on an open one
         require_once __DIR__ . '/../../api/legal-lib.php'; $LG = legal_all(); $r = $LG[$clId] ?? ['st' => '', 'ev' => [], 'hist' => []];
         if (in_array($r['st'] ?? '', ['', 'closed'], true)) { $r['hist'][] = ['at' => date('c'), 'by' => $meName, 'old' => $r['st'] ?? '', 'new' => 'warn']; $r['st'] = 'warn'; }
-        $r['ev'][] = ['id' => bin2hex(random_bytes(5)), 'date' => $ed, 'text' => 'إنهاء العقد ' . $c['no'] . ' بسبب خلاف: ' . $reason, 'st' => $r['st'], 'at' => date('c'), 'by' => $meName];
+        $r['ev'][] = ['id' => bin2hex(random_bytes(5)), 'date' => $ed, 'text' => 'إنهاء العقد ' . $c['no'] . ' بسبب خلاف' . ($reason !== '' ? ': ' . $reason : ''), 'st' => $r['st'], 'at' => date('c'), 'by' => $meName];
         $r['upd'] = date('c'); $LG[$clId] = $r; legal_put($LG); sg_audit('إجراء قضائي', crm_clients()[$clId]['name'] ?? '', LEGAL_ST[$r['st']][0] . ' · إنهاء العقد ' . $c['no']);
       }
       $msg = 'تم إنهاء العقد ' . $c['no'] . ' بسبب خلاف بتاريخ ' . $ed . '. ' . ($c['end']['out'] ? 'سجّل محضر استلام لكل معدة ما زالت لدى العميل.' : 'كل المعدات أُعيدت.') . ($clId !== '' ? ' وفُتح ملف القضية على العميل.' : ' العقد غير مربوط بعميل في العملاء، فاربطه ليُفتح ملف القضية.');
@@ -140,8 +137,7 @@ if (in_array($act, ['c_review', 'c_void', 'c_end', 'c_held'], true)) {
     else { if ($on) $c['end']['held'][$k] = ['at' => date('c'), 'by' => $meName]; else unset($c['end']['held'][$k]); $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
       sg_audit($on ? 'معدة محجوزة بخلاف' : 'إلغاء حجز معدة بخلاف', $c['no'], $k ?: 'كل المعدات'); $msg = 'تم ' . ($on ? 'تعليم المعدة «محجوزة بخلاف»: العميل رافض يسلّمها.' : 'إلغاء علامة «محجوزة بخلاف».'); }
   } elseif ($act === 'c_void') {
-    if (mb_strlen($reason) < 3) $msg = 'اكتب سبب إلغاء العقد.';
-    elseif ($c['state'] === 'void') $msg = 'العقد ملغي بالفعل.';
+    if ($c['state'] === 'void') $msg = 'العقد ملغي بالفعل.';
     elseif (in_array($c['state'], ['active', 'ended'], true)) $msg = 'العقد موقّع ومعتمد، فلا يمكن إلغاؤه. إذا كان هناك خلاف فاستخدم «إنهاء العقد بسبب خلاف».';
     else { $c['state'] = 'void'; $c['void'] = ['by' => $meName, 'at' => date('c'), 'reason' => $reason]; $cs[$cid] = $c; sigma_json_put('contracts.json', $cs); sg_audit('إلغاء عقد', $c['no'], $reason); $msg = 'أُلغي العقد ' . $c['no'] . '.'; }
   }

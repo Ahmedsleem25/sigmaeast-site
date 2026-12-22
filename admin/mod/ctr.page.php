@@ -36,7 +36,7 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
 <?php foreach ($c['uploads'] as $i => $u) echo '<tr><td class="num">' . ($i + 1) . '</td><td><a href="?file=ctr&c=' . e($c['id']) . '&u=' . $i . '">' . e($u['o']) . '</a> <span class="mu">' . files_size($u['size']) . '</span></td><td class="en">' . e(substr($u['at'], 0, 16)) . '</td><td>' . e($u['name']) . '</td><td class="en">' . e(substr($u['sha'], 0, 12)) . '</td><td>' . (isset($u['review']) ? ($u['review']['dec'] === 'approved' ? '<span class="pill ok">اعتُمد</span>' : '<span class="pill dg">رُفض</span> ' . e($u['review']['reason'])) : '<span class="pill pr">بانتظار المراجعة</span>') . '</td></tr>'; ?></table></div>
 <p class="mu" style="font-size:13px">تأكيد الرفع برمز تحقق على واتساب أو الإيميل ينتظر اختيار مزود الإرسال (قرار من القسم 12). الرفع الآن مقفل برقم النسخة وبصمة الملف.</p>
 <?php if ($c['state'] === 'uploaded' && $cOk): ?><div class="acts"><form method="post" style="display:inline"><?= $hid('c_review') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><input type="hidden" name="dec" value="approve"><button>اعتماد النسخة الموقعة وتفعيل العقد</button></form></div>
-<form method="post" class="form" style="align-items:end;margin-top:10px"><?= $hid('c_review') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><input type="hidden" name="dec" value="reject"><label class="w2">سبب الرفض (يظهر للعميل)<input name="reason" required maxlength="300"></label><div class="acts"><button class="s dg">رفض النسخة</button></div></form><?php endif; ?>
+<form method="post" class="form" style="align-items:end;margin-top:10px"><?= $hid('c_review') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><input type="hidden" name="dec" value="reject"><label class="w2">سبب الرفض (اختياري، يظهر للعميل)<input name="reason" maxlength="300"></label><div class="acts"><button class="s dg">رفض النسخة</button></div></form><?php endif; ?>
 <?php endif; ?></section>
 
 <section class="card" id="ho"><h2>محاضر الاستلام والتسليم</h2>
@@ -77,7 +77,7 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
  <label>جوال العميل<input name="cphone" maxlength="30" dir="ltr" value="<?= e($c['req']['phone'] ?? '') ?>"></label>
  <label>تاريخ التسليم<input type="date" name="delivery" value="<?= e($c['delivery']) ?>"></label>
  <label>لغة العقد<select name="lang"><?php foreach (['ar' => 'عربي', 'en' => 'إنجليزي', 'both' => 'عربي وإنجليزي'] as $k => $l) echo '<option value="' . $k . '"' . ($c['lang'] === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
- <label class="w2">سبب التعديل<input name="why" maxlength="300"></label>
+ 
  <div class="acts"><button class="s">حفظ التعديل</button></div></form>
 <?php else: ?><p class="mu" style="margin:0">العقد <?= e(SD_C_ST[$c['state']][0]) ?>، فلا يمكن تعديله. إذا كان فيه خطأ: ألغِ العقد وأصدر عقداً جديداً من عرض السعر، أو احذفه إذا كان تجربة.</p><?php endif; ?>
 </section>
@@ -87,7 +87,7 @@ $ok = fn($m) => preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u'
 if (in_array($c['state'], ['active', 'ended'], true) && sg_is_admin()):
   $eDate = $c['state'] === 'ended' ? $c['end']['date'] : date('Y-m-d'); $ES = end_summary($c, $eDate); $eCl = $c['state'] === 'ended' ? ($c['end']['legal'] ?? '') : end_client_of($c); ?>
 <section class="card" id="cend"><h2><?= $c['state'] === 'ended' ? 'انتهى العقد بسبب خلاف' : 'إنهاء العقد بسبب خلاف' ?> <span class="mu">للأدمن الرئيسي · لا يُحذف أي شيء مسجل</span></h2>
-<?php if ($c['state'] === 'ended'): ?><p style="margin:0 0 12px">بتاريخ <b><?= ard($c['end']['date']) ?></b> · بواسطة <?= e($c['end']['by']) ?><br>السبب: <?= e($c['end']['reason']) ?></p>
+<?php if ($c['state'] === 'ended'): ?><p style="margin:0 0 12px">بتاريخ <b><?= ard($c['end']['date']) ?></b> · بواسطة <?= e($c['end']['by']) ?><?= ($c['end']['reason'] ?? '') !== '' ? '<br>السبب: ' . e($c['end']['reason']) : '' ?></p>
 <?php else: ?><p class="mu" style="margin:0 0 12px">هذا ملخص التسوية لو أُنهي العقد اليوم. الفواتير والدفعات والمحاضر كلها تبقى كما هي.</p><?php endif; ?>
 <h3 class="sub">المعدات</h3><div class="tbl" style="box-shadow:none"><table><tr><th>المعدة</th><th>الحالة</th><th></th></tr>
 <?php foreach ($ES['mach'] as $m) { $st = $m['out'] !== '' ? ($m['held'] ? '<span class="pill dg">محجوزة بخلاف</span> العميل رافض يسلّمها' : '<span class="pill wr">عند العميل</span> من ' . ard($m['out']) . ' · مطلوب محضر استلام') : ($m['back'] !== '' ? '<span class="pill ok">راجعة</span> ' . ard($m['back']) . ($m['issues'] ? ' · <b>ملاحظات تلف:</b> ' . e(implode('؛ ', $m['issues'])) : '') : '<span class="pill">لم تُسلَّم</span>');
@@ -102,10 +102,10 @@ if (!$ES['invs'] && !array_filter($ES['inst'])) echo '<tr><td colspan="3" class=
 <p class="mu" style="font-size:13px;margin:8px 0 12px">الدفعات التي يحل موعدها بعد الإنهاء تبقى مسجلة كما هي، وتقرر تحصيلها أو تسويتها مع العميل. يُحسب الإيجار حتى تستلم المعدة فعلياً بمحضر استلام.</p>
 <p style="margin:0 0 12px"><b>القضية:</b> <?= $eCl !== '' ? ($c['state'] === 'ended' ? 'فُتح ملف على العميل ' : 'سيُفتح ملف على العميل ') . '<a href="?p=cl&amp;c=' . e($eCl) . '#legal">' . e(crm_clients()[$eCl]['name'] ?? '') . '</a> على مرحلة «إنذار»، وتكمّل منه.' : '<span class="mu">العقد غير مربوط بعميل في صفحة العملاء، فلن يُفتح ملف القضية تلقائياً. اربط الطلب بالعميل أولاً.</span>' ?></p>
 <?php if ($c['state'] === 'active' && !$ro): ?><form method="post" class="form" style="align-items:end"> بسبب خلاف؟ سيصبح العقد «منتهياً بسبب خلاف» ولن يعود سارياً.')"><?= $hid('c_end') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>">
-<label>تاريخ الإنهاء<input type="date" name="date" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" required></label><label class="w2">سبب الخلاف<input name="reason" required minlength="10" maxlength="300" placeholder="مثال: تأخر سداد فاتورة نوفمبر بعد الإنذار"></label>
+<label>تاريخ الإنهاء<input type="date" name="date" value="<?= date('Y-m-d') ?>" max="<?= date('Y-m-d') ?>" required></label><label class="w2">سبب الخلاف (اختياري)<input name="reason" maxlength="300" placeholder="مثال: تأخر سداد فاتورة نوفمبر بعد الإنذار"></label>
 <label class="w2" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="sure" value="1" required style="width:auto"> متأكد: سيصبح العقد «منتهياً بسبب خلاف» ولن يعود سارياً</label><div class="acts"><button class="s dg">إنهاء العقد بسبب خلاف</button></div></form><?php endif; ?></section>
 <?php endif; ?>
-<?php if ($cDel && in_array($c['state'], ['issued', 'uploaded', 'rejected'], true)): ?><section class="card"><h2>إلغاء العقد</h2><form method="post" class="form" style="align-items:end"><?= $hid('c_void') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><label class="w2">سبب الإلغاء (طلب رسمي)<input name="reason" required maxlength="300"></label><div class="acts"><button class="s dg">إلغاء العقد</button></div></form></section><?php endif; ?>
+<?php if ($cDel && in_array($c['state'], ['issued', 'uploaded', 'rejected'], true)): ?><section class="card"><h2>إلغاء العقد</h2><form method="post" class="form" style="align-items:end"><?= $hid('c_void') ?><input type="hidden" name="c" value="<?= e($c['id']) ?>"><div class="acts"><button class="s dg">إلغاء العقد</button></div></form></section><?php endif; ?>
 </main>
 <?php else: $cnt = array_count_values(array_column($cs, 'state'));
   // old work (main admin only, read-only): listed with the contracts; edited on its own page

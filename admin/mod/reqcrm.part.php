@@ -29,14 +29,14 @@ $co = array_filter(['الرقم الموحد' => $R['unified'] ?? '', 'السج�
 <?php endforeach; ?></tbody></table></div><?php endif; ?>
 <?php if (can('co', 'add')): ?>
 <form method="post" class="form" style="margin-top:14px"><?= $hid('rq_client_new') ?><input type="hidden" name="id" value="<?= e($R['id']) ?>">
-<?php if ($hasStrong): ?><label class="w2">سبب إنشاء سجل منفصل رغم وجود نفس الشركة<input name="reason" required placeholder="مثال: فرع مستقل بسجل فرعي مختلف"></label><?php endif; ?>
+<?php if ($hasStrong): ?><label class="w2" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="dup_ok" value="1" style="width:auto"> سجل منفصل رغم وجود نفس الشركة (فقط إذا ظهر تنبيه بذلك)</label><?php endif; ?>
  <div class="acts" style="grid-column:1/-1"><button class="s">إنشاء عميل من بيانات هذا الطلب</button><small class="mu">يبدأ «طلب جديد غير موثق»، والتوثيق من صفحة العملاء بعد قراءة السجل.</small></div></form>
 <?php endif; ?>
 <?php endif; ?>
 <?php if ($isAdmin): ?><h3 class="sub">تغيير الموظف المسؤول</h3>
 <form method="post" class="form"><?= $hid('rq_owner') ?><input type="hidden" name="id" value="<?= e($R['id']) ?>">
  <label>الموظف<select name="owner"><option value="">بدون موظف</option><?php foreach ($users as $u) if (($u['status'] ?? '') === 'active') echo '<option value="' . e($u['id']) . '"' . (($R['owner'] ?? '') === $u['id'] ? ' selected' : '') . '>' . e($u['name'] . (!empty($u['emp']) ? ' (' . $u['emp'] . ')' : '')) . '</option>'; ?></select></label>
- <label class="w2">السبب (إلزامي، يُحفظ في السجل)<input name="reason" required minlength="3"></label><div class="acts" style="align-self:end"><button class="s">تغيير</button></div></form>
+ <div class="acts" style="align-self:end"><button class="s">تغيير</button></div></form>
 <?php if (!empty($R['owner_hist'])): ?><ul class="mu" style="margin:8px 0 0;font-size:13px"><?php foreach ($R['owner_hist'] as $h) echo '<li>' . ard(substr($h['at'], 0, 10)) . ' · ' . e(($h['from'] ? crm_user_name($h['from']) : 'بدون') . ' ← ' . ($h['to'] ? crm_user_name($h['to']) : 'بدون') . ' · ' . $h['why'] . ' · ' . $h['by']) . '</li>'; ?></ul><?php endif; ?>
 <?php endif; ?>
 <?php if ($isAdmin): $qAt = crm_quote_at($R['id']); $spl = $R['split'] ?? []; ?><h3 class="sub">تقسيم العمولة <?= $spl ? '<span class="mu">' . e(implode('، ', array_map(fn($u, $p) => crm_user_name($u) . ' ' . qs_num($p) . '٪', array_keys($spl), $spl))) . '</span>' : '' ?></h3>
@@ -44,7 +44,7 @@ $co = array_filter(['الرقم الموحد' => $R['unified'] ?? '', 'السج�
 <?php else: $rows = $spl ?: [($R['owner'] ?? '') => 100, '' => 0]; if (count($rows) < 3) $rows += ['_x' => 0]; ?>
 <form method="post" class="form"><?= $hid('rq_split') ?><input type="hidden" name="id" value="<?= e($R['id']) ?>">
 <?php $k = 0; foreach ($rows as $u => $p): ?><label>الموظف<select name="su[<?= $k ?>]"><option value="">—</option><?php foreach ($users as $uu) if (($uu['status'] ?? '') === 'active') echo '<option value="' . e($uu['id']) . '"' . ($u === $uu['id'] ? ' selected' : '') . '>' . e($uu['name']) . '</option>'; ?></select></label><label>النسبة %<input name="sp[<?= $k ?>]" inputmode="decimal" dir="ltr" value="<?= $p ? e(qs_num($p)) : '' ?>"></label><?php $k++; endforeach; ?>
-<label class="w2">السبب (إلزامي)<input name="reason" required minlength="3"></label><div class="acts" style="align-self:end"><button class="s">حفظ التقسيم</button><small class="mu">المجموع 100٪. اترك الحقول فارغة لإلغاء التقسيم. يُقفل بعد إصدار العرض.</small></div></form><?php endif; endif; ?>
+<div class="acts" style="align-self:end"><button class="s">حفظ التقسيم</button><small class="mu">المجموع 100٪. اترك الحقول فارغة لإلغاء التقسيم. يُقفل بعد إصدار العرض.</small></div></form><?php endif; endif; ?>
 <?php $sh = sigma_status_all()[$R['id']]['hist'] ?? []; if ($sh): ?><h3 class="sub">سجل حالة الطلب</h3><ul class="mu" style="margin:0;font-size:13px"><?php foreach (array_reverse($sh) as $h) echo '<li>' . e(substr($h['at'], 0, 16)) . ' · ' . e(($h['from'] ?? '') . ' ← ' . ($h['to'] ?? '') . ' · ' . ($h['why'] ?? '') . (!empty($h['by']) ? ' · ' . $h['by'] : '')) . '</li>'; ?></ul><?php endif; ?>
 <?php if ($canFollow): ?><h3 class="sub">موعد المتابعة</h3>
 <form method="post" class="form"><?= $hid('rq_follow') ?><input type="hidden" name="id" value="<?= e($R['id']) ?>">

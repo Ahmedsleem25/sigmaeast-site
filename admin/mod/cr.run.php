@@ -18,8 +18,7 @@ if (in_array($act, ['cr_upload', 'cr_approve', 'cr_reject'], true)) {
   elseif (($doc['state'] ?? '') !== 'pending' || ($_POST['sha'] ?? '') !== ($doc['file']['sha'] ?? '')) $msg = 'تغيّر السجل التجاري بعد فتح الصفحة. حدّث الصفحة وراجعه مرة أخرى.';
   elseif ($act === 'cr_reject') {
     $why = sigma_clean($_POST['why'] ?? '', 300);
-    if (mb_strlen($why) < 3) $msg = 'اكتب سبب الرفض. يظهر للعميل في صفحة العرض ليرفع نسخة صحيحة.';
-    else {
+    {
       $all = cr_all(); $all[$crId]['state'] = 'rejected'; $all[$crId]['review'] = ['why' => $why, 'by' => $crName, 'at' => date('c')]; cr_put($all);
       sg_audit('رفض سجل تجاري', $crNo, $why); $msg = 'رُفض السجل التجاري، وسيرى العميل السبب في صفحة العرض.';
     }

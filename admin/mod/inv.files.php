@@ -13,7 +13,7 @@ h1{font-size:19px;margin:0}header{display:flex;justify-content:space-between;ali
 .mu{color:#555;font-size:12px}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:5px 7px;text-align:right;vertical-align:top}th{background:#f1f1f1}
 .en{direction:ltr;unicode-bidi:embed}.n{direction:ltr;text-align:left;white-space:nowrap}.void{border:2px solid #b00;color:#b00;padding:6px 10px;font-weight:bold}.np{margin:14px 0}@media print{.np{display:none}}</style></head><body>
 <p class="np"><button onclick="print()">طباعة / حفظ PDF</button></p>
-<?php if ($I['state'] === 'void') echo '<p class="void">ملغاة: ' . $E($I['void']['why']) . '</p>'; ?>
+<?php if ($I['state'] === 'void') echo '<p class="void">ملغاة' . (($I['void']['why'] ?? '') !== '' ? ': ' . $E($I['void']['why']) : '') . '</p>'; ?>
 <header><div><h1>فاتورة إيجار شهرية</h1><div class="mu"><?= $E(sd_co('co_ar')) ?> · السجل التجاري <span class="en"><?= $E(sd_co('cr')) ?></span> · الرقم الضريبي <span class="en"><?= $E(sd_co('tax')) ?></span></div></div>
 <div style="text-align:left"><b class="en"><?= $E($I['no']) ?></b><div class="mu">تاريخ الإصدار <span class="en"><?= $E(substr($I['issued_at'] ?? '', 0, 10)) ?></span></div></div></header>
 <table><tr><th style="width:28%">العميل</th><td><?= $E($I['client']) ?> <span class="en"><?= $E($I['phone']) ?></span></td></tr>

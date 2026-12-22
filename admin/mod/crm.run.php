@@ -34,7 +34,7 @@ if ($act === 'rq_client_new' || $act === 'rq_client_link') {
     $c = $clFields(['kind' => ($r['unified'] ?? '') || ($r['cr'] ?? '') ? 'company' : ($_POST['kind'] ?? 'company')] + $r + ['note' => '']);
     $reason = sigma_clean($_POST['reason'] ?? '', 200);
     $strong = array_filter(crm_client_dupes($c, $cls), fn($d) => $d['strong']);
-    if ($strong && $reason === '') $msg = 'يوجد عميل بنفس بيانات الشركة: ' . $dupText(reset($strong)) . '. اربط الطلب به بدلاً من إنشاء عميل جديد، أو اكتب سبب إنشاء سجل منفصل.';
+    if ($strong && $reason === '' && empty($_POST['dup_ok'])) $msg = 'يوجد عميل بنفس بيانات الشركة: ' . $dupText(reset($strong)) . '. اربط الطلب به بدلاً من إنشاء عميل جديد، أو ضع علامة على «سجل منفصل».';
     else {
       $cid = bin2hex(random_bytes(5));
       $cls[$cid] = $c + ['id' => $cid, 'level' => 'new', 'owner' => $r['owner'] ?? '', 'reqs' => [$id], 'created' => date('c'), 'by' => $meName] + ($reason !== '' ? ['dup_reason' => $reason] : []);
@@ -53,7 +53,6 @@ if ($act === 'rq_split') {
   elseif (array_diff_key($sp, $users)) $msg = 'اختر الموظفين من القائمة.';
   elseif ($sp && count($sp) < 2) $msg = 'التقسيم يكون بين موظفين اثنين أو أكثر. للموظف الواحد غيّر المسؤول عن الطلب.';
   elseif ($sp && abs(array_sum($sp) - 100) > 0.01) $msg = 'مجموع النسب يجب أن يكون 100٪ (الحالي ' . qs_num(array_sum($sp)) . '٪).';
-  elseif (mb_strlen($reason) < 3) $msg = 'اكتب سبب التقسيم.';
   else {
     $meta = crm_req_meta();
     if ($sp) { $meta[$id]['split'] = $sp; $meta[$id]['split_at'] = date('c'); } else unset($meta[$id]['split'], $meta[$id]['split_at']);
@@ -68,7 +67,6 @@ if ($act === 'rq_owner') {
   $to = $_POST['owner'] ?? ''; $reason = sigma_clean($_POST['reason'] ?? '', 200);
   if (!$r) $msg = 'الطلب غير موجود.';
   elseif ($to !== '' && !isset($users[$to])) $msg = 'اختر موظفاً من القائمة.';
-  elseif (mb_strlen($reason) < 3) $msg = 'اكتب سبب تغيير الموظف المسؤول. السبب يُحفظ في سجل النشاط.';
   else {
     $meta = crm_req_meta(); $from = $r['owner'] ?? '';
     $meta[$id]['owner'] = $to; $meta[$id]['owner_by'] = 'غيّره الأدمن: ' . $reason;
@@ -100,7 +98,7 @@ if ($act === 'cl_save') {
   elseif (mb_strlen($c['name']) < 2) $msg = 'اكتب اسم الشركة كما في السجل التجاري، أو اسم الشخص.';
   elseif ($c['unified'] !== '' && !preg_match('/^7\d{9}$/', $c['unified'])) $msg = 'الرقم الموحد 10 أرقام ويبدأ بـ 7.';
   elseif ($c['vat'] !== '' && !preg_match('/^3\d{13}3$/', $c['vat'])) $msg = 'الرقم الضريبي 15 رقماً، يبدأ وينتهي بـ 3.';
-  elseif ($strong && $reason === '') $msg = 'يوجد عميل بنفس بيانات الشركة: ' . $dupText(reset($strong)) . '. افتح السجل الموجود، أو اكتب سبب إنشاء سجل منفصل.';
+  elseif ($strong && $reason === '' && empty($_POST['dup_ok'])) $msg = 'يوجد عميل بنفس بيانات الشركة: ' . $dupText(reset($strong)) . '. افتح السجل الموجود، أو ضع علامة على «سجل منفصل».';
   elseif ($lvl !== ($old['level'] ?? 'new') && $lvl === 'approved' && !can('co', 'approve')) $msg = 'اعتماد العميل للتعامل يحتاج صلاحية اعتماد.';
   elseif ($lvl !== ($old['level'] ?? 'new') && $lvl === 'verified' && !can('co', 'edit')) $msg = 'توثيق الشركة يحتاج صلاحية تعديل.';
   else {
@@ -131,10 +129,9 @@ if ($act === 'cl_del') {
   if (isset($P['err'])) $msg = $P['err'];
   elseif ($P['subs'] && !sg_is_admin()) $msg = 'حذف عميل عليه طلبات للأدمن الرئيسي فقط.';
   elseif (trim(preg_replace('/\s+/u', '', (string)($_POST['confirm_word'] ?? ''))) !== 'حذف') $msg = 'اكتب كلمة «حذف» في خانة التأكيد.';
-  elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف (مثلاً: عميل تجربة).';
   else {
     $ln = pg_client_lines($P); pg_client_run($P, $meName, $why);
-    sg_audit('حذف عميل', $P['name'], 'السبب: ' . $why . ' · حُذف معه: ' . implode('، ', array_slice($ln, 1)));
+    sg_audit('حذف عميل', $P['name'], ($why !== '' ? 'السبب: ' . $why : '') . ' · حُذف معه: ' . implode('، ', array_slice($ln, 1)));
     $msg = 'حُذف العميل ' . $P['name'] . ($P['subs'] ? ' ومعه ' . count($P['subs']) . ' طلب وعروض أسعارهم.' : '.');
     unset($_GET['c']);
   }

@@ -19,7 +19,6 @@ if (in_array($act, ['c_edit', 'c_del'], true)) {
     if (!in_array($c['state'], ['issued', 'rejected'], true)) $msg = 'العقد وقّعه العميل أو اعتُمد، فلا يمكن تعديله. إذا كان فيه خطأ: ألغِ العقد وأصدر عقداً جديداً من عرض السعر، أو احذفه إذا كان تجربة.';
     elseif ($dlv !== '' && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $dlv)) $msg = 'تاريخ التسليم غير صحيح.';
     elseif ($nm === '') $msg = 'اسم العميل على العقد مطلوب.';
-    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب التعديل.';
     else {
       $old = ['delivery' => $c['delivery'], 'lang' => $c['lang'], 'name' => $c['req']['name'] ?? '', 'phone' => $c['req']['phone'] ?? ''];
       $new = ['delivery' => $dlv, 'lang' => $lang, 'name' => $nm, 'phone' => $ph];
@@ -31,7 +30,7 @@ if (in_array($act, ['c_edit', 'c_del'], true)) {
         $c['edits'][] = ['by' => $xBy, 'at' => date('c'), 'why' => $why, 'old' => array_intersect_key($old, array_flip($chg)), 'new' => array_intersect_key($new, array_flip($chg))];
         $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
         $L = ['delivery' => 'تاريخ التسليم', 'lang' => 'اللغة', 'name' => 'اسم العميل', 'phone' => 'جوال العميل'];
-        sg_audit('تعديل عقد', $c['no'], implode('، ', array_map(fn($k) => $L[$k] . ': ' . ($old[$k] ?: '—') . ' ← ' . ($new[$k] ?: '—'), $chg)) . ' · السبب: ' . $why);
+        sg_audit('تعديل عقد', $c['no'], implode('، ', array_map(fn($k) => $L[$k] . ': ' . ($old[$k] ?: '—') . ' ← ' . ($new[$k] ?: '—'), $chg)) . ($why !== '' ? ' · السبب: ' . $why : ''));
         $msg = 'تم تعديل العقد ' . $c['no'] . '. لو كنت أرسلت الرابط للعميل، الرابط نفسه يعرض النسخة المعدّلة.';
       }
     }
@@ -40,11 +39,10 @@ if (in_array($act, ['c_edit', 'c_del'], true)) {
     $why = sigma_clean($_POST['why'] ?? '', 300); $typed = sd_no_norm($_POST['confirm_no'] ?? '');
     $P = pg_plan('c', $cid);
     if ($typed !== sd_no_norm($c['no'])) { $msg = ($typed === '' ? 'اكتب رقم العقد ' : 'الرقم المكتوب غير مطابق. اكتب رقم العقد ') . $c['no'] . ' في خانة التأكيد.'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
-    elseif (mb_strlen($why) < 3) { $msg = 'اكتب سبب الحذف، مثل «عقد تجربة».'; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
     elseif (isset($P['err'])) { $msg = $P['err']; $_GET['p'] = 'ctr'; $_GET['c'] = $cid; }
     else {
       $lines = pg_lines($P); $back = pg_run($P, $xBy, $why);
-      sg_audit('حذف عقد', $c['no'], 'السبب: ' . $why . ' · حُذف معه: ' . implode(' · ', $lines) . ($back ? ' · رجعت متاحة: ' . implode('، ', $back) : ''));
+      sg_audit('حذف عقد', $c['no'], ($why !== '' ? 'السبب: ' . $why : '') . ' · حُذف معه: ' . implode(' · ', $lines) . ($back ? ' · رجعت متاحة: ' . implode('، ', $back) : ''));
       $msg = 'حُذف العقد ' . $c['no'] . ($P['withReq'] && ($P['rows'] || $P['quote'] || $P['vers']) ? ' ومعه طلب العميل وعرض السعر' : '') . (($P['client'] && $P['clientKeep'] === '') ? ' والعميل ' . $P['client']['name'] : '') . '.' . ($back ? ' رجعت المعدات ' . implode('، ', $back) . ' متاحة.' : '');
       $_GET['p'] = 'ctr'; unset($_GET['c']);
     }
@@ -59,10 +57,9 @@ if ($act === 'q_del') {
   if (!sg_is_admin()) $msg = 'حذف عرض السعر للأدمن الرئيسي فقط.';
   elseif (isset($P['err'])) $msg = $P['err'];
   elseif ($typed !== sd_no_norm($no)) $msg = ($typed === '' ? 'اكتب رقم الطلب ' : 'الرقم المكتوب غير مطابق. اكتب رقم الطلب ') . $no . ' في خانة التأكيد.';
-  elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف، مثل «طلب تجربة».';
   else {
     $lines = pg_lines($P); pg_run($P, sg_me()['name'] ?? $who, $why);
-    sg_audit('حذف طلب وعرض سعر', $no, 'السبب: ' . $why . ' · حُذف: ' . implode(' · ', $lines));
+    sg_audit('حذف طلب وعرض سعر', $no, ($why !== '' ? 'السبب: ' . $why : '') . ' · حُذف: ' . implode(' · ', $lines));
     $msg = 'حُذف الطلب ' . $no . ' وعرض السعر' . (($P['client'] && $P['clientKeep'] === '') ? ' والعميل ' . $P['client']['name'] : '') . '.';
     $_GET['p'] = 'req'; unset($_GET['q']);
   }

@@ -54,7 +54,7 @@ $sends = array_reverse(sigma_read('sends.jsonl'));
 <?php if (!$me): ?><form method="post"><?= $hid($u['status'] === 'suspended' ? 'usr_resume' : 'usr_suspend') ?><input type="hidden" name="uid" value="<?= e($u['id']) ?>"><button class="sm <?= $u['status'] === 'suspended' ? 's' : 'dg' ?>"><?= $u['status'] === 'suspended' ? 'تفعيل' : 'إيقاف فوري' ?></button></form><?php endif; ?>
 <?php endif; ?>
 <?php if (sg_is_admin() && !$me && $u['status'] === 'active'): ?><form method="post"><?= $hid('as_on') ?><input type="hidden" name="as" value="<?= e($u['id']) ?>"><button class="gh sm" title="اعرض اللوحة كما يراها">معاينة</button></form><?php endif; ?>
-<?php if ($canDel && !$me): ?><details style="display:inline-block"><summary class="mu" style="font-size:13px">حذف</summary><form method="post" style="display:flex;gap:6px;margin-top:6px"><?= $hid('usr_del') ?><input type="hidden" name="uid" value="<?= e($u['id']) ?>"><input name="reason" placeholder="سبب الحذف" required><button class="dg sm">حذف</button></form></details><?php endif; ?>
+<?php if ($canDel && !$me): ?><details style="display:inline-block"><summary class="mu" style="font-size:13px">حذف</summary><form method="post" style="display:flex;gap:6px;margin-top:6px"><?= $hid('usr_del') ?><input type="hidden" name="uid" value="<?= e($u['id']) ?>"><button class="dg sm">حذف</button></form></details><?php endif; ?>
 </td></tr>
 <?php endforeach; ?>
 </tbody></table></div></section>

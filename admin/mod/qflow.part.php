@@ -24,7 +24,7 @@ $fem = crm_req_meta()[$qid]['email'] ?? ($R['email'] ?? ''); $fmails = $fst['mai
 <div class="note" style="border-inline-start:4px solid #b54708;margin-bottom:12px"><b>طلب تعديل رسمي من <?= e($c['name']) ?></b> <span class="mu"><?= ard(substr($c['at'], 0, 10)) ?> · على النسخة <?= (int)$c['v'] ?></span><p style="margin:6px 0"><?= nl2br(e($c['text'])) ?></p>
 <?php if ($fcanReq): ?><p class="mu" style="margin:0 0 8px">لتنفيذه: عدّل البنود فوق واحفظ، ثم أصدر نسخة جديدة، ويُغلق الطلب تلقائياً. أو ارفضه بسبب يظهر للعميل.</p>
 <form method="post" class="form" style="align-items:end"><?= $hid('q_change') ?><input type="hidden" name="id" value="<?= e($qid) ?>"><input type="hidden" name="cid" value="<?= e($c['id']) ?>"><input type="hidden" name="dec" value="reject">
-<label class="w2">سبب الرفض (يظهر للعميل)<input name="reply" maxlength="500" required></label><div class="acts"><button class="s dg">رفض طلب التعديل</button></div></form><?php endif; ?></div>
+<label class="w2">سبب الرفض (اختياري، يظهر للعميل)<input name="reply" maxlength="500"></label><div class="acts"><button class="s dg">رفض طلب التعديل</button></div></form><?php endif; ?></div>
 <?php endif; ?>
 
 <?php if ($fqk === 'accepted'): $acc = $fst['accepted']; $booked = array_filter($fst['booked'], fn($b) => ($fbk[$b]['state'] ?? '') === 'active'); ?>

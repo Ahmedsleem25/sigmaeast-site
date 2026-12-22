@@ -33,9 +33,8 @@ if (str_starts_with($act, 'inv_')) {
   elseif ($act === 'inv_edit') {
     $why = sigma_clean($_POST['why'] ?? '', 200); $chg = [];
     if ($I['state'] !== 'draft') $msg = 'الفاتورة الصادرة لا تُعدّل. ألغها بسبب مكتوب وأنشئ غيرها.';
-    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب تعديل الكمية.';
     else {
-      foreach ($I['lines'] as $k => &$l) { $v = str_replace(',', '.', trim((string)($_POST['units'][$k] ?? ''))); if (is_numeric($v) && (float)$v >= 0 && round((float)$v, 4) != $l['units']) { $chg[] = $l['label'] . ': ' . qs_num($l['units']) . ' ← ' . qs_num($v); $l['units'] = round((float)$v, 4); $l['basis'] = 'عُدّلت يدوياً: ' . $why; } } unset($l);
+      foreach ($I['lines'] as $k => &$l) { $v = str_replace(',', '.', trim((string)($_POST['units'][$k] ?? ''))); if (is_numeric($v) && (float)$v >= 0 && round((float)$v, 4) != $l['units']) { $chg[] = $l['label'] . ': ' . qs_num($l['units']) . ' ← ' . qs_num($v); $l['units'] = round((float)$v, 4); $l['basis'] = 'عُدّلت يدوياً' . ($why !== '' ? ': ' . $why : ''); } } unset($l);
       if (!$chg) $msg = 'لم تتغير أي كمية.';
       else { $c = sd_contracts()[$I['cid']] ?? null; $I['T'] = inv_totals($I, $c['q'] ?? []); $I['edits'][] = ['by' => $invBy, 'at' => date('c'), 'why' => $why, 'chg' => $chg]; $IA[$iid] = $I; inv_put($IA); sg_audit('تعديل كمية في مسودة فاتورة', $I['cno'], implode('؛ ', $chg) . ' · ' . $why); $msg = 'حُفظ تعديل الكمية في المسودة.'; }
     }
@@ -44,7 +43,6 @@ if (str_starts_with($act, 'inv_')) {
     $why = sigma_clean($_POST['why'] ?? '', 200); $old = $I; $chg = [];
     if (!sg_is_admin()) $msg = 'التعديل للأدمن الرئيسي.';
     elseif ($I['state'] === 'draft' || $I['state'] === 'void') $msg = 'تُعدّل المسودة من البنود، والملغاة لا تُعدّل.';
-    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب التعديل.';
     else {
       $no = strtoupper(sigma_clean($_POST['no'] ?? '', 30)); $iss = qs_date($_POST['issued'] ?? ''); $due = qs_date($_POST['due'] ?? '');
       $dupe = array_filter($IA, fn($x) => $x['id'] !== $I['id'] && ($x['no'] ?? '') === $no);
@@ -68,7 +66,7 @@ if (str_starts_with($act, 'inv_')) {
           $I['state'] = $pd >= $I['T']['total'] - 0.009 && $I['T']['total'] > 0 ? 'paid' : ($pd > 0 ? 'part' : 'issued');
           $I['edits'][] = ['by' => $invBy, 'at' => date('c'), 'why' => $why, 'chg' => $chg, 'old' => array_intersect_key($old, array_flip(['no', 'issued_at', 'due', 'lines', 'T', 'vat_pct', 'state']))];
           if (!empty($I['hash'])) $I['hash'] = sd_hash([$I['no'], $I['cno'], $I['month'], $I['lines'], $I['T'], $I['due']]);
-          $IA[$iid] = $I; inv_put($IA); sg_audit('تعديل فاتورة صادرة', $I['no'], implode('؛ ', $chg) . ' · السبب: ' . $why);
+          $IA[$iid] = $I; inv_put($IA); sg_audit('تعديل فاتورة صادرة', $I['no'], implode('؛ ', $chg) . ($why !== '' ? ' · السبب: ' . $why : ''));
           $msg = 'تم تعديل الفاتورة ' . $I['no'] . '. الإجمالي الجديد ' . qs_money($I['T']['total']) . ' ريال، والقيم السابقة للتعديل محفوظة في سجلها.';
         }
       }
@@ -104,7 +102,6 @@ if (str_starts_with($act, 'inv_')) {
     if (inv_paid_sum($I) <= 0) $msg = 'لا يوجد مبلغ محصّل على هذه الفاتورة.';
     elseif ($amt <= 0 || $amt > inv_paid_sum($I) + 0.009) $msg = 'مبلغ الرد أكبر من المحصّل.';
     elseif (!$d || $d > date('Y-m-d')) $msg = 'اكتب تاريخ الرد.';
-    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الرد.';
     else {
       $I['refunds'][] = ['date' => $d, 'amount' => $amt, 'why' => $why, 'by' => $invBy, 'at' => date('c')];
       $I['state'] = inv_paid_sum($I) >= $I['T']['total'] - 0.009 ? 'paid' : (inv_paid_sum($I) > 0 ? 'part' : 'issued'); $IA[$iid] = $I; inv_put($IA);
@@ -115,7 +112,6 @@ if (str_starts_with($act, 'inv_')) {
     $why = sigma_clean($_POST['why'] ?? '', 200);
     if ($I['state'] === 'void') $msg = 'الفاتورة ملغاة بالفعل.';
     elseif (inv_paid_sum($I) > 0) $msg = 'على الفاتورة مبلغ محصّل. سجّل رده أولاً ثم ألغها.';
-    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الإلغاء.';
     else { $I['state'] = 'void'; $I['void'] = ['by' => $invBy, 'at' => date('c'), 'why' => $why]; $IA[$iid] = $I; inv_put($IA); sg_audit('إلغاء فاتورة', $I['no'] ?: ('مسودة ' . $I['cno'] . ' ' . $I['month']), $why); $msg = 'أُلغيت الفاتورة.'; }
   }
 }

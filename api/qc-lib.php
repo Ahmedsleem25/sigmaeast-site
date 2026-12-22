@@ -104,7 +104,6 @@ function qc_money($d, $refs, $today) {
 // "its own contract". $names = [gid => name]. Returns [d, '', changed contract numbers, page group => contract id] or [null, error].
 function qc_save($d, $assign, $names, $who, $why, $today) {
   $P = qc_propose($d); $G = $P['groups']; $first = empty($d['ctr']);
-  if (!$first && mb_strlen(trim($why)) < 3) return [null, 'اكتب سبب التعديل (3 حروف على الأقل).'];
   // where each invoice goes: a page group (saved or proposed) of the same client, or a new contract of its own
   $to = []; foreach ($P['refOf'] as $ref => $gid) { $t = (string)($assign[$ref] ?? $gid);
     if (str_starts_with($t, 'new:')) { $to[$ref] = 'n' . substr(md5($ref), 0, 9); continue; }

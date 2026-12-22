@@ -37,7 +37,7 @@ if ($act === 'qy_edit' && sg_is_admin()) {
     if ($rec && $QD2) {
       qy_backup_today(); $QD = $QD2; qy_put($QD); $ref = $nref;
       $lb = array_map(fn($k) => QY_EDIT[$kind][$k] ?? $k, $ch);
-      sg_audit('تعديل ' . QY_KINDS[$kind] . ' من قيود', $ref, implode('، ', $lb) . ' · السبب: ' . sigma_clean($_POST['why'] ?? '', 200));
+      sg_audit('تعديل ' . QY_KINDS[$kind] . ' من قيود', $ref, implode('، ', $lb) . (sigma_clean($_POST['why'] ?? '', 200) !== '' ? ' · السبب: ' . sigma_clean($_POST['why'] ?? '', 200) : ''));
       $msg = 'تم تعديل ' . QY_KINDS[$kind] . ' ' . $ref . ': ' . implode('، ', $lb) . '. القيم السابقة للتعديل محفوظة في سجل التعديلات.';
     }
   }
@@ -48,7 +48,7 @@ if ($act === 'qy_del' && sg_is_admin()) {
   if (!isset(QY_KINDS[$kind])) $msg = 'المستند غير موجود.';
   else { [$ND, $err] = qy_delete($QD, $kind, $ref, sg_me()['name'] ?? $who, (string)($_POST['why'] ?? ''));
     if (!$ND) $msg = $err;
-    else { qy_backup_today(); qy_put($ND); sg_audit('حذف ' . QY_KINDS[$kind] . ' من قيود', $ref, 'السبب: ' . sigma_clean($_POST['why'] ?? '', 200)); $msg = 'تم حذف ' . QY_KINDS[$kind] . ' ' . $ref . '. نسخته محفوظة في الملف، ورفع ملف قيود بعد ذلك لن يُعيده.'; } }
+    else { qy_backup_today(); qy_put($ND); sg_audit('حذف ' . QY_KINDS[$kind] . ' من قيود', $ref, (sigma_clean($_POST['why'] ?? '', 200) !== '' ? 'السبب: ' . sigma_clean($_POST['why'] ?? '', 200) : '')); $msg = 'تم حذف ' . QY_KINDS[$kind] . ' ' . $ref . '. نسخته محفوظة في الملف، ورفع ملف قيود بعد ذلك لن يُعيده.'; } }
 }
 // a payment on a Qoyod invoice from «كل الحسابات»: main admin only (Ahmed, 20 Dec 2026)
 if ($act === 'qy_pay' && sg_is_admin()) {
@@ -68,4 +68,22 @@ if ($act === 'qy_pay_many' && sg_is_admin()) {
   else { qy_backup_today(); qy_put($ND); $al = $ND['rcpt'][$rno]['alloc'];
     sg_audit('سند قبض على أكثر من فاتورة', $rno, number_format($sum, 2) . ' ريال · ' . implode('، ', array_map(fn($r, $a) => $r . ' ' . number_format($a, 2), array_keys($al), $al)));
     $msg = 'تم تسجيل سند ' . $rno . ' بمبلغ ' . number_format($sum, 2) . ' ريال على ' . count($al) . ' فاتورة: ' . implode('، ', array_map(fn($r, $a) => $r . ' (' . number_format($a, 2) . ')', array_keys($al), $al)) . '.'; }
+}
+// moving a Qoyod invoice to another client, with the receipts and credit notes the admin ticks (Ahmed, 22 Dec 2026): main admin only
+if ($act === 'qy_move' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_POST['oref'] ?? ''))); $to = preg_replace('/[^a-f0-9]/', '', (string)($_POST['to'] ?? '')); $CLm = crm_clients();
+  $clean = fn($a) => array_values(array_filter(array_map(fn($v) => strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)$v)), (array)$a), 'strlen'));
+  if (!isset($CLm[$to])) $msg = 'اختر العميل الذي تنتقل إليه الفاتورة.';
+  else {
+    [$ND, $err, $info] = qy_move(qy_all(), $ref, $to, $CLm[$to]['name'] ?? '', $clean($_POST['mr'] ?? []), $clean($_POST['mc'] ?? []), sg_me()['name'] ?? $who, (string)($_POST['why'] ?? ''));
+    if (!$ND) $msg = $err;
+    else {
+      qy_backup_today(); qy_put($ND);
+      sg_audit('نقل فاتورة إلى عميل آخر', $ref, $info['from'] . ' ← ' . ($CLm[$to]['name'] ?? '') . ($info['n'] ? ' · ومعها ' . $info['n'] . ' مستند' : ''));
+      $msg = 'نُقلت الفاتورة ' . $ref . ' إلى ' . ($CLm[$to]['name'] ?? '') . ($info['n'] ? '، ومعها ' . $info['n'] . ' من السندات والإشعارات' : '') . '. '
+        . ($info['new_ctr'] !== '' ? 'صارت ضمن العقد ' . $info['new_ctr'] . '.' : 'العميل المختار ليس له عقد بعد، فأعطها رقم عقد من صفحة «أرقام عقود فواتير قيود».')
+        . ' رقمها ومبالغها كما هي، والعميل السابق محفوظ في سجلها.';
+    }
+  }
 }

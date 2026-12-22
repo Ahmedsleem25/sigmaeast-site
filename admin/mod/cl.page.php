@@ -31,7 +31,7 @@ $clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) 
  <label>البريد<input name="email" type="email" dir="ltr" value="<?= e($c['email']) ?>"></label>
  <?php if ($isAdmin): ?><label>مسجل باسم<select name="owner"><option value="">بدون موظف</option><?php foreach ($users as $u) if (($u['status'] ?? '') === 'active') echo '<option value="' . e($u['id']) . '"' . ($c['owner'] === $u['id'] ? ' selected' : '') . '>' . e($u['name'] . (!empty($u['emp']) ? ' (' . $u['emp'] . ')' : '')) . '</option>'; ?></select></label><?php endif; ?>
  <label class="w2">ملاحظة<input name="note" maxlength="400" value="<?= e($c['note']) ?>"></label>
- <label class="w2">سبب سجل منفصل (فقط إذا ظهر تنبيه بوجود نفس الشركة)<input name="reason" maxlength="200"></label>
+ <label class="w2" style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" name="dup_ok" value="1" style="width:auto"> سجل منفصل رغم وجود نفس الشركة (فقط إذا ظهر تنبيه بذلك)</label>
 </div><p class="acts" style="margin:12px 0 0"><button><?= $isNew ? ($wqc ? 'حفظ كعميل موثق' : 'إضافة العميل') : 'حفظ' ?></button><?php if (!$isNew) echo ' <a class="btn gh" href="?p=cl">رجوع للقائمة</a>'; ?></p></form>
 <?php return ob_get_clean(); };
 $wqCard = function ($card, $from, $at) { ob_start(); ?>
@@ -76,10 +76,10 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <?php if ($FUp): ?><h3 class="sub">وعود السداد</h3><div class="tbl"><table><thead><tr><th>التاريخ</th><th>المبلغ (ريال)</th><th>ملاحظة</th><th>الحالة</th><th></th></tr></thead><tbody>
 <?php foreach ($FUp as $p) { $late = ($p['state'] ?? 'open') === 'open' && $p['date'] < $today; echo '<tr><td>' . ard($p['date']) . '</td><td>' . money($p['amount']) . '</td><td>' . e($p['note'] ?? '') . '</td><td><span class="pill ' . ($late ? 'dg' : CFU_PR[$p['state'] ?? 'open'][1]) . '">' . ($late ? 'فات موعده' : CFU_PR[$p['state'] ?? 'open'][0]) . '</span></td><td class="act">';
  if (!$ro) { foreach (['kept', 'broken'] as $ps) if (($p['state'] ?? 'open') !== $ps) echo '<form method="post" style="display:inline">' . $hid('cfu_pr_set') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="eid" value="' . e($p['id']) . '"><input type="hidden" name="state" value="' . $ps . '"><button class="gh sm">' . CFU_PR[$ps][0] . '</button></form> ';
-  echo '<details style="display:inline-block"><summary class="btn gh sm">حذف</summary><form method="post" class="form" style="margin-top:6px">' . $hid('cfu_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="k" value="pr"><input type="hidden" name="eid" value="' . e($p['id']) . '"><label>السبب<input name="why" required minlength="3"></label><button class="dg sm">حذف الوعد</button></form></details>'; }
+  echo '<details style="display:inline-block"><summary class="btn gh sm">حذف</summary><form method="post" class="form" style="margin-top:6px">' . $hid('cfu_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="k" value="pr"><input type="hidden" name="eid" value="' . e($p['id']) . '"><button class="dg sm">حذف الوعد</button></form></details>'; }
  echo '</td></tr>'; } ?></tbody></table></div><?php endif; ?>
 <?php if ($FUa): ?><h3 class="sub">سجل الإجراءات</h3><ul class="lr"><?php foreach ($FUa as $fa) { echo '<li><span class="x"><b>' . ard($fa['date']) . '</b><span>' . e($fa['text']) . ' <small class="mu">· ' . e($fa['by']) . '</small></span></span>';
- if (!$ro) echo '<details><summary class="btn gh sm">حذف</summary><form method="post" class="form" style="margin-top:6px">' . $hid('cfu_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="k" value="acts"><input type="hidden" name="eid" value="' . e($fa['id']) . '"><label>السبب<input name="why" required minlength="3"></label><button class="dg sm">حذف الإجراء</button></form></details>';
+ if (!$ro) echo '<details><summary class="btn gh sm">حذف</summary><form method="post" class="form" style="margin-top:6px">' . $hid('cfu_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="k" value="acts"><input type="hidden" name="eid" value="' . e($fa['id']) . '"><button class="dg sm">حذف الإجراء</button></form></details>';
  echo '</li>'; } ?></ul><?php endif; ?>
 </section><?php endif; ?>
 <?php if ($lgOn2): $LR = $LEG[$C['id']] ?? ['st' => '', 'ev' => []]; $LRst = $LR['st'] ?? ''; $LRev = array_filter((array)($LR['ev'] ?? []), fn($x) => empty($x['del'])); usort($LRev, fn($a, $b) => strcmp($b['date'] . $b['at'], $a['date'] . $a['at'])); ?>
@@ -89,7 +89,7 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <label>الحالة<select name="st"><option value="">لا يوجد إجراء</option><?php foreach (LEGAL_ST as $k => [$l]) echo '<option value="' . $k . '"' . ($k === $LRst ? ' selected' : '') . '>' . $l . '</option>'; ?></select></label>
 <label>تاريخ الحدث<input type="date" name="date" value="<?= e($today) ?>"></label><label class="w2">الحدث<input name="text" maxlength="400" placeholder="مثال: جلسة أولى في المحكمة التجارية بالرياض"></label></div>
 <p class="acts" style="margin:12px 0 0"><button>حفظ</button></p></form><?php endif; ?>
-<?php if ($LRev): ?><h3 class="sub">سجل الأحداث</h3><ul class="lr"><?php foreach ($LRev as $ev) echo '<li><span class="x"><b>' . ard($ev['date']) . ($ev['st'] !== '' && isset(LEGAL_ST[$ev['st']]) ? ' · ' . LEGAL_ST[$ev['st']][0] : '') . '</b><span>' . e($ev['text']) . '</span></span><span class="w">' . e($ev['by']) . '</span>' . ($ro ? '' : '<details><summary class="btn gh sm">حذف</summary><form method="post" style="display:flex;gap:6px;margin-top:6px">' . $hid('legal_ev_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="eid" value="' . e($ev['id']) . '"><input name="why" required minlength="3" maxlength="200" placeholder="سبب الحذف"><button class="dg sm">حذف</button></form></details>') . '</li>'; ?></ul><?php endif; ?>
+<?php if ($LRev): ?><h3 class="sub">سجل الأحداث</h3><ul class="lr"><?php foreach ($LRev as $ev) echo '<li><span class="x"><b>' . ard($ev['date']) . ($ev['st'] !== '' && isset(LEGAL_ST[$ev['st']]) ? ' · ' . LEGAL_ST[$ev['st']][0] : '') . '</b><span>' . e($ev['text']) . '</span></span><span class="w">' . e($ev['by']) . '</span>' . ($ro ? '' : '<details><summary class="btn gh sm">حذف</summary><form method="post" style="display:flex;gap:6px;margin-top:6px">' . $hid('legal_ev_del') . '<input type="hidden" name="cid" value="' . e($C['id']) . '"><input type="hidden" name="eid" value="' . e($ev['id']) . '"><button class="dg sm">حذف</button></form></details>') . '</li>'; ?></ul><?php endif; ?>
 </section><?php endif; ?>
 <?= $ptBox($C) ?>
 <?php if ($acOn): $A = $acc($C); if ($A['n'] || $A['ln'] || $A['paid']): ?>
@@ -119,7 +119,7 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <p class="mu" style="margin:0 0 10px;font-size:13px">تُحفظ نسخة من كل ذلك في السجل، ولا تتكرر الأرقام.</p>
 <form method="post" class="form" style="align-items:end" action="?p=cl&amp;c=<?= e($C['id']) ?>#cldel"><?= $hid('cl_del') ?><input type="hidden" name="cid" value="<?= e($C['id']) ?>">
 <label>للتأكيد اكتب كلمة: <b>حذف</b><input name="confirm_word" autocomplete="off" spellcheck="false"></label>
-<label>سبب الحذف (مثلاً: عميل تجربة)<input name="why" maxlength="300"></label>
+
 <div class="acts"><button class="s dg">حذف العميل <?= e($C['name']) ?></button></div></form><?php endif; ?></section><?php endif; ?>
 </main>
 <?php else:

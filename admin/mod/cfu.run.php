@@ -31,8 +31,7 @@ if (in_array($act, ['cfu_st', 'cfu_act', 'cfu_pr', 'cfu_pr_set', 'cfu_del'], tru
       else { $r['pr'][$ix]['hist'][] = ['at' => date('c'), 'by' => $fW, 'old' => $r['pr'][$ix]['state']]; $r['pr'][$ix]['state'] = $s2; $ALL[$cid] = $r; cfu_put($ALL); sg_audit('حالة وعد سداد', $nm, $r['pr'][$ix]['date'] . ' · ' . CFU_PR[$s2][0]); $msg = 'تم تحديث الوعد: ' . CFU_PR[$s2][0] . '.'; }
     } else {
       $why = sigma_clean($_POST['why'] ?? '', 200);
-      if (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف.';
-      else { $r[$kind][$ix]['del'] = ['at' => date('c'), 'by' => $fW, 'why' => $why]; $ALL[$cid] = $r; cfu_put($ALL); sg_audit($kind === 'pr' ? 'حذف وعد سداد' : 'حذف إجراء متابعة', $nm, 'السبب: ' . $why); $msg = 'تم الحذف، ونسخته محفوظة.'; }
+      { $r[$kind][$ix]['del'] = ['at' => date('c'), 'by' => $fW, 'why' => $why]; $ALL[$cid] = $r; cfu_put($ALL); sg_audit($kind === 'pr' ? 'حذف وعد سداد' : 'حذف إجراء متابعة', $nm, ($why !== '' ? 'السبب: ' . $why : '')); $msg = 'تم الحذف، ونسخته محفوظة.'; }
     }
   }
 }

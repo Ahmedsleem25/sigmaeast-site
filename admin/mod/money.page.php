@@ -58,7 +58,7 @@ if ($mtab === 'ctr' && !$R) $mtab = 'inv'; // the contracts tab is the client's 
 $cl = $MF['rows']; uasort($cl, fn($a, $b) => strcmp($a['name'], $b['name']));
 $here = function ($o = '', $set = []) use ($mc, $mt, $mfr, $mto, $ms, $mtab, $mst) { $a = array_filter(array_merge(['p' => 'money', 'c' => $mc, 't' => $mt, 'fr' => $mfr, 'to' => $mto, 's' => $ms, 'tab' => $mtab === 'inv' ? '' : $mtab, 'st' => $mst, 'o' => $o], $set), fn($v) => $v !== ''); return '?' . http_build_query($a); };
 $num2 = fn($v) => number_format((float)$v, 2, '.', '');
-$why = fn() => '<label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200" placeholder="مثال: تصحيح المبلغ حسب كشف البنك"></label>';
+$why = fn() => '';
 $methods = function ($cur = 'bank') { $o = ''; foreach (LG_METHODS as $k => $l) $o .= '<option value="' . $k . '"' . ($k === $cur ? ' selected' : '') . '>' . $l . '</option>'; return $o; };
 // the buttons of one opened document
 $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $LG, $ma, $QD) { $payOpen = !in_array($ma, ['edit', 'view'], true); $edOpen = $ma === 'edit';
@@ -96,8 +96,19 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
     $body .= $why() . '</div><p class="acts"><button>حفظ التعديل</button></p></form>';
     $o .= $box('تعديل', $body, $edOpen);
     $o .= '<div><a class="btn gh sm" target="_blank" rel="noopener" href="' . e($here($x['src'], ['a' => 'print'])) . '">طباعة ' . QY_KINDS[$k] . '</a></div>';
-    $o .= $box('حذف', $f('qy_del') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف ' . QY_KINDS[$k] . ' ' . e($r['ref']) . '</button></p><p class="mu sm0">تبقى نسخته محفوظة في الملف مع السبب.</p></form>', false, true);
-    if (!empty($r['hist'])) { $hh = ''; foreach (array_reverse($r['hist']) as $h) $hh .= '<li><small class="mu">' . e(substr($h['at'], 0, 16)) . ' · ' . e($h['by']) . '</small> ' . e($h['why']) . '</li>'; $o .= $box('سجل التعديلات (' . count($r['hist']) . ')', '<ul class="ach">' . $hh . '</ul>'); }
+    if ($k === 'inv') { // moving the invoice to another client (Ahmed, 22 Dec 2026)
+      $curCid = qy_cid($QD, $r['code']); $opts = ''; $CLx = crm_clients(); uasort($CLx, fn($a, $b) => strcmp((string)($a['name'] ?? ''), (string)($b['name'] ?? '')));
+      foreach ($CLx as $cx => $cc) if ($cx !== $curCid && trim((string)($cc['name'] ?? '')) !== '') $opts .= '<option value="' . e($cx) . '">' . e($cc['name']) . '</option>';
+      $MD = qy_move_docs($QD, $r['ref']); $ck = '';
+      foreach (['rcpt' => 'mr', 'crn' => 'mc'] as $mk => $nm) foreach ($MD[$mk] as $mr => $mi) {
+        $ck .= '<label class="ck"><input type="checkbox" name="' . $nm . '[]" value="' . e($mr) . '"' . ($mi['mine'] ? ' checked' : '') . ($mi['split'] ? ' disabled' : '') . '> ' . QY_KINDS[$mk] . ' <span class="en">' . e($mr) . '</span> · ' . ard($mi['date']) . ' · <span class="num">' . number_format($mi['amount'], 2) . '</span>' . ($mi['split'] ? ' <small class="mu">(موزع على أكثر من فاتورة)</small>' : '') . ($mi['desc'] !== '' ? ' <small class="mu">' . e(mb_substr($mi['desc'], 0, 60)) . '</small>' : '') . '</label>';
+      }
+      $o .= $box('نقل لعميل آخر', $f('qy_move') . '<input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"><label class="w2">انقلها إلى العميل<select name="to" required><option value="">اختر العميل</option>' . $opts . '</select></label></div>'
+        . ($ck !== '' ? '<p class="mu sm0" style="margin:10px 0 4px">السندات والإشعارات التي تنتقل معها (المعلَّم مربوط بالفاتورة أو مذكور رقمها فيه):</p><div class="mvl">' . $ck . '</div>' : '')
+        . '<p class="acts"><button>نقل الفاتورة ' . e($r['ref']) . '</button></p><p class="mu sm0">رقم الفاتورة ومبالغها لا تتغير. تخرج من عقد العميل الحالي وتدخل عقد العميل المختار إن كان له عقد، والعميل السابق يبقى في سجلها. هذا على الصفحة فقط، وقيود نفسه لا يتغير.</p></form>');
+    }
+    $o .= $box('حذف', $f('qy_del') . '<input type="hidden" name="kind" value="' . $k . '"><input type="hidden" name="oref" value="' . e($r['ref']) . '"><div class="form w4"></div><p class="acts"><button class="dg">حذف ' . QY_KINDS[$k] . ' ' . e($r['ref']) . '</button></p><p class="mu sm0">تبقى نسخته محفوظة في الملف مع السبب.</p></form>', false, true);
+    if (!empty($r['hist'])) { $hh = ''; foreach (array_reverse($r['hist']) as $h) $hh .= '<li><small class="mu">' . e(substr($h['at'], 0, 16)) . ' · ' . e($h['by']) . '</small> ' . e(($h['why'] ?? '') !== '' ? $h['why'] : 'تعديل: ' . implode('، ', array_map(fn($q) => QY_EDIT[$k][$q] ?? $q, array_keys((array)($h['new'] ?? []))))) . '</li>'; $o .= $box('سجل التعديلات (' . count($r['hist']) . ')', '<ul class="ach">' . $hh . '</ul>'); }
   } elseif ($p[0] === 'lg' && $p[1] === 'ctr') {
     $paid = lg_paid($LG, $r['id']);
     $o .= '<div class="acs"><span>قيمة العقد <b class="num">' . number_format($r['total'], 2) . '</b></span><span>المحصّل <b class="num">' . number_format($paid, 2) . '</b></span><span>المتبقي <b class="num">' . number_format($D['rem'], 2) . '</b></span></div>';
@@ -110,13 +121,13 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
       . '<label>القيمة (ريال)<input name="total" required inputmode="decimal" dir="ltr" value="' . $num2($r['total']) . '"></label><label class="w2">المعدات<input name="eq" maxlength="300" value="' . e($r['eq'] ?? '') . '"></label>'
       . '<label>الموقع<input name="site" maxlength="160" value="' . e($r['site'] ?? '') . '"></label><label class="w2">ملاحظة<input name="note" maxlength="400" value="' . e($r['note'] ?? '') . '"></label></div><p class="acts"><button>حفظ التعديل</button></p></form>', $edOpen);
     $o .= $box('حذف', $paid > 0.009 ? '<p class="mu sm0" style="margin:0">على هذا العقد دفعات مسجلة. احذف دفعاته أولاً من تبويب «السندات والتحصيل»، ثم احذف العقد.</p>'
-      : $f('lg_ctr_del') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="reason" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف العقد</button></p></form>', false, true);
+      : $f('lg_ctr_del') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><div class="form w4"></div><p class="acts"><button class="dg">حذف العقد</button></p></form>', false, true);
   } elseif ($p[0] === 'lg' && $p[1] === 'pay') {
     $o .= $box('تعديل', $f('lg_pay_save') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><input type="hidden" name="lc" value="' . e($r['lc'] ?? '') . '"><input type="hidden" name="cid" value="' . e($r['cid']) . '"><div class="form w4">'
       . '<label>المبلغ (ريال)<input name="amount" required inputmode="decimal" dir="ltr" value="' . $num2($r['amount']) . '"></label><label>التاريخ<input type="date" name="date" required value="' . e($r['date'] ?? '') . '"></label>'
       . '<label>طريقة الدفع<select name="method">' . $methods($r['method'] ?? 'other') . '</select></label><label>رقم السند أو المرجع<input name="ref" maxlength="80" value="' . e($r['ref'] ?? '') . '"></label>'
       . '<label class="w2">ملاحظة<input name="note" maxlength="300" value="' . e($r['note'] ?? '') . '"></label></div><p class="acts"><button>حفظ التعديل</button></p></form>', true);
-    $o .= $box('حذف', $f('lg_pay_del') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الحذف<input name="reason" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">حذف الدفعة</button></p></form>', false, true);
+    $o .= $box('حذف', $f('lg_pay_del') . '<input type="hidden" name="id" value="' . e($r['id']) . '"><div class="form w4"></div><p class="acts"><button class="dg">حذف الدفعة</button></p></form>', false, true);
   } elseif ($p[0] === 'ni') {
     $o .= '<div class="acs"><span>الإجمالي <b class="num">' . number_format($r['T']['total'], 2) . '</b></span><span>المدفوع <b class="num">' . number_format(inv_paid_sum($r), 2) . '</b></span><span>المتبقي <b class="num">' . number_format($D['rem'], 2) . '</b></span><span>يستحق في <b>' . ard($r['due'] ?? '') . '</b></span></div>';
     if (in_array($r['state'], ['issued', 'part'], true) && $D['rem'] > 0.009) $o .= $box('تسديد', $f('inv_pay') . '<input type="hidden" name="i" value="' . e($r['id']) . '"><div class="form w4">'
@@ -124,7 +135,7 @@ $panel = function ($x) use ($doc, $hid, $here, $num2, $why, $methods, $today, $L
       . '<label class="w2">رقم السند أو المرجع<input name="ref" maxlength="80"></label></div><p class="acts"><button>تسجيل السداد</button></p></form>', $payOpen);
     $o .= '<div><a class="btn gh sm" href="?p=inv&i=' . e($r['id']) . '">تعديل الفاتورة (الرقم والتواريخ والبنود والأسعار والضريبة)</a></div>';
     if ($r['state'] !== 'void') $o .= $box('إلغاء الفاتورة', inv_paid_sum($r) > 0 ? '<p class="mu sm0" style="margin:0">على الفاتورة مبلغ محصّل. سجّل ردّه أولاً من صفحتها، ثم ألغها.</p>'
-      : $f('inv_void') . '<input type="hidden" name="i" value="' . e($r['id']) . '"><div class="form w4"><label class="w2">سبب الإلغاء<input name="why" required minlength="3" maxlength="200"></label></div><p class="acts"><button class="dg">إلغاء الفاتورة</button></p><p class="mu sm0">الفاتورة الصادرة تُلغى بسبب مكتوب وتبقى في سجلها، ولا تُحذف.</p></form>', false, true);
+      : $f('inv_void') . '<input type="hidden" name="i" value="' . e($r['id']) . '"><div class="form w4"></div><p class="acts"><button class="dg">إلغاء الفاتورة</button></p><p class="mu sm0">الفاتورة الصادرة تُلغى بسبب مكتوب وتبقى في سجلها، ولا تُحذف.</p></form>', false, true);
   }
   return $o . ($open !== '' ? '<div>' . $open . '</div>' : '');
 };
@@ -272,7 +283,7 @@ foreach ($show as $x) { $D = $doc($x['src']); $no = $D['no'] !== '' ? $D['no'] :
 .acc .eye{display:inline-flex;align-items:center;justify-content:center;width:36px;height:34px;border:1px solid var(--line,#e5e7eb);border-radius:8px;color:var(--ink2);background:#fff}.acc .eye:hover{color:var(--ink);border-color:var(--ink2)}
 .acc tr.acp>td{background:var(--chip);padding:12px 14px}.acw .acr{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin-top:10px}.acs{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px}.acs b{margin-inline-start:4px}
 details.ac{width:100%}details.ac>summary{list-style:none;display:inline-flex}details.ac>summary::-webkit-details-marker{display:none}details.ac .acb{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:12px;padding:12px;margin-top:8px}
-.acb .acts{margin:10px 0 0}.acb .sm0{font-size:12.5px;margin:6px 0 0}.ach{margin:0;padding-inline-start:18px;font-size:13px}
+.acb .acts{margin:10px 0 0}.acb .sm0{font-size:12.5px;margin:6px 0 0}.ach{margin:0;padding-inline-start:18px;font-size:13px}.mvl{display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto;border:1px solid var(--ln);border-radius:10px;padding:8px 10px}.mvl .ck{display:flex;gap:6px;align-items:baseline;flex-wrap:wrap;font-size:13px}.mvl .ck input{width:auto}
 .acl{padding:0;overflow:hidden}.acl .ach2{background:#13263f;color:#fff;margin:0;padding:14px 18px;font-size:17px}.acg{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:0 28px;padding:12px 18px}
 .acg dl{display:grid;grid-template-columns:130px 1fr;margin:0}.acg dt,.acg dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line,#eef0f3);font-size:14px}.acg dt{color:var(--mu)}
 .kpis.k5{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.acx{margin-bottom:12px}.acf{margin:0 0 10px}.acf select{min-width:180px}.acfoot{background:var(--chip);margin:0;padding:10px 14px;border-radius:0 0 10px 10px;font-size:13px}.acc tr.opn td{background:#f6f8fb}.kpis.k4{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}.agk{margin:0}.acm{padding:14px 18px}.acm>summary{margin:0}

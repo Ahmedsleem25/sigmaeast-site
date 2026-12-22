@@ -17,7 +17,7 @@ $crcBox = function ($key, $C) use ($hid, $crcMine, $crcRo) {
 <?php if ($st === 'approved'): $rv = $d['review']; ?>
 <p class="note">اعتمده <?= e($rv['by']) ?> <?= ard(substr($rv['at'], 0, 10)) ?>: <b><?= e($rv['fields']['name']) ?></b> · الموحد <span class="num"><?= e($rv['fields']['unified'] ?: '—') ?></span><?= $rv['qr_host'] ? ' · QR من <span class="en">' . e($rv['qr_host']) . '</span>' : ' · بدون QR حكومي: ' . e($rv['why']) ?></p>
 <?php if ($C): ?><dl class="facts" style="margin:0"><?php foreach (['activity' => 'النشاط', 'address' => 'العنوان', 'city' => 'المدينة', 'managers' => 'المديرون'] as $k => $l) if (!empty($C[$k])) echo '<div><dt>' . $l . '</dt><dd>' . e($C[$k]) . '</dd></div>'; ?></dl><?php endif; ?>
-<?php elseif ($st === 'rejected'): ?><p class="msg e">رفضه <?= e($d['review']['by']) ?>: <?= e($d['review']['why']) ?>.</p>
+<?php elseif ($st === 'rejected'): ?><p class="msg e">رفضه <?= e($d['review']['by']) ?><?= ($d['review']['why'] ?? '') !== '' ? ': ' . e($d['review']['why']) : '' ?>.</p>
 <?php elseif ($canRev): $ph = fn($k) => e($C[$k] ?? ''); ?>
 <form method="post" class="form crx"><?= $hid('crc_approve') ?><input type="hidden" name="d" value="<?= e($key) ?>"><input type="hidden" name="sha" value="<?= e($F['sha']) ?>"><input type="hidden" name="qr">
  <div class="w3" data-cr-src="?file=crc&amp;d=<?= e($key) ?>&amp;bg=1" data-cr-kind="<?= cr_kind($F['n']) ?>" style="grid-column:1/-1;display:grid;gap:8px"><p data-cr-st class="note" role="status">تُقرأ الوثيقة في متصفحك عند فتح الصفحة.</p><p data-cr-qr class="note" role="status" hidden></p></div>
@@ -31,7 +31,7 @@ $crcBox = function ($key, $C) use ($hid, $crcMine, $crcRo) {
  <label class="w2">إن لم يُقرأ رمز QR حكومي: كيف تحققت من السجل؟<input name="why" maxlength="300" placeholder="مثال: طابقته في موقع وزارة التجارة"></label>
  <div class="acts" style="grid-column:1/-1"><button><?= $C ? 'اعتماد وتحديث بيانات العميل' : 'اعتماد وإضافة العميل' ?></button><small class="mu">الحقول المظللة استخرجها النظام من الوثيقة.<?= $C ? ' الحقل الفارغ يبقى كما هو في بيانات العميل.' : ' إذا كانت الشركة مسجلة من قبل بنفس الرقم، تُحدّث بياناتها بدل إضافة عميل ثانٍ.' ?> لا يُحفظ شيء قبل الضغط على الاعتماد.</small></div></form>
 <form method="post" class="form" style="margin-top:10px"><?= $hid('crc_reject') ?><input type="hidden" name="d" value="<?= e($key) ?>"><input type="hidden" name="sha" value="<?= e($F['sha']) ?>">
- <label class="w2">سبب الرفض<input name="why" maxlength="300" required minlength="3" placeholder="مثال: السجل منتهي"></label><div class="acts" style="align-self:end"><button class="gh sm">رفض الوثيقة</button></div></form>
+ <label class="w2">سبب الرفض (اختياري)<input name="why" maxlength="300" placeholder="مثال: السجل منتهي"></label><div class="acts" style="align-self:end"><button class="gh sm">رفض الوثيقة</button></div></form>
 <script src="cr.js?v=1" defer></script>
 <?php else: ?><p class="note">بانتظار مراجعة من لديه صلاحية تعديل العملاء.</p><?php endif; ?>
 <?php if (!empty($d['hist'])): ?><details style="margin-top:10px"><summary class="mu">نسخ سابقة (<?= count($d['hist']) ?>)</summary><ul class="mu" style="font-size:13px"><?php foreach ($d['hist'] as $hi => $h) echo '<li><a href="?file=crc&amp;d=' . e($key) . '&amp;h=' . $hi . '" target="_blank" rel="noopener">' . e($h['file']['o']) . '</a> · ' . ard(substr($h['at'], 0, 10)) . ' · ' . (CR_STATES[$h['state']] ?? '') . '</li>'; ?></ul></details><?php endif; ?>

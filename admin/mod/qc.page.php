@@ -48,7 +48,7 @@ $unassigned = count(array_filter($P['refOf'], fn($gid) => !isset($QY['ctr'][$gid
 <?php endforeach; ?></section>
 <?php endforeach; ?>
 <?php if (!$ro): ?><section class="card qcs"><p class="mu" style="margin-top:0">ما كُتب بجانبه «وصف قريب» أو «العميل له مشروع واحد» أو «دون اسم مشروع» تقدير منّا، فراجعه قبل التأكيد. «معاينة» تُحدّث الأرقام والمجاميع دون حفظ أي شيء.</p>
-<?php if (!$first): ?><label class="w2" style="display:block;margin-bottom:10px">سبب التعديل<input name="why" maxlength="200" placeholder="مثال: هذه الفاتورة تابعة لمشروع المطار"></label><?php endif; ?>
+<?php if (!$first): ?><?php endif; ?>
 <p class="acts" style="margin:0"><button name="mode" value="preview" class="s">معاينة</button> <button name="mode" value="save"><?= $first ? 'تأكيد وحفظ أرقام العقود' : 'حفظ التعديل' ?></button> <a class="btn gh" href="?p=lg&v=ctr">رجوع للاقتراح الأصلي</a></p></section><?php endif; ?>
 </form>
 <?php endif; ?>

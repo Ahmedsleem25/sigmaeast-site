@@ -22,7 +22,6 @@ if (in_array($act, ['legal_save', 'legal_ev_del'], true) && sg_is_admin()) {
     $eid = preg_replace('/[^a-f0-9]/', '', (string)($_POST['eid'] ?? '')); $why = sigma_clean($_POST['why'] ?? '', 200); $ix = null;
     foreach ((array)($LG2[$cid]['ev'] ?? []) as $i => $e) if ($e['id'] === $eid && empty($e['del'])) $ix = $i;
     if ($ix === null) $msg = 'الحدث غير موجود.';
-    elseif (mb_strlen($why) < 3) $msg = 'اكتب سبب الحذف.';
-    else { $LG2[$cid]['ev'][$ix]['del'] = ['at' => date('c'), 'by' => $lgW, 'why' => $why]; legal_put($LG2); sg_audit('حذف حدث قضائي', $CLS[$cid]['name'], 'السبب: ' . $why); $msg = 'تم حذف الحدث، ونسخته محفوظة.'; }
+    else { $LG2[$cid]['ev'][$ix]['del'] = ['at' => date('c'), 'by' => $lgW, 'why' => $why]; legal_put($LG2); sg_audit('حذف حدث قضائي', $CLS[$cid]['name'], ($why !== '' ? 'السبب: ' . $why : '')); $msg = 'تم حذف الحدث، ونسخته محفوظة.'; }
   }
 }

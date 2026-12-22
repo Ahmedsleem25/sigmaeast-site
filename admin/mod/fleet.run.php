@@ -38,9 +38,8 @@ if ($act === 'eq_del') {
   $eq = fl_eq(); $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $r = trim((string)($_POST['reason'] ?? ''));
   $used = array_filter(fl_bookings(), fn($b) => ($b['state'] ?? '') !== 'cancelled' && $b['to'] >= date('Y-m-d') && in_array($id, fl_targets_eq($b['target'], $eq), true));
   if (!isset($eq[$id])) $msg = 'المعدة غير موجودة.';
-  elseif ($r === '') $msg = 'اكتب سبب حذف المعدة.';
   elseif ($used) $msg = 'المعدة عليها حجز قائم أو قادم. ألغِ الحجز أولاً.';
-  else { $c = $eq[$id]['code']; unset($eq[$id]); sigma_json_put('equipment.json', $eq); sg_audit('حذف معدة', $c, 'السبب: ' . sigma_clean($r, 200)); $msg = 'حُذفت المعدة ' . $c . '.'; }
+  else { $c = $eq[$id]['code']; unset($eq[$id]); sigma_json_put('equipment.json', $eq); sg_audit('حذف معدة', $c, (sigma_clean($r, 200) !== '' ? 'السبب: ' . sigma_clean($r, 200) : '')); $msg = 'حُذفت المعدة ' . $c . '.'; }
 }
 if ($act === 'crew_add') {
   $crews = fl_crews(); $no = $crews ? max(array_column($crews, 'no')) + 1 : 1; $id = fl_id();
@@ -69,8 +68,7 @@ if ($act === 'drv_save' || $act === 'drv_edit') {
 if ($act === 'drv_del') {
   $dr = fl_drivers(); $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? '');
   if (!isset($dr[$id])) $msg = 'السائق غير موجود.';
-  elseif (trim((string)($_POST['reason'] ?? '')) === '') $msg = 'اكتب سبب الحذف.';
-  else { $n = $dr[$id]['code'] . ' ' . $dr[$id]['name']; unset($dr[$id]); sigma_json_put('drivers.json', $dr); sg_audit('حذف سائق', $n, 'السبب: ' . sigma_clean($_POST['reason'], 200)); $msg = 'حُذف ' . $n . '.'; }
+  else { $n = $dr[$id]['code'] . ' ' . $dr[$id]['name']; unset($dr[$id]); sigma_json_put('drivers.json', $dr); sg_audit('حذف سائق', $n, (sigma_clean($_POST['reason'] ?? '', 200) !== '' ? 'السبب: ' . sigma_clean($_POST['reason'] ?? '', 200) : '')); $msg = 'حُذف ' . $n . '.'; }
 }
 if ($act === 'doc_save') {
   $docs = fl_docs(); $owner = ($_POST['owner'] ?? '') === 'drv' ? 'drv' : 'eq'; $oid = preg_replace('/[^a-f0-9]/', '', $_POST['oid'] ?? '');

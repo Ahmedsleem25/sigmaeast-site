@@ -48,7 +48,7 @@ $pform = function ($p) use ($hid, $byName, $D, $fc, $q, $cname, $ctrLabel) { $is
  <label class="w2">صورة الإيصال (اختياري)<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.webp"><?= !$isNew && !empty($p['file']) ? '<small class="mu">مرفوع: ' . e($p['file']['o']) . '. ملف جديد يستبدله.</small>' : '' ?></label>
 </div><p class="acts" style="margin:12px 0 0"><button><?= $isNew ? 'إضافة الدفعة' : 'حفظ' ?></button><?php if (!$isNew) echo ' <a class="btn gh" href="?p=lg' . $q . '">إلغاء</a>'; ?></p></form>
 <?php return ob_get_clean(); };
-$del = fn($a, $id) => '<details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px">' . $hid($a) . '<input type="hidden" name="id" value="' . e($id) . '"><input name="reason" required minlength="3" placeholder="سبب الحذف"><button class="btn sm dg">تأكيد</button></form></details>';
+$del = fn($a, $id) => '<details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px">' . $hid($a) . '<input type="hidden" name="id" value="' . e($id) . '"><button class="btn sm dg">تأكيد</button></form></details>';
 ?>
 <?php if (($_GET['v'] ?? '') === 'ctr') { require __DIR__ . '/qc.page.php'; return; } ?>
 <header class="top"><div class="tt"><h1>الفواتير والسندات</h1><p>فواتير وسندات وإشعارات قيود، والعقود والدفعات التي تُدخلها يدوياً، كلها بأرقام عقود. للأدمن فقط، ولا يراها العملاء ولا تدخل في الفواتير الشهرية.</p></div><?php if (!$ro): ?><a class="btn" href="#addc">+ عقد يدوي</a><?php endif; ?></header>
@@ -89,7 +89,7 @@ $qeRec = !$ro && isset(QY_EDIT[$qeK]) ? ($QY[$qeK][$qeR] ?? null) : null;
 $qeLink = fn($k, $r) => $ro ? '' : '<a class="btn gh sm" href="?p=lg' . $q . '&qe=' . $k . ':' . e($r) . '#qed">تعديل</a>';
 $qeHist = function ($r, $k) { if (empty($r['hist'])) return ''; $o = '<details class="qh"><summary class="pill pr">عُدّلت ' . count($r['hist']) . '×</summary><ul>';
   foreach (array_reverse($r['hist']) as $h) { $parts = []; foreach ($h['new'] as $f => $v) { $ov = $h['old'][$f] ?? ''; $fmt = fn($x) => is_bool($x) ? ($x ? 'نعم' : 'لا') : (is_float($x) || is_int($x) ? number_format((float)$x, 2) : ($x === '' ? '—' : $x)); $parts[] = e(QY_EDIT[$k][$f] ?? $f) . ': ' . e($fmt($ov)) . ' ← ' . e($fmt($v)); }
-    $o .= '<li><small class="mu">' . e(substr($h['at'], 0, 16)) . ' · ' . e($h['by']) . '</small><br>' . implode('<br>', $parts) . '<br><small>السبب: ' . e($h['why']) . '</small></li>'; }
+    $o .= '<li><small class="mu">' . e(substr($h['at'], 0, 16)) . ' · ' . e($h['by']) . '</small><br>' . implode('<br>', $parts) . '' . (($h['why'] ?? '') !== '' ? '<br><small>السبب: ' . e($h['why']) : '') . '</small></li>'; }
   return $o . '</ul></details>'; }; ?>
 <?php if ($qeRec): $r = $qeRec; $k = $qeK; ?>
 <section class="card" id="qed"><h2>تعديل <?= QY_KINDS[$k] ?> <b class="en"><?= e($r['ref']) ?></b> <span class="mu"><?= e($qcn($r['code'] ?? '')) ?></span></h2>
@@ -104,11 +104,11 @@ $qeHist = function ($r, $k) { if (empty($r['hist'])) return ''; $o = '<details c
   elseif (in_array($f, ['date', 'due_on', 'ret_on'], true)) echo '<label>' . $lbl . '<input type="date" name="' . $f . '" value="' . e($v) . '"' . ($f === 'date' ? ' required' : '') . '></label>';
   else echo '<label>' . $lbl . ' (ريال)<input name="' . $f . '" required inputmode="decimal" dir="ltr" value="' . e(is_numeric($v) ? number_format((float)$v, 2, '.', '') : $v) . '"></label>';
 endforeach; ?>
- <label class="w2">سبب التعديل<input name="why" required minlength="3" maxlength="200" placeholder="مثال: دفع العميل باقي الفاتورة بتحويل"></label>
+ 
 </div><?php if (isset(QY_EDIT[$k]['vat'])): ?><p class="mu" style="margin:10px 0 0;font-size:13px">الإجمالي = الخاضع للضريبة + غير الخاضع + الضريبة. <button type="button" class="btn gh sm" id="qvat">احسب الضريبة 15% والإجمالي</button></p>
 <script>document.getElementById('qvat').onclick=function(){const f=this.closest('form'),n=x=>parseFloat((f[x].value||'0').replace(/,/g,''))||0,v=Math.round(n('net')*15)/100;f.vat.value=v.toFixed(2);f.total.value=(n('net')+n('notax')+v).toFixed(2)};</script><?php endif; ?>
 <p class="acts" style="margin:12px 0 0"><button>حفظ التعديل</button> <a class="btn gh" href="?p=lg<?= $q ?>#qy">إلغاء</a></p></form>
-<details style="margin-top:12px"><summary class="btn dg sm" style="display:inline-flex">حذف <?= QY_KINDS[$k] ?></summary><form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><?= $hid('qy_del') ?><input type="hidden" name="kind" value="<?= $k ?>"><input type="hidden" name="oref" value="<?= e($r['ref']) ?>"><label style="flex:1;min-width:220px">سبب الحذف<input name="why" required minlength="3" maxlength="200"></label><button class="dg">حذف نهائي من الحسابات</button></form><p class="mu" style="font-size:13px;margin:6px 0 0">تبقى نسخة منه محفوظة في الملف وسجل النشاط.</p></details>
+<details style="margin-top:12px"><summary class="btn dg sm" style="display:inline-flex">حذف <?= QY_KINDS[$k] ?></summary><form method="post" style="display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:8px"><?= $hid('qy_del') ?><input type="hidden" name="kind" value="<?= $k ?>"><input type="hidden" name="oref" value="<?= e($r['ref']) ?>"><button class="dg">حذف نهائي من الحسابات</button></form><p class="mu" style="font-size:13px;margin:6px 0 0">تبقى نسخة منه محفوظة في الملف وسجل النشاط.</p></details>
 <?= $qeHist($r, $k) ?></section>
 <?php endif; ?>
 <?php $qst = in_array($_GET['st'] ?? '', ['late', 'run', 'done'], true) ? $_GET['st'] : '';

@@ -122,7 +122,7 @@ const QY_EDIT = [
 function qy_backup_today() { $f = 'backup-qoyod-before-edit-' . date('Ymd') . '.json'; if (!file_exists(SIGMA_DATA . '/' . $f) && file_exists(SIGMA_DATA . '/' . QY_FILE)) copy(SIGMA_DATA . '/' . QY_FILE, SIGMA_DATA . '/' . $f); return $f; }
 // returns [record, changed fields] or [null, error]
 function qy_edit_apply($rec, $kind, $in, $who, $why) {
-  $why = trim((string)$why); if (mb_strlen($why) < 3) return [null, 'اكتب سبب التعديل.'];
+  $why = trim((string)$why);
   $new = []; $old = [];
   foreach (QY_EDIT[$kind] as $k => $lbl) {
     if ($k === 'draft') { $v = !empty($in['draft']); }
@@ -160,7 +160,6 @@ function qy_rename($d, $kind, $old, $new) {
 // and a later Qoyod upload does not bring it back. An invoice leaves its contract; the contract keeps its number.
 function qy_delete($d, $kind, $ref, $who, $why) {
   if (!isset($d[$kind][$ref])) return [null, 'المستند غير موجود.'];
-  if (mb_strlen(trim($why)) < 3) return [null, 'اكتب سبب الحذف.'];
   $d['gone'] = (array)($d['gone'] ?? []); $d['gone'][$kind] = (array)($d['gone'][$kind] ?? []);
   $d['gone'][$kind][$ref] = $d[$kind][$ref] + ['del' => ['at' => date('c'), 'by' => $who, 'why' => sigma_clean($why, 200)]]; unset($d[$kind][$ref]);
   if ($kind === 'inv') foreach ((array)($d['ctr'] ?? []) as $id => $c) { $i = array_search($ref, $c['refs'], true); if ($i !== false) { array_splice($d['ctr'][$id]['refs'], $i, 1); } }
@@ -231,4 +230,51 @@ function qy_pay_many($d, $alloc, $in, $who, $today) {
   $d['rcpt'][$no] = ['ref' => $no, 'date' => $day, 'code' => $code, 'party' => $party, 'desc' => 'سداد فواتير ' . implode('، ', array_keys($A)) . ($note !== '' ? ' · ' . $note : ''),
     'amount' => round($sum, 2), 'unalloc' => 0.0, 'alloc' => $A, 'inv' => array_key_first($A), 'hand' => 1, 'edited' => 1, 'at' => date('c'), 'by' => $who];
   return [$d, '', $no, round($sum, 2)];
+}
+
+// Moving a Qoyod invoice to another client (Ahmed, 22 Dec 2026: «كيف يمكن تغير فتوره من عميل لعميل اخر» → «ابنيه وانشر»): main admin only.
+// The number and amounts stay; the invoice gets the new client's customer code, leaves its old contract and joins the new client's contract
+// (if the client has one), and the receipts and credit notes the admin ticks move with it. Old values stay in each record's history, and the
+// moved records are marked edited so a later Qoyod upload leaves them as they are.
+function qy_codes_of($d, $cid) { $o = []; foreach ($d['cus'] as $code => $c) if (($c['cid'] ?? '') === $cid) $o[] = (string)$code; return $o; }
+function qy_code_for($d, $cid, $name) {
+  $have = qy_codes_of($d, $cid); if ($have) return [$d, $have[0]];
+  $n = 1; do { $code = 'SGC' . str_pad((string)$n++, 3, '0', STR_PAD_LEFT); } while (isset($d['cus'][$code]));
+  $d['cus'][$code] = ['code' => $code, 'name' => $name, 'cid' => $cid, 'hand' => 1, 'at' => date('c')];
+  return [$d, $code];
+}
+// the old client's receipts and credit notes, each marked when it plainly belongs to this invoice (linked to it, or naming it)
+function qy_move_docs($d, $ref) {
+  $i = $d['inv'][$ref] ?? null; if (!$i) return ['rcpt' => [], 'crn' => []];
+  $codes = qy_codes_of($d, qy_cid($d, $i['code'])) ?: [$i['code']]; $o = ['rcpt' => [], 'crn' => []];
+  foreach (['rcpt', 'crn'] as $k) foreach ($d[$k] as $r) if (in_array((string)($r['code'] ?? ''), $codes, true)) {
+    $al = array_keys((array)($r['alloc'] ?? []));
+    $mine = count($al) <= 1 && (($r['inv'] ?? '') === $ref && (!$al || $al === [$ref]) || preg_match('/(?<![A-Za-z0-9])' . preg_quote($ref, '/') . '(?![0-9])/u', (string)($r['desc'] ?? '')));
+    $o[$k][$r['ref']] = ['mine' => $mine, 'split' => count($al) > 1, 'date' => $r['date'] ?? '', 'amount' => (float)($r['amount'] ?? ($r['total'] ?? 0)), 'desc' => (string)($r['desc'] ?? '')];
+  }
+  return $o;
+}
+function qy_move($d, $ref, $toCid, $toName, $withR, $withC, $who, $why = '') {
+  $i = $d['inv'][$ref] ?? null; if (!$i) return [null, 'الفاتورة غير موجودة.', []];
+  $fromCid = qy_cid($d, $i['code']); if ($toCid === '' || $toCid === $fromCid) return [null, 'اختر عميلاً غير عميل الفاتورة الحالي.', []];
+  $cand = qy_move_docs($d, $ref); $sel = ['rcpt' => array_values(array_unique((array)$withR)), 'crn' => array_values(array_unique((array)$withC))];
+  foreach ($sel as $k => $L) foreach ($L as $r) {
+    if (!isset($cand[$k][$r])) return [null, (QY_KINDS[$k] ?? '') . ' ' . $r . ' ليس من مستندات العميل الحالي.', []];
+    if ($cand[$k][$r]['split']) return [null, 'السند ' . $r . ' موزع على أكثر من فاتورة، فلا يُنقل مع فاتورة واحدة.', []];
+  }
+  [$d, $code] = qy_code_for($d, $toCid, $toName); $now = date('c'); $why = sigma_clean($why, 200);
+  $fromName = $d['cus'][$i['code']]['name'] ?? '';
+  $i['hist'] = (array)($i['hist'] ?? []); $i['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'نقل من ' . $fromName . ' إلى ' . $toName . ($why !== '' ? ' · ' . $why : ''), 'old' => ['code' => $i['code']], 'new' => ['code' => $code]];
+  $i['code'] = $code; if (isset($i['party'])) $i['party'] = $toName; $i['edited'] = 1; $d['inv'][$ref] = $i;
+  foreach ($sel as $k => $L) foreach ($L as $r) { $x = $d[$k][$r];
+    $x['hist'] = (array)($x['hist'] ?? []); $x['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'نُقل مع الفاتورة ' . $ref . ' إلى ' . $toName, 'old' => ['code' => $x['code'] ?? ''], 'new' => ['code' => $code]];
+    $x['code'] = $code; if (isset($x['party'])) $x['party'] = $toName; $x['edited'] = 1; $d[$k][$r] = $x; }
+  // contracts: out of the old one (its number stays), into the new client's contract when there is one
+  $oldNo = ''; foreach ((array)($d['ctr'] ?? []) as $id => $c) { $p = array_search($ref, $c['refs'], true); if ($p !== false) {
+    $d['ctr'][$id]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'نُقلت الفاتورة ' . $ref . ' إلى ' . $toName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
+    array_splice($d['ctr'][$id]['refs'], $p, 1); $d['ctr'][$id]['upd'] = $now; $oldNo = $c['no'] ?? ''; } }
+  $to = null; foreach ((array)($d['ctr'] ?? []) as $id => $c) if (qy_cid($d, $c['code'] ?? '') === $toCid && ($to === null || strcmp($c['no'] ?? '', $d['ctr'][$to]['no'] ?? '') < 0)) $to = $id;
+  if ($to !== null) { $c = $d['ctr'][$to]; $d['ctr'][$to]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'أُضيفت الفاتورة ' . $ref . ' بنقلها من ' . $fromName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
+    $refs = $c['refs']; $refs[] = $ref; usort($refs, fn($a, $b) => strcmp(($d['inv'][$a]['date'] ?? '') . $a, ($d['inv'][$b]['date'] ?? '') . $b)); $d['ctr'][$to]['refs'] = $refs; $d['ctr'][$to]['upd'] = $now; }
+  return [$d, '', ['code' => $code, 'from' => $fromName, 'old_ctr' => $oldNo, 'new_ctr' => $to !== null ? ($d['ctr'][$to]['no'] ?? '') : '', 'n' => count($sel['rcpt']) + count($sel['crn'])]];
 }
