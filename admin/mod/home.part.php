@@ -35,7 +35,7 @@ $lgOn = sg_is_admin(); $LG = ['ctr' => [], 'pay' => []]; $lgAct = 0; $lgMon = 0;
 if ($lgOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $LG = lg_all(); $lgAct = lg_active_n($LG, $today); $lgMon = lg_month_paid($LG, $mon); }
 $collected += $lgMon;
 // money board on the home screen (main admin only, read-only): the same figures as «الملخص المالي», old and new work together (Ahmed, 16 Dec 2026)
-$HF = null; if ($lgOn) { require_once __DIR__ . '/../../api/fin-lib.php'; $HF = fin_board($reqs, $pay, $today); $overdue = $HF['T']['late']; $overdueN = $HF['T']['lateC']; }
+$HF = null; if ($lgOn) { require_once __DIR__ . '/../../api/fin-lib.php'; $HF = $finHF ?? fin_board($reqs, $pay, $today); $overdue = $HF['T']['late']; $overdueN = $HF['T']['lateC']; }
 $due72 = $canPay ? array_values(array_filter($pay, fn($r) => $r['st'] !== 'paid' && $r['due'] !== '' && $r['due'] >= $today && $r['due'] <= $in72)) : [];
 // fleet
 $rentKind = [];
@@ -83,6 +83,16 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  <label><span>مواعيد السداد</span><select id="hmP"><option value="7">خلال 7 أيام</option><option value="30" selected>خلال 30 يوم</option><option value="90">خلال 3 شهور</option><option value="365">خلال سنة</option><option value="99999">كل المواعيد</option></select></label>
  <button type="button" class="btn s sm" id="hmR" hidden>مسح الفلاتر</button>
 </form>
+<?php // this month's collection (Ahmed, 22 Dec 2026: «اريد من ضمن الرائسيه مربع يكون في تحصيل الشهر»): what came in since the 1st, and what is still due by the month's end
+ $hmS = substr($today, 0, 8) . '01'; $hmE = date('Y-m-t', strtotime($today)); $hmIn = 0.0; $hmInN = 0; foreach ($HF['col'] as $x) if ($x['d'] >= $hmS && $x['d'] <= $hmE) { $hmIn += $x['a']; $hmInN++; }
+ $hmDue = 0.0; $hmDueN = 0; foreach ($HF['next'] as $x) if ($x['on'] <= $hmE) { $hmDue += $x['amount']; $hmDueN++; } foreach ($HF['late'] as $x) if ($x['since'] >= $hmS) { $hmDue += $x['amount']; $hmDueN++; }
+ $hmMN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][(int)substr($today, 5, 2) - 1]; $hmPc = $hmIn + $hmDue > 0 ? (int)round($hmIn / ($hmIn + $hmDue) * 100) : 0; ?>
+<a class="hm-mon card" href="?p=money&amp;tab=rcpt&amp;fr=<?= $hmS ?>&amp;to=<?= $hmE ?>" aria-label="تحصيل شهر <?= $hmMN ?>">
+ <div class="hm-mt"><b>تحصيل شهر <?= $hmMN ?></b><span class="mu">من 1 <?= $hmMN ?> حتى اليوم</span></div>
+ <div class="hm-mg"><div><span>المحصّل</span><b class="num rsx" title="ريال سعودي"><?= number_format($hmIn, 2) ?></b><small class="mu"><?= $hmInN ?> سند</small></div>
+ <div><span>مستحق خلال الشهر ولم يُحصّل</span><b class="num wr rsx" title="ريال سعودي"><?= number_format($hmDue, 2) ?></b><small class="mu"><?= $hmDueN ?> دفعة حتى <?= (int)substr($hmE, 8) ?> <?= $hmMN ?></small></div></div>
+ <div class="hm-mb" role="img" aria-label="حُصّل <?= $hmPc ?>% من المطلوب هذا الشهر"><i style="width:<?= $hmPc ?>%"></i></div><small class="mu">حُصّل <?= $hmPc ?>% مما يخص هذا الشهر · اضغط لعرض سندات الشهر</small></a>
+<style>.hm-mon{display:block;text-decoration:none;color:inherit;margin:14px 0 0;padding:16px 18px;border-top:3px solid var(--ok)}.hm-mt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.hm-mt b{font-size:16px;color:var(--navy)}.hm-mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}.hm-mg div{display:flex;flex-direction:column;gap:2px}.hm-mg span{font-size:13px;color:var(--mu)}.hm-mg b{font-size:24px;direction:ltr;display:flex;align-items:center;gap:.28em;justify-content:flex-end;color:var(--ok)}.hm-mg b.wr{color:var(--wr)}.hm-mg b small{font-size:13px;color:var(--mu);font-weight:400}.hm-mb{height:8px;border-radius:99px;background:var(--ln-s,#eee);overflow:hidden;margin:0 0 6px}.hm-mb i{display:block;height:100%;background:var(--ok);border-radius:99px}</style>
 <div class="kpis" aria-live="polite">
  <div class="kpi ok"><span>المحصّل في الفترة</span><b data-k="cl">0</b><small>ريال · <span data-k="cln">0</span> حركة · <span data-k="pl">كل الفترات</span></small></div>
  <div class="kpi"><span>المفوتر في الفترة</span><b data-k="bl">0</b><small>ريال · عقود وفواتير بتاريخها</small></div>

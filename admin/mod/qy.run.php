@@ -82,7 +82,7 @@ if ($act === 'qy_move' && sg_is_admin()) {
       qy_backup_today(); qy_put($ND);
       sg_audit('نقل فاتورة إلى عميل آخر', $ref, $info['from'] . ' ← ' . ($CLm[$to]['name'] ?? '') . ($info['n'] ? ' · ومعها ' . $info['n'] . ' مستند' : ''));
       $msg = 'نُقلت الفاتورة ' . $ref . ' إلى ' . ($CLm[$to]['name'] ?? '') . ($info['n'] ? '، ومعها ' . $info['n'] . ' من السندات والإشعارات' : '') . '. '
-        . 'صارت ضمن العقد ' . $info['new_ctr'] . '.'
+        . ($info['new_ctr'] !== '' ? 'صارت ضمن العقد ' . $info['new_ctr'] . '.' : 'العميل ليس له عقد، فبقيت الفاتورة بدون عقد.')
         . ' رقمها ومبالغها كما هي، والعميل السابق محفوظ في سجلها.';
     }
   }
@@ -97,8 +97,8 @@ if ($act === 'qy_new' && sg_is_admin()) {
     if (!$ND) $msg = $err;
     else {
       qy_backup_today(); qy_put($ND); $x = $ND[$kind][$no];
-      sg_audit($kind === 'crn' ? 'إنشاء إشعار دائن' : 'إنشاء فاتورة', $no, ($CLn[$to]['name'] ?? '') . ' · عقد ' . $cno . ' · ' . number_format($x['total'], 2) . ' ريال');
-      $msg = 'تم إنشاء ' . ($kind === 'crn' ? 'الإشعار الدائن ' : 'الفاتورة ') . $no . ' بمبلغ ' . number_format($x['total'], 2) . ' ريال على عقد العميل ' . $cno . '.';
+      sg_audit($kind === 'crn' ? 'إنشاء إشعار دائن' : 'إنشاء فاتورة', $no, ($CLn[$to]['name'] ?? '') . ($cno !== '' ? ' · عقد ' . $cno : '') . ' · ' . number_format($x['total'], 2) . ' ريال');
+      $msg = 'تم إنشاء ' . ($kind === 'crn' ? 'الإشعار الدائن ' : 'الفاتورة ') . $no . ' بمبلغ ' . number_format($x['total'], 2) . ' ريال' . ($cno !== '' ? ' على عقد العميل ' . $cno : ($kind === 'inv' ? ' بدون عقد' : '')) . '.';
       $_GET['c'] = $to; unset($_GET['new']);
     }
   }

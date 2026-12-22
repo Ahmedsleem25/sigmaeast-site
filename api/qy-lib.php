@@ -293,10 +293,10 @@ function qy_move($d, $ref, $toCid, $toName, $withR, $withC, $who, $why = '') {
   $oldNo = ''; foreach ((array)($d['ctr'] ?? []) as $id => $c) { $p = array_search($ref, $c['refs'], true); if ($p !== false) {
     $d['ctr'][$id]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'نُقلت الفاتورة ' . $ref . ' إلى ' . $toName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
     array_splice($d['ctr'][$id]['refs'], $p, 1); $d['ctr'][$id]['upd'] = $now; $oldNo = $c['no'] ?? ''; } }
-  [$d, $to] = qy_ctr_for($d, $toCid, $code, $toName, $who);
-  { $c = $d['ctr'][$to]; $d['ctr'][$to]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'أُضيفت الفاتورة ' . $ref . ' بنقلها من ' . $fromName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
+  $to = qy_ctr_of($d, $toCid); // joins the new client's contract when there is one; a contract is not needed (Ahmed, 22 Dec 2026)
+  if ($to !== null) { $c = $d['ctr'][$to]; $d['ctr'][$to]['hist'][] = ['at' => $now, 'by' => $who, 'why' => 'أُضيفت الفاتورة ' . $ref . ' بنقلها من ' . $fromName, 'old' => ['name' => $c['name'] ?? '', 'refs' => $c['refs']]];
     $refs = $c['refs']; $refs[] = $ref; usort($refs, fn($a, $b) => strcmp(($d['inv'][$a]['date'] ?? '') . $a, ($d['inv'][$b]['date'] ?? '') . $b)); $d['ctr'][$to]['refs'] = $refs; $d['ctr'][$to]['upd'] = $now; }
-  return [$d, '', ['code' => $code, 'from' => $fromName, 'old_ctr' => $oldNo, 'new_ctr' => $d['ctr'][$to]['no'] ?? '', 'n' => count($sel['rcpt']) + count($sel['crn'])]];
+  return [$d, '', ['code' => $code, 'from' => $fromName, 'old_ctr' => $oldNo, 'new_ctr' => $to !== null ? ($d['ctr'][$to]['no'] ?? '') : '', 'n' => count($sel['rcpt']) + count($sel['crn'])]];
 }
 
 // New invoices and credit notes typed on the site (Ahmed, 22 Dec 2026: «مادام يوجد رقم عقد يمكن انشاء فاتوره او سند او اشعار دائن»), and one contract
@@ -320,13 +320,19 @@ function qy_new_doc($d, $kind, $cid, $name, $in, $who, $today) {
   $no = strtoupper(trim((string)($in['no'] ?? ''))); if ($no === '') $no = qy_next_doc($d, $kind);
   if (!preg_match('/^[A-Z0-9][A-Z0-9\-]{0,29}$/', $no)) return [null, 'الرقم يتكون من حروف إنجليزية وأرقام وشرطة فقط.', '', ''];
   if (isset($d[$kind][$no]) || isset($d['gone'][$kind][$no]) || isset($d['renamed'][$kind][$no])) return [null, 'الرقم ' . $no . ' مستخدم من قبل.', '', ''];
-  [$d, $code] = qy_code_for($d, $cid, $name); [$d, $cx] = qy_ctr_for($d, $cid, $code, $name, $who);
+  [$d, $code] = qy_code_for($d, $cid, $name);
+  // a contract number is not needed (Ahmed, 22 Dec 2026: «ارقام العقود ليست الزميه لتسجيل عميل جديد او فاتوره او سند او اي شي»):
+  // the invoice joins the contract the admin picked, or the client's contract when one exists, or stays without a contract
+  $want = (string)($in['ctr'] ?? 'auto'); $cx = null;
+  if ($want === 'none') $cx = null;
+  elseif ($want !== 'auto' && $want !== '') { if (!isset($d['ctr'][$want]) || qy_cid($d, $d['ctr'][$want]['code'] ?? '') !== $cid) return [null, 'العقد المختار ليس من عقود هذا العميل.', '', '']; $cx = $want; }
+  else $cx = qy_ctr_of($d, $cid);
   $vat = round($net * $pct / 100, 2); $tot = round($net + $notax + $vat, 2); $now = date('c'); $desc = sigma_clean($in['desc'] ?? '', 300);
   $base = ['ref' => $no, 'date' => $day, 'code' => $code, 'desc' => $desc, 'net' => $net, 'notax' => $notax, 'vat' => $vat, 'total' => $tot, 'status' => 'من الموقع', 'hand' => 1, 'edited' => 1, 'at' => $now, 'by' => $who, 'hist' => []];
   if ($kind === 'inv') {
     $d['inv'][$no] = $base + ['paid' => 0.0, 'due' => $tot, 'ret' => 0.0, 'draft' => false, 'due_on' => qy_add($day, '+1 month'), 'ret_on' => qy_add($day, '+1 year')];
-    $refs = $d['ctr'][$cx]['refs']; $refs[] = $no; usort($refs, fn($a, $b) => strcmp(($d['inv'][$a]['date'] ?? '') . $a, ($d['inv'][$b]['date'] ?? '') . $b));
-    $d['ctr'][$cx]['refs'] = $refs; $d['ctr'][$cx]['upd'] = $now;
+    if ($cx !== null) { $refs = $d['ctr'][$cx]['refs']; $refs[] = $no; usort($refs, fn($a, $b) => strcmp(($d['inv'][$a]['date'] ?? '') . $a, ($d['inv'][$b]['date'] ?? '') . $b));
+      $d['ctr'][$cx]['refs'] = $refs; $d['ctr'][$cx]['upd'] = $now; }
   } else $d['crn'][$no] = $base + ['due' => $tot];
-  return [$d, '', $no, $d['ctr'][$cx]['no']];
+  return [$d, '', $no, $cx !== null && $kind === 'inv' ? (string)$d['ctr'][$cx]['no'] : ''];
 }

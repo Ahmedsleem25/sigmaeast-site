@@ -726,6 +726,14 @@ if (!$auth): ?>
  if (can('req')) { $okC = sd_contracts(); foreach ($reqs as $r) if (($r['status'] ?? '') === 'وافق العميل') { $hasC = false; foreach ($okC as $cc) if (($cc['qid'] ?? '') === $r['id'] && ($cc['state'] ?? '') !== 'void') $hasC = true; if (!$hasC) $todo[] = ['ok', 'العميل وافق على العرض', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · طلب ' . ($r['no'] ?? ''), 'لم يصدر العقد بعد', '', '?q=' . $r['id'] . '#flow', 'إصدار العقد']; } }
  if (sg_is_admin()) { require_once __DIR__ . '/../api/cfu-lib.php'; $fuCl = crm_clients(); foreach (cfu_all() as $fcid => $fr) if (isset($fuCl[$fcid])) foreach (cfu_live($fr['pr'] ?? []) as $fp) if (($fp['state'] ?? 'open') === 'open' && $fp['date'] <= $today)
   $todo[] = [$fp['date'] < $today ? 'dg' : 'wr', $fp['date'] < $today ? 'وعد سداد فات موعده' : 'وعد سداد اليوم', $fuCl[$fcid]['name'], number_format($fp['amount'], 2) . ' ريال' . (($fp['note'] ?? '') !== '' ? ' · ' . $fp['note'] : ''), strip_tags(ard($fp['date'])), $fp['date'] < $today ? 'dg' : '', '?p=cl&c=' . $fcid . '#follow', 'متابعة الوعد']; }
+ // payment due dates and amounts in this month (Ahmed, 22 Dec 2026: «ومن ضمن التنبيهات تاريخ السداد والمبلغ خلال الشهر»): main admin, read-only.
+ // Site instalments due within 7 days and late ones already have their own alerts above, so they are not listed twice.
+ $finHF = null; if (sg_is_admin()) { require_once __DIR__ . '/../api/fin-lib.php'; $finHF = fin_board($reqs, $pay, $today); $mS = substr($today, 0, 8) . '01'; $mE = date('Y-m-t', strtotime($today));
+  $mDue = [];
+  foreach ($finHF['late'] as $x) if (($x['src'] ?? 'new') === 'old' && $x['since'] >= $mS) $mDue[] = [$x, $x['since'], true];
+  foreach ($finHF['next'] as $x) if ($x['on'] <= $mE && !(($x['src'] ?? 'new') === 'new' && str_starts_with((string)$x['link'], '?p=pay') && $x['days'] <= 7)) $mDue[] = [$x, $x['on'], false];
+  usort($mDue, fn($a, $b) => strcmp($a[1], $b[1]));
+  foreach ($mDue as [$x, $on, $past]) $todo[] = [$past ? 'dg' : 'wr', $past ? 'سداد فات موعده هذا الشهر' : 'سداد مستحق هذا الشهر', $finHF['rows'][$x['key']]['name'] ?? '—', $x['what'] . ' · ' . number_format($x['amount'], 2) . ' ريال', ($past ? 'كان يستحق ' : 'يستحق ') . strip_tags(ard($on)), $past ? 'dg' : '', $x['link'], 'فتح']; }
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
  // final design file (20 Dec 2026): counts with a direct action for what blocks the work: papers not uploaded, unverified clients,
  // equipment without a default price, missing company payment details, and two-step sign-in for the main admin
