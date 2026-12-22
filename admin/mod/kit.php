@@ -72,6 +72,10 @@ function kit_css() { return '<style>
 .kitfx{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:8px 12px;background:var(--chip);border:1px solid var(--ln2);border-radius:8px;font-size:14px}.kitfx[hidden]{display:none}
 .kitbt i{transform-origin:100% 50%;animation:sgx .8s cubic-bezier(.2,.7,.2,1) both}.kitct i{transform-origin:50% 100%;animation:sgy .8s cubic-bezier(.2,.7,.2,1) both}.kitbt i,.kitct i,.kitd path{transition:filter .18s,opacity .2s}.kitbr:hover .kitbt i,.kitcc:hover .kitct i,.kitd path:hover{filter:brightness(1.12) saturate(1.1)}.kitbr,.kitcc,.kitlg{transition:background .15s,opacity .25s}.kitd path,.kitd circle{transition:opacity .25s,stroke-width .2s}.kitd path:hover{stroke-width:23}
 @media(max-width:700px){.kitg{grid-template-columns:minmax(0,1fr)}.kitd{flex-direction:column;align-items:stretch}.kitd svg{margin:auto}.kitbl{flex-basis:42%}}
+/* labels: names on up to two lines, amounts never cut (22 Dec 2026) */
+.kitbr .kitbl{flex:0 0 42%;white-space:normal;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip}
+.kitbr>b,.kitlg>b,.kitlg>small{flex:none;white-space:nowrap}.kitlg .kitbl{flex:1 1 auto;min-width:0}.kitlg>small{min-width:0}
+.kitd{flex-wrap:wrap;justify-content:center}.kitd svg{width:150px}.kitd ul{flex:1 1 280px;min-width:0}
 </style>'; }
 // the script that ties a page's charts to its table: rows carry data-<key>; the table id is given; $pager says the page draws rows itself
 function kit_filter_js($tableId) { return '<script>(()=>{const t=document.getElementById(' . json_encode($tableId) . ');if(!t)return;const fx=document.getElementById("kitfx"),rows=[...t.tBodies[0].rows];let cur=null;

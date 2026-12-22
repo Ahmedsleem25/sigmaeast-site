@@ -60,16 +60,18 @@ if (in_array($sv, ['inv', 'crn', 'rcpt'], true)) {
   foreach (sd_contracts() as $c) { if (($c['state'] ?? '') === 'void') continue;
     $rows[] = ['src' => '', 'u' => '?p=ctr', 'no' => $c['no'], 'cl' => (string)($c['req']['name'] ?? '—'), 'key' => '', 'd' => substr($c['at'], 0, 10), 'due' => '', 'a' => $c['T']['total'] ?? 0, 'paid' => 0, 'rem' => 0, 'late' => 0, 'n' => 0, 'st' => SD_C_ST[$c['state']] ?? ['', 'plain'], 'w' => '', 'desc' => '', 'ctr' => $c['no'], 'kind' => 'من عرض سعر']; }
 }
-foreach ($rows as $r) if ($r['st'][0] !== '') $stList[$r['st'][0]] = 1;
+foreach ($rows as $r) if ($r['st'][0] !== '') $stList[str_starts_with((string)$r['st'][0], 'مرتجعة') ? 'مرتجعة' : $r['st'][0]] = 1;
 // the filters («بحث» sends them, «إعادة تعيين» clears them)
 $hit = fn($hay, $n) => $n === '' || mb_stripos($hay, $n) !== false;
-$rows = array_values(array_filter($rows, fn($r) => $hit($r['no'] . ' ' . $r['w'], $F['ref']) && $hit($r['cl'], $F['cl']) && ($F['st'] === '' || $r['st'][0] === $F['st'])
+$rows = array_values(array_filter($rows, fn($r) => $hit($r['no'] . ' ' . $r['w'], $F['ref']) && $hit($r['cl'], $F['cl']) && ($F['st'] === '' || $r['st'][0] === $F['st'] || ($F['st'] === 'مرتجعة' && str_starts_with((string)$r['st'][0], 'مرتجعة')))
   && ($F['fr'] === '' || $r['d'] >= $F['fr']) && ($F['to'] === '' || ($r['d'] !== '' && $r['d'] <= $F['to'])) && ($F['min'] === null || abs($r['a']) >= $F['min']) && ($F['max'] === null || abs($r['a']) <= $F['max'])
   && ($F['ctr'] === '' || $r['ctr'] === $F['ctr'])));
 usort($rows, fn($a, $b) => strcmp($b['d'], $a['d']) ?: strcmp($b['no'], $a['no']));
 $filtered = array_filter($F, fn($v) => $v !== '' && $v !== null);
 // overview charts: by status, share of the total, and by month (last six months with movement)
-$byS = []; $byC = []; $byM = []; foreach ($rows as $r) { $v = abs($r['a']); $byS[$r['st'][0] ?: 'بدون حالة'] = ($byS[$r['st'][0] ?: 'بدون حالة'] ?? 0) + $v; $byC[$r['cl']] = ($byC[$r['cl']] ?? 0) + ($sv === 'cl' || $sv === 'ctr' ? $r['rem'] : $v);
+// one «مرتجعة» group for returned invoices (each shows «مرتجعة · CRN…» in the table), and a returned invoice adds to no chart, like the totals (22 Dec 2026)
+$stG = fn($s) => str_starts_with((string)$s, 'مرتجعة') ? 'مرتجعة' : ((string)$s !== '' ? (string)$s : 'بدون حالة');
+$byS = []; $byC = []; $byM = []; foreach ($rows as $r) { $v = abs($r['a']); if ($stG($r['st'][0] ?? '') === 'مرتجعة') continue; $byS[$stG($r['st'][0] ?? '')] = ($byS[$stG($r['st'][0] ?? '')] ?? 0) + $v; $byC[$r['cl']] = ($byC[$r['cl']] ?? 0) + ($sv === 'cl' || $sv === 'ctr' ? $r['rem'] : $v);
   if ($r['d'] !== '') { $mk = substr($r['d'], 0, 7); $byM[$mk] = ($byM[$mk] ?? 0) + $v; } }
 ksort($byM); $byM = array_slice($byM, -6, 6, true); arsort($byC); $byC = array_filter(array_slice($byC, 0, 8, true), fn($v) => $v > 0.009); arsort($byS);
 $MON = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -142,7 +144,7 @@ else { echo kit_card('حسب الحالة', kit_donut($byS, 'حسب الحالة
 <div class="sgpp"><label>في الصفحة <select id="sgpp"><option>15</option><option>30</option><option>50</option><option>100</option></select></label><span class="mu sz" id="sgpi"></span></div>
 <?php if (!$rows) echo '<p class="mu">لا توجد ' . ($sv === 'ctr' ? 'عقود' : 'مستندات') . ' هنا' . ($filtered ? ' بهذه الفلاتر. اضغط «إعادة تعيين».' : '.') . '</p>'; else { ?>
 <div class="tbl"><table class="sgt" id="sgt"><thead><tr><?php foreach ($COLS as $i => $c) echo '<th data-k="' . $c[3] . '" data-i="' . $i . '" tabindex="0" aria-sort="none">' . $c[0] . '<i aria-hidden="true"></i></th>'; ?><th data-k="t" data-i="<?= count($COLS) ?>" tabindex="0" aria-sort="none">الحالة<i aria-hidden="true"></i></th><th>الخيارات</th></tr></thead><tbody>
-<?php foreach ($rows as $r) { echo '<tr data-cl="' . e($r['cl']) . '" data-st="' . e($r['st'][0] ?: 'بدون حالة') . '" data-m="' . e(substr($r['d'], 0, 7)) . '">'; foreach ($COLS as $c) echo '<td data-s="' . e((string)$c[2]($r)) . '">' . $c[1]($r) . '</td>'; echo '<td data-s="' . e($r['st'][0]) . '">' . $stCell($r['st']) . '</td><td><span class="ibs">' . $opt($r) . '</span></td></tr>'; } ?>
+<?php foreach ($rows as $r) { echo '<tr data-cl="' . e($r['cl']) . '" data-st="' . e($stG($r['st'][0] ?? '')) . '" data-m="' . e(substr($r['d'], 0, 7)) . '">'; foreach ($COLS as $c) echo '<td data-s="' . e((string)$c[2]($r)) . '">' . $c[1]($r) . '</td>'; echo '<td data-s="' . e($r['st'][0]) . '">' . $stCell($r['st']) . '</td><td><span class="ibs">' . $opt($r) . '</span></td></tr>'; } ?>
 </tbody></table></div>
 <nav class="sgpg" id="sgpg" aria-label="الصفحات"></nav><?php } ?>
 </section></main>
