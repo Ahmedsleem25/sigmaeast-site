@@ -26,7 +26,7 @@ $exc = ($bEq['kind'] ?? '') === 'excavator'; $std = ts_std(); ?>
 <?php if (!$bEq) { echo '<p class="mu noprint">اختر المعدة والشهر لتظهر الورقة.</p></main>'; return; } ?>
 <article class="tsb">
 <header class="tsbh"><div><b><?= e($co['co_ar']) ?></b><small class="en"><?= e($co['co_en']) ?></small><small><?= e($co['addr_ar']) ?></small></div><div class="tsbt"><h1>تايم شيت شهري</h1><p><?= e($mLabel($ym)) ?></p></div><img src="../logo-lg.webp" alt=""></header>
-<table class="tsbi"><tr><th>المعدة</th><td><b class="en"><?= e($bEq['code']) ?></b> · <?= e($bEq['name'] !== '' ? $bEq['name'] : (FL_KINDS[$bEq['kind']] ?? '')) ?><small><?= e(trim((FL_KINDS[$bEq['kind']] ?? '') . ' · ' . trim(($bEq['brand'] ?? '') . ' ' . ($bEq['model'] ?? '')), ' ·')) ?></small></td>
+<table class="tsbi"><tr><th>المعدة</th><td><b class="en"><?= e(fl_no($bEq)) ?></b> · <?= e($bEq['name'] !== '' ? $bEq['name'] : (FL_KINDS[$bEq['kind']] ?? '')) ?><small><?= e(trim((FL_KINDS[$bEq['kind']] ?? '') . ' · ' . trim(($bEq['brand'] ?? '') . ' ' . ($bEq['model'] ?? '')), ' ·')) ?></small></td>
  <th>رقم الهيكل / اللوحة</th><td class="en"><?= e(($bEq['chassis'] ?? '') . (($bEq['plate'] ?? '') !== '' ? ' · ' . $bEq['plate'] : '')) ?></td></tr>
 <tr><th>السواق</th><td><?= $D ? e($D['name']) . ' <small class="en">' . e($D['code']) . '</small>' : '<span class="tsbl"></span>' ?></td><th>جوال السواق</th><td class="en"><?= $D && ($D['phone'] ?? '') !== '' ? e($D['phone']) : '<span class="tsbl"></span>' ?></td></tr>
 <tr><th>المستأجر</th><td><?= $bClient !== '' ? e($bClient) : '<span class="tsbl"></span>' ?></td><th>المشروع / الموقع</th><td><?= $bSite !== '' ? e($bSite) : '<span class="tsbl"></span>' ?></td></tr>

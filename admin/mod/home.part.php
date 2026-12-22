@@ -44,7 +44,7 @@ arsort($rentKind);
 // documents near expiry: machine and driver papers, and approved companies' files
 $docAl = [];
 if ($fleetOn) foreach ($flAl as $a) { $own = $a['owner'] === 'drv' ? ($flDr[$a['oid']] ?? null) : ($flEqAll[$a['oid']] ?? null); if (!$own) continue;
-  $docAl[] = [$a['st'] === 'expired', fl_doc_label($a['owner'], $a['kind']) . ' · ' . $own['code'], $a['exp'], '?p=docs&o=' . $a['owner'] . ':' . $a['oid']]; }
+  $docAl[] = [$a['st'] === 'expired', fl_doc_label($a['owner'], $a['kind']) . ' · ' . fl_no($own), $a['exp'], '?p=docs&o=' . $a['owner'] . ':' . $a['oid']]; }
 if (can('co')) foreach ($expiring as $x) $docAl[] = [$x['exp'] < $today, $x['title'] . ' · ' . $x['co'], $x['exp'], '?p=co&c=' . $x['c']];
 usort($docAl, fn($a, $b) => strcmp($a[2], $b[2]));
 $ago = function ($ts) { $h = max(0, (int)floor((time() - strtotime($ts)) / 3600)); return $h < 1 ? 'منذ أقل من ساعة' : ($h < 48 ? 'منذ ' . $h . ' ساعة' : 'منذ ' . floor($h / 24) . ' يوم'); };

@@ -15,7 +15,7 @@ if ($lgOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all()
   $lgUp = array_filter($lgD['ctr'], fn($c) => ($c['from'] ?? '') !== '' && (($c['to'] ?? '') === '' ? $c['from'] >= $today : $c['to'] >= $today)); uasort($lgUp, fn($a, $b) => strcmp($a['from'], $b['from'])); }
 $lgName = fn($c) => $lgCl[$c['cid']]['name'] ?? '—';
 $tgtOpts = function ($sel) use ($eq, $crews) { $h = '<optgroup label="أطقم كاملة">'; foreach ($crews as $c) $h .= '<option value="crew:' . e($c['id']) . '"' . ($sel === 'crew:' . $c['id'] ? ' selected' : '') . '>' . e($c['name']) . '</option>';
-  $h .= '</optgroup><optgroup label="معدة واحدة">'; foreach ($eq as $e) $h .= '<option value="eq:' . e($e['id']) . '"' . ($sel === 'eq:' . $e['id'] ? ' selected' : '') . '>' . e($e['code'] . ' · ' . $e['name']) . '</option>'; return $h . '</optgroup>'; };
+  $h .= '</optgroup><optgroup label="معدة واحدة">'; foreach ($eq as $e) $h .= '<option value="eq:' . e($e['id']) . '"' . ($sel === 'eq:' . $e['id'] ? ' selected' : '') . '>' . e(fl_no($e) . ' · ' . $e['name']) . '</option>'; return $h . '</optgroup>'; };
 ?>
 <header class="top"><div class="tt"><h1>تقويم توفر المعدات</h1><p>الحجز يمنع التعارض تلقائياً، وحجز الطقم يحجز معداته الثلاث معاً.</p></div><?php if ($cEd && $eq) echo '<a class="btn" href="#book">+ حجز أو صيانة</a>'; ?></header>
 <main class="body">
@@ -30,7 +30,7 @@ foreach ($crews as $c) { $mem = array_values(array_intersect(array_keys(fl_crew_
 $rest = array_values(array_diff(array_intersect(array_keys($eq), $selIds), $used)); if ($rest) $groups[] = [$crews && $used ? 'معدات خارج الأطقم' : '', $rest];
 foreach ($groups as [$gl, $ids]): if ($gl !== '') echo '<tr><td class="n" colspan="' . ($nd + 1) . '" style="background:var(--bg);font-weight:600">' . e($gl) . '</td></tr>';
 foreach ($ids as $id): $e = $eq[$id]; ?>
-<tr><td class="n"><span class="en"><?= e($e['code']) ?></span> <span class="mu"><?= e($e['name']) ?></span></td>
+<tr><td class="n"><span class="en"><?= e(fl_no($e)) ?></span> <span class="mu"><?= e($e['name']) ?></span></td>
 <?php for ($d = 1; $d <= $nd; $d++) { $ds = sprintf('%s-%02d', $ym, $d); $b = fl_day_booking($id, $ds, $bk, $eq);
   echo '<td class="' . ($b ? ($b['kind'] === 'maint' ? 'mt' : 'bk') : '') . ($ds === $today ? ' td' : '') . '"' . ($b ? ' title="' . e(($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . ': ' . $b['from'] . ' ← ' . $b['to'] . ($b['client'] ? ' · ' . $b['client'] : '')) . '"' : '') . '></td>'; } ?></tr>
 <?php endforeach; endforeach;

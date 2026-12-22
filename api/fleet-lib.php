@@ -28,7 +28,22 @@ function fl_kind_fix($e) {
   if (is_array($e) && ($e['kind'] ?? '') === 'water' && (stripos($e['model'] ?? '', 'MC1') !== false || strcasecmp(trim($e['brand'] ?? ''), 'ISUZU') === 0)) $e['kind'] = 'spray';
   return $e;
 }
-function fl_eq() { return array_map('fl_kind_fix', sigma_json('equipment.json')); }
+function fl_eq() { return fl_tags(array_map('fl_kind_fix', sigma_json('equipment.json'))); }
+// Each machine's number by type (Ahmed, 22 Dec 2026: «الحفار يبدء ex- وبعدها اخر 3 ارقام في الرقم التسلسلي وهكذا لكل نوع معده او سياره»):
+// the type's letters, then the last 3 digits of the chassis number (the plate's when there is no chassis). Worked out when read, never saved,
+// so a registered machine stays as it was recorded; two machines of one type with the same last 3 digits both show 4.
+const FL_TAG = ['excavator' => 'EX', 'soil' => 'SR', 'grader' => 'GR', 'paver' => 'PV', 'tire' => 'TR', 'steel' => 'DR', 'water' => 'WT', 'spray' => 'SP', 'other' => 'EQ'];
+function fl_tag_digits($e) { $d = preg_replace('/\D/', '', (string)($e['chassis'] ?? '')); if (strlen($d) < 3) $d = preg_replace('/\D/', '', (string)($e['plate'] ?? '')); return $d; }
+function fl_tags($eq) {
+  $base = []; foreach ($eq as $id => $e) { if (!is_array($e)) continue; $d = fl_tag_digits($e); $base[$id] = $d === '' ? '' : (FL_TAG[$e['kind'] ?? 'other'] ?? 'EQ') . '-' . str_pad(substr($d, -3), 3, '0', STR_PAD_LEFT); }
+  $cnt = array_count_values(array_filter($base, 'strlen'));
+  foreach ($eq as $id => $e) { if (!is_array($e)) continue; $t = $base[$id] ?? '';
+    if ($t !== '' && $cnt[$t] > 1) { $d = fl_tag_digits($e); $t = (FL_TAG[$e['kind'] ?? 'other'] ?? 'EQ') . '-' . str_pad(substr($d, -4), 4, '0', STR_PAD_LEFT); }
+    $eq[$id]['tag'] = $t !== '' ? $t : (string)($e['code'] ?? ''); }
+  return $eq;
+}
+function fl_eq_put($eq) { foreach ($eq as $id => $e) if (is_array($e)) unset($eq[$id]['tag']); sigma_json_put('equipment.json', $eq); }
+function fl_no($e) { return (string)($e['tag'] ?? ($e['code'] ?? '')); }
 function fl_crews() { $c = sigma_json('crews.json'); uasort($c, fn($a, $b) => $a['no'] <=> $b['no']); return $c; }
 function fl_drivers() { return sigma_json('drivers.json'); }
 function fl_docs() { return sigma_json('docs.json'); }
@@ -38,7 +53,7 @@ function fl_next_code($list, $prefix) {
   $n = 0; foreach ($list as $x) if (preg_match('/^' . preg_quote($prefix, '/') . '(\d+)$/', $x['code'] ?? '', $m)) $n = max($n, (int)$m[1]);
   return $prefix . str_pad((string)($n + 1), 3, '0', STR_PAD_LEFT);
 }
-function fl_eq_label($e) { return ($e['code'] ?? '') . ' · ' . ($e['name'] ?? '') . (!empty($e['chassis']) ? ' · هيكل ' . $e['chassis'] : ''); }
+function fl_eq_label($e) { return fl_no($e) . ' · ' . ($e['name'] ?? '') . (!empty($e['chassis']) ? ' · هيكل ' . $e['chassis'] : ''); }
 function fl_crew_members($crewId, $eq = null) { $eq = $eq ?? fl_eq(); return array_filter($eq, fn($e) => ($e['crew'] ?? '') === $crewId); }
 function fl_crew_missing($crewId, $eq = null) { $have = array_column(fl_crew_members($crewId, $eq), 'kind'); return array_values(array_diff(FL_CREW_KINDS, $have)); }
 

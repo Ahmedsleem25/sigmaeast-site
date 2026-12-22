@@ -28,7 +28,7 @@ if ($act === 'eq_save' || $act === 'eq_edit') {
     if (!empty($newCrew)) sigma_json_put('crews.json', $crews);
     $rec = ($old ?: ['id' => $id, 'code' => fl_next_code($eq, 'SG-EQ-'), 'created' => date('c'), 'by' => $meName]);
     $rec = array_merge($rec, $f, ['crew' => $crew]);
-    $eq[$id] = $rec; sigma_json_put('equipment.json', $eq);
+    $eq[$id] = $rec; fl_eq_put($eq);
     $chg = []; if ($old) foreach (['status', 'crew', 'chassis', 'site'] as $k) if (($old[$k] ?? '') !== $rec[$k]) $chg[] = $k . ': ' . ($old[$k] ?? '') . ' ← ' . $rec[$k];
     sg_audit($isNew ? 'إضافة معدة' : 'تعديل معدة', $rec['code'], $isNew ? fl_eq_label($rec) : implode(' · ', $chg));
     $msg = ($isNew ? 'أُضيفت المعدة ' : 'حُفظت المعدة ') . $rec['code'] . (!empty($newCrew) ? ' وأُنشئ ' . $crews[$crew]['name'] : '') . '.';
@@ -39,7 +39,7 @@ if ($act === 'eq_del') {
   $used = array_filter(fl_bookings(), fn($b) => ($b['state'] ?? '') !== 'cancelled' && $b['to'] >= date('Y-m-d') && in_array($id, fl_targets_eq($b['target'], $eq), true));
   if (!isset($eq[$id])) $msg = 'المعدة غير موجودة.';
   elseif ($used) $msg = 'المعدة عليها حجز قائم أو قادم. ألغِ الحجز أولاً.';
-  else { $c = $eq[$id]['code']; unset($eq[$id]); sigma_json_put('equipment.json', $eq); sg_audit('حذف معدة', $c, (sigma_clean($r, 200) !== '' ? 'السبب: ' . sigma_clean($r, 200) : '')); $msg = 'حُذفت المعدة ' . $c . '.'; }
+  else { $c = $eq[$id]['code']; unset($eq[$id]); fl_eq_put($eq); sg_audit('حذف معدة', $c, (sigma_clean($r, 200) !== '' ? 'السبب: ' . sigma_clean($r, 200) : '')); $msg = 'حُذفت المعدة ' . $c . '.'; }
 }
 if ($act === 'crew_add') {
   $crews = fl_crews(); $no = $crews ? max(array_column($crews, 'no')) + 1 : 1; $id = fl_id();

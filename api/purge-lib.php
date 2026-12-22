@@ -82,7 +82,7 @@ function pg_run($p, $by, $why) {
     // machines this contract still has out go back to available
     $fe = fl_eq(); $feCh = false;
     foreach (array_unique(array_column(ho_list($c), 'eq')) as $code) { $o = ho_open_out($c, $code); if ($o && !empty($o['eid']) && isset($fe[$o['eid']]) && ($fe[$o['eid']]['status'] ?? '') === 'rented') { $fe[$o['eid']]['status'] = 'available'; $back[] = $fe[$o['eid']]['code']; $feCh = true; } }
-    if ($feCh) sigma_json_put('equipment.json', $fe);
+    if ($feCh) fl_eq_put($fe);
     $del = sigma_json('contracts-deleted.json'); $del[$cid] = $c + ['deleted' => ['by' => $by, 'at' => $now, 'why' => $why]]; sigma_json_put('contracts-deleted.json', $del);
     unset($cs[$cid]);
   }

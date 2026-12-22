@@ -45,7 +45,7 @@ if ($act === 'c_hand' || $act === 'c_hand_sign') {
         if ($dir === 'in') { $h['pair'] = $open['id']; $h['used'] = is_numeric($open['hours']) ? round($hrs - (float)$open['hours'], 1) : null; $h['issues'] = ho_new_issues($open, $h); }
         $c['handover'][] = $h; $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
         // the machine's status follows the record, and the first delivery moves the request to «تم التسليم»
-        if ($h['eid']) { $fe = fl_eq(); if (isset($fe[$h['eid']])) { $fe[$h['eid']]['status'] = $dir === 'out' ? 'rented' : 'available'; sigma_json_put('equipment.json', $fe); } }
+        if ($h['eid']) { $fe = fl_eq(); if (isset($fe[$h['eid']])) { $fe[$h['eid']]['status'] = $dir === 'out' ? 'rented' : 'available'; fl_eq_put($fe); } }
         if ($dir === 'out' && in_array(sigma_status_of($c['qid']), ['جديد', 'قيد التسعير', 'أُرسل العرض', 'وافق العميل', 'طلب تعديل'], true)) sigma_status_set($c['qid'], 'تم التسليم', null, $hoName, 'محضر تسليم ' . $h['no']);
         sg_audit(HO_DIR[$dir], $c['no'], $h['no'] . ' · ' . ($code ?: 'كل المعدات') . " · $d · عداد $hrs · ديزل " . HO_DIESEL[$dsl] . ($h['issues'] ? ' · ملاحظات جديدة: ' . count($h['issues']) : ''));
         if ($h['issues']) sg_audit('خلاف تلف محتمل', $c['no'], $h['no'] . ' · ' . implode('؛ ', $h['issues']));

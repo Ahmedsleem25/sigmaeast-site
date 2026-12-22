@@ -32,7 +32,7 @@ elseif (!$idle) echo '<p class="empty">كل المعدات تعمل أو في ا
 else { ?>
 <div class="tbl"><table><thead><tr><th>المعدة</th><th>النوع</th><th>متاحة منذ</th><th>كيف</th><th>الحجز القادم</th><th></th></tr></thead><tbody>
 <?php foreach ($idle as $id => $e): $nx = $e['next']; ?>
-<tr><td><span class="en"><?= e($e['code'] ?? '') ?></span> <?= e($e['name'] ?? '') ?><?= isset($crewOf[$id]) ? ' <span class="pill ok">' . e($crewOf[$id]) . '</span>' : '' ?></td>
+<tr><td><span class="en"><?= e(fl_no($e)) ?></span> <?= e($e['name'] ?? '') ?><?= isset($crewOf[$id]) ? ' <span class="pill ok">' . e($crewOf[$id]) . '</span>' : '' ?></td>
 <td><?= e(FL_KINDS[$e['kind'] ?? ''] ?? ($e['kind'] ?? '')) ?><?= !empty($e['model']) ? ' <span class="mu en">' . e($e['model']) . '</span>' : '' ?></td>
 <td><?= $e['since'] ? '<span class="num">' . e($e['since']) . '</span> · <b>' . (int)$e['days'] . '</b> يوم' : '—' ?></td>
 <td><?= e($HOW[$e['how']] ?? '') ?></td>

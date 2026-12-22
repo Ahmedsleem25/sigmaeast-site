@@ -13,13 +13,13 @@ $al = fl_alerts(); $nExp = count(array_filter($al, fn($a) => $a['st'] === 'expir
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>منتهية</span><b><?= $nExp ?></b></div><div class="kpi"><span>تنتهي خلال <?= FL_SOON ?> يوماً</span><b><?= $nSoon ?></b></div><div class="kpi"><span>معدات</span><b><?= count($eq) ?></b></div><div class="kpi"><span>سائقون</span><b><?= count($dr) ?></b></div></div>
 <form method="get" class="bar" style="margin-bottom:14px"><input type="hidden" name="p" value="docs"><select name="o"><option value="">كل المعدات والسائقين</option>
-<?php foreach ($eq as $e) echo '<option value="eq:' . e($e['id']) . '"' . ($ot === 'eq' && $oid === $e['id'] ? ' selected' : '') . '>' . e($e['code'] . ' · ' . $e['name']) . '</option>'; foreach ($dr as $d) echo '<option value="drv:' . e($d['id']) . '"' . ($ot === 'drv' && $oid === $d['id'] ? ' selected' : '') . '>' . e($d['code'] . ' · ' . $d['name']) . '</option>'; ?></select>
+<?php foreach ($eq as $e) echo '<option value="eq:' . e($e['id']) . '"' . ($ot === 'eq' && $oid === $e['id'] ? ' selected' : '') . '>' . e(fl_no($e) . ' · ' . $e['name']) . '</option>'; foreach ($dr as $d) echo '<option value="drv:' . e($d['id']) . '"' . ($ot === 'drv' && $oid === $d['id'] ? ' selected' : '') . '>' . e($d['code'] . ' · ' . $d['name']) . '</option>'; ?></select>
 <select name="st"><option value="">كل الحالات</option><?php foreach (FL_DOC_ST as $k => [$l]) echo '<option value="' . $k . '"' . ($fst === $k ? ' selected' : '') . '>' . $l . '</option>'; ?></select><button class="btn gh sm">عرض</button></form>
 <?php if (!$owners) echo '<section class="card"><p class="empty">' . ($eq || $dr ? 'لا شيء بهذا الاختيار.' : 'أضف المعدات والسائقين أولاً، وستظهر أوراق كل واحد هنا تلقائياً.') . '</p></section>';
 foreach ($owners as [$typ, $o, $kinds]):
   $rows = []; foreach ($kinds as $k => $l) { $d = fl_doc_of($docs, $typ, $o['id'], $k); $s = fl_doc_state($d); if (!$fst || $fst === $s) $rows[$k] = [$l, $d, $s]; }
   if (!$rows) continue; ?>
-<section class="card" data-owner="<?= $typ . ':' . e($o['id']) ?>"><h2><?= e($o['code'] . ' · ' . $o['name']) ?> <span class="mu" style="font-size:13px;font-weight:400"><?= $typ === 'eq' ? e((FL_KINDS[$o['kind']] ?? 'أخرى') . ' · هيكل ' . $o['chassis']) : 'سائق' ?></span></h2>
+<section class="card" data-owner="<?= $typ . ':' . e($o['id']) ?>"><h2><?= e(fl_no($o) . ' · ' . $o['name']) ?> <span class="mu" style="font-size:13px;font-weight:400"><?= $typ === 'eq' ? e((FL_KINDS[$o['kind']] ?? 'أخرى') . ' · هيكل ' . $o['chassis']) : 'سائق' ?></span></h2>
 <div class="tbl"><table><thead><tr><th>الورقة</th><th>الرقم</th><th>تنتهي / الموعد</th><th>الحالة</th><th>الملف</th><?php if ($cEd) echo '<th>تحديث</th>'; ?></tr></thead><tbody>
 <?php foreach ($rows as $k => [$l, $d, $s]): [$sl, $sc] = FL_DOC_ST[$s]; ?>
 <tr><td><b><?= e($l) ?></b></td><td class="en"><?= e($d['no'] ?? '') ?></td><td class="en"><?= e($d['exp'] ?? '') ?></td><td><span class="pill <?= $sc ?: 'plain' ?>"><?= $sl ?></span></td>

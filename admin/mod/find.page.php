@@ -35,8 +35,8 @@ if ($words) {
       $G['الفواتير والسندات'][] = ['عقد يدوي ' . (($c['no'] ?? '') ?: '') . ' · ' . ($fcl[$c['cid']]['name'] ?? ''), mb_substr($c['eq'] ?? '', 0, 60), '?p=lg&c=' . $c['cid']];
   }
   if (can('eq')) {
-    foreach (fl_eq() as $id => $q) if ($hit($q['code'] ?? '', $q['name'] ?? '', $q['model'] ?? '', $q['brand'] ?? '', $q['plate'] ?? '', $q['serial'] ?? ''))
-      $G['المعدات'][] = [($q['code'] ?? '') . ' · ' . ($q['name'] ?? ''), (FL_KINDS[$q['kind']] ?? '') . ' · ' . trim(($q['brand'] ?? '') . ' ' . ($q['model'] ?? '')), '?p=eq&e=' . $id];
+    foreach (fl_eq() as $id => $q) if ($hit(($q['code'] ?? '') . ' ' . fl_no($q), $q['name'] ?? '', $q['model'] ?? '', $q['brand'] ?? '', $q['plate'] ?? '', $q['serial'] ?? ''))
+      $G['المعدات'][] = [fl_no($q) . ' · ' . ($q['name'] ?? ''), (FL_KINDS[$q['kind']] ?? '') . ' · ' . trim(($q['brand'] ?? '') . ' ' . ($q['model'] ?? '')), '?p=eq&e=' . $id];
     foreach (fl_drivers() as $id => $d) if ($hit($d['code'] ?? '', $d['name'] ?? '', $d['phone'] ?? ''))
       $G['السائقون والمشغلون'][] = [($d['code'] ?? '') . ' · ' . ($d['name'] ?? ''), ($d['role'] ?? '') === 'operator' ? 'مشغّل' : 'سائق', '?p=drv&d=' . $id];
   }

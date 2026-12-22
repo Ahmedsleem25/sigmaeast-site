@@ -4,7 +4,7 @@ $eq = fl_eq(); $crews = fl_crews(); $bk = fl_bookings(); $docs = fl_docs(); $tod
 $ro = sg_previewing(); $cAdd = can('eq', 'add') && !$ro; $cEd = can('eq', 'edit') && !$ro; $cDel = can('eq', 'delete') && !$ro;
 $editE = $eq[preg_replace('/[^a-f0-9]/', '', $_GET['e'] ?? '')] ?? null;
 $fk = $_GET['k'] ?? ''; $fs = $_GET['s'] ?? ''; $fq = trim((string)($_GET['q2'] ?? ''));
-$list = array_filter($eq, fn($e) => (!$fk || $e['kind'] === $fk) && (!$fs || $e['status'] === $fs) && (!$fq || stripos($e['code'] . ' ' . $e['name'] . ' ' . $e['chassis'] . ' ' . ($e['model'] ?? ''), $fq) !== false));
+$list = array_filter($eq, fn($e) => (!$fk || $e['kind'] === $fk) && (!$fs || $e['status'] === $fs) && (!$fq || stripos($e['code'] . ' ' . fl_no($e) . ' ' . $e['name'] . ' ' . $e['chassis'] . ' ' . ($e['model'] ?? ''), $fq) !== false));
 uasort($list, fn($a, $b) => strcmp($a['code'], $b['code']));
 $ST_P = ['available' => 'ok', 'rented' => 'pr', 'maintenance' => 'wr'];
 $cnt = array_count_values(array_column($eq, 'status'));
@@ -39,14 +39,14 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(true); if ($eqBlock !== '') echo '<section class="card"><h2>مؤشرات المعدات <span class="mu">اضغط على أي جزء ليعرض السجل أدناه معداته فقط</span></h2>' . $eqBlock . '</section>'; else echo '<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b>0</b></div></div>'; ?>
 <?php require_once __DIR__ . '/sc.part.php'; echo $scBox($cEd); ?>
-<?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e($editE['code']) ?></h2><?= $eform($editE) ?></section><?php endif; ?>
+<?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e(fl_no($editE)) ?> <small class="mu en"><?= e($editE['code']) ?></small></h2><?= $eform($editE) ?></section><?php endif; ?>
 <section class="card"><h2>أطقم الأسفلت</h2>
 <?php if (!$crews) echo '<p class="empty">لا توجد أطقم بعد. أنشئ طقماً، أو اختر «طقم جديد» وأنت تضيف الفرادة.</p>'; ?>
 <div class="crews" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
 <?php foreach ($crews as $c): $mem = fl_crew_members($c['id'], $eq); $miss = fl_crew_missing($c['id'], $eq); $busy = array_filter($mem, fn($m) => fl_day_booking($m['id'], $today, $bk, $eq)); ?>
 <div class="card" style="margin:0;padding:14px 16px" data-crew="<?= e($c['id']) ?>"><h3 style="margin:0 0 8px;font-size:15px"><?= e($c['name']) ?> <span class="pill <?= $miss ? 'wr' : ($busy ? 'pr' : 'ok') ?>"><?= $miss ? 'ناقص' : ($busy ? 'محجوز اليوم' : 'مكتمل') ?></span></h3>
 <ul style="margin:0;padding:0 18px 0 0;font-size:13px"><?php foreach (FL_CREW_KINDS as $k) { $m = array_values(array_filter($mem, fn($x) => $x['kind'] === $k))[0] ?? null;
-  echo '<li>' . FL_KINDS[$k] . ': ' . ($m ? '<a href="?p=eq&e=' . e($m['id']) . '">' . e($m['code']) . '</a> <span class="mu en">' . e($m['chassis']) . '</span>' : '<span class="pill dg">غير مضافة</span>') . '</li>'; } ?></ul>
+  echo '<li>' . FL_KINDS[$k] . ': ' . ($m ? '<a href="?p=eq&e=' . e($m['id']) . '">' . e(fl_no($m)) . '</a> <span class="mu en">' . e($m['chassis']) . '</span>' : '<span class="pill dg">غير مضافة</span>') . '</li>'; } ?></ul>
 <p class="acts" style="margin:10px 0 0"><a class="btn gh sm" href="?p=cal&t=crew:<?= e($c['id']) ?>">التقويم والحجز</a><?php if ($cDel && !$mem) echo '<form method="post" style="display:inline">' . $hid('crew_del') . '<input type="hidden" name="id" value="' . e($c['id']) . '"><button class="btn gh sm dg">حذف الطقم</button></form>'; ?></p></div>
 <?php endforeach; ?></div>
 <?php if ($cAdd) echo '<form method="post" style="margin-top:12px">' . $hid('crew_add') . '<button class="btn gh sm">+ طقم أسفلت جديد (طقم ' . ($crews ? max(array_column($crews, 'no')) + 1 : 1) . ')</button></form>'; ?>
@@ -56,7 +56,7 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <?php if (!$list) echo '<p class="empty">' . ($eq ? 'لا توجد معدات بهذه التصفية.' : 'لم تُضف معدات بعد. ابدأ من نموذج الإضافة بالأسفل.') . '</p>'; else { ?>
 <div class="tbl"><table id="eqt"><thead><tr><th>الكود</th><th>المعدة</th><th>رقم الهيكل</th><th>الطقم</th><th>الحالة</th><th>اليوم</th><th>الوثائق</th><th></th></tr></thead><tbody>
 <?php foreach ($list as $x): $b = fl_day_booking($x['id'], $today, $bk, $eq); $bad = $docBad($x['id']); ?>
-<tr data-s="<?= e($x['status']) ?>" data-k="<?= e($x['kind']) ?>" data-e="<?= e($x['id']) ?>"><td class="en"><?= e($x['code']) ?></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
+<tr data-s="<?= e($x['status']) ?>" data-k="<?= e($x['kind']) ?>" data-e="<?= e($x['id']) ?>"><td class="en"><b><?= e(fl_no($x)) ?></b><small class="mu" style="display:block"><?= e($x['code']) ?></small></td><td><b><?= e($x['name']) ?></b><div class="mu"><?= e((FL_KINDS[$x['kind']] ?? 'أخرى') . ($x['brand'] || $x['model'] ? ' · ' . trim($x['brand'] . ' ' . $x['model']) : '') . ($x['year'] ? ' · ' . $x['year'] : '')) ?></div></td>
 <td class="en"><?= e($x['chassis']) ?></td><td><?= $x['crew'] && isset($crews[$x['crew']]) ? e($crews[$x['crew']]['name']) : '<span class="mu">—</span>' ?></td>
 <td><span class="pill <?= $ST_P[$x['status']] ?>"><?= FL_STATUS[$x['status']] ?></span></td>
 <td><?= $b ? '<span class="pill ' . ($b['kind'] === 'maint' ? 'wr' : 'pr') . '">' . ($b['kind'] === 'maint' ? 'صيانة' : 'محجوزة') . '</span> <span class="mu">' . e($b['client']) . '</span>' : '<span class="mu">متاحة</span>' ?></td>
