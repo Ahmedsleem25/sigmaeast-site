@@ -147,7 +147,7 @@ function sd_mail_card($k) {
     . ($need !== '' ? '<p style="margin:0 0 14px;font-size:14px;line-height:1.8;color:#1d2433"><b>عند الموافقة ستحتاجون إلى:</b> ' . $e($need) . '</p>' : '')
     . '<p style="margin:0 0 20px;font-size:13.5px;line-height:1.8;color:#5a6272">للتأكد أن المستند صادر من سجما، أدخلوا رقمه في <a href="' . SIGMA_SITE . '/verify/" style="color:#c2541a">صفحة التحقق</a>.</p>'
     . '<div style="background:#f6f8fb;border-radius:8px;padding:14px 18px;margin:0 0 18px;font-size:14px;line-height:1.9">'
-    . '<b style="color:#0f2340">للتواصل مع إدارة العقود</b><br>واتساب: <span dir="ltr">' . $e(sd_co('phone')) . '</span> · هاتف: <span dir="ltr">' . $e(sd_co('tel')) . '</span><br>البريد: <a href="mailto:' . $e($mail) . '" style="color:#0f2340">' . $e($mail) . '</a></div>'
+    . '<b style="color:#0f2340">للتواصل مع إدارة العقود</b><br>واتساب: <span dir="ltr" style="direction:ltr;unicode-bidi:embed">' . "\u{202A}" . $e(sd_co('phone')) . "\u{202C}" . '</span> · هاتف: <span dir="ltr" style="direction:ltr;unicode-bidi:embed">' . "\u{202A}" . $e(sd_co('tel')) . "\u{202C}" . '</span><br>البريد: <a href="mailto:' . $e($mail) . '" style="color:#0f2340">' . $e($mail) . '</a></div>'
     . '<p style="margin:0 0 6px;font-size:12.5px;color:#8a909c">هذه رسالة صادرة من نظام سجما إلى البريد الرسمي المسجل لديكم، وللاستفسار تواصلوا معنا على الأرقام أعلاه.</p>'
     . '<p style="margin:16px 0 22px;font-size:14px;line-height:1.8">مع خالص التحية،<br><b style="color:#0f2340">إدارة العقود</b><br>' . $e(sd_co('co_ar')) . '</p></td></tr>'
     . '<tr><td style="background:#0f2340;padding:18px 28px;text-align:center;' . $F . '"><div style="font-size:12.5px;color:#c9d2df;line-height:1.9">© ' . date('Y') . ' ' . $e(sd_co('co_ar'))
