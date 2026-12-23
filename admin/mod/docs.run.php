@@ -170,6 +170,49 @@ if ($act === 'c_mail') {
   else { $sent = sd_send_contract($c); $cs[$cid]['mails'][] = ['to' => $c['req']['email'], 'at' => date('c'), 'ok' => $sent, 'by' => $meName]; sigma_json_put('contracts.json', $cs);
     sg_audit($sent ? 'إرسال العقد للموافقة على الإيميل' : 'تعذر إرسال العقد على الإيميل', $c['no'], $c['req']['email']); $msg = $sent ? 'تم إرسال العقد للموافقة على ' . $c['req']['email'] . '.' : 'تعذّر إرسال الإيميل (' . ($GLOBALS['SD_MAIL_ERR'] ?? '') . '). حاول مرة أخرى بعد قليل.'; }
 }
+// a contract's invoice, from the contract page (Ahmed, 23 Dec 2026: «اين الفاتوره والسندات له»). It joins «كل الحسابات» under the contract's number.
+if ($act === 'c_inv' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $c = sd_contracts()[$cid] ?? null; $cl = $c ? sd_ctr_client($c) : ''; $CLn = crm_clients();
+  if (!$c || !in_array($c['state'], ['active', 'ended'], true)) $msg = 'تصدر فاتورة العقد بعد اعتماده.';
+  elseif ($cl === '' || !isset($CLn[$cl])) $msg = 'اربط الطلب بعميل أولاً من صفحة الطلب، لأن الفاتورة تُسجل في حساب العميل.';
+  else {
+    $d = qy_all(); [$d, $code] = qy_code_for($d, $cl, $CLn[$cl]['name'] ?? '');
+    $qx = sd_ctr_qy_id($d, $c);
+    if ($qx === null) { $qx = 'sc' . $c['id']; $d['ctr'][$qx] = ['id' => $qx, 'no' => $c['no'], 'code' => $code, 'name' => trim(($c['req']['equipment'] ?? '') . ' · ' . ($c['req']['city'] ?? ''), ' ·'), 'refs' => [], 'sc' => $c['id'], 'at' => date('c'), 'by' => $meName, 'why' => '', 'hist' => []]; }
+    [$ND, $err, $no] = qy_new_doc($d, 'inv', $cl, $CLn[$cl]['name'] ?? '', ['ctr' => $qx] + $_POST, $meName, date('Y-m-d'));
+    if (!$ND) $msg = $err;
+    else { qy_backup_today(); qy_put($ND); $x = $ND['inv'][$no];
+      sg_audit('إصدار فاتورة للعقد', $no, $c['no'] . ' · ' . number_format($x['total'], 2) . ' ريال');
+      $msg = 'تم إصدار الفاتورة ' . $no . ' بمبلغ ' . number_format($x['total'], 2) . ' ريال على العقد ' . $c['no'] . '. سجّل الدفعة عند السداد من «تسجيل دفعة».'; }
+  }
+}
+// a payment is a receipt on one of the contract's invoices; it is edited or deleted from the receipt itself in «كل الحسابات»
+if ($act === 'c_pay' && sg_is_admin()) {
+  require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php';
+  $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $c = sd_contracts()[$cid] ?? null; $ref = strtoupper(preg_replace('/[^A-Za-z0-9\-]/', '', (string)($_POST['oref'] ?? '')));
+  $M = $c ? sd_ctr_money($c) : null;
+  if (!$c || !isset($M['inv'][$ref])) $msg = 'اختر فاتورة من فواتير هذا العقد.';
+  else { [$ND, $err, $rno] = qy_pay(qy_all(), $ref, $_POST, $meName, date('Y-m-d'));
+    if (!$ND) $msg = $err;
+    else { qy_backup_today(); qy_put($ND); $a = $ND['rcpt'][$rno]['amount'];
+      sg_audit('تسجيل دفعة على العقد', $c['no'], number_format($a, 2) . ' ريال · سند ' . $rno . ' · فاتورة ' . $ref);
+      $msg = 'تم تسجيل دفعة ' . number_format($a, 2) . ' ريال بسند قبض ' . $rno . ' على الفاتورة ' . $ref . '.';
+      // the request is collected once every instalment of the contract is paid by receipts and the equipment is delivered
+      if (!array_filter(sd_ctr_inst($c, sd_ctr_money($c, $ND)), fn($x) => $x['st'] !== 'paid') && sigma_status_of($c['qid']) === 'تم التسليم') { sigma_status_set($c['qid'], 'تم التحصيل', null, $meName, 'سُددت كل دفعات العقد ' . $c['no']); $msg .= ' اكتمل السداد وصار الطلب «تم التحصيل».'; } } }
+}
+// change an approved contract before anything started on it (Ahmed, 23 Dec 2026: «لا يمكني تغير من 10 ايام في العقد الي 5 ايام»):
+// the contract is cancelled and kept in its history, the quote opens for a new version, the client approves it and a new contract is issued
+if ($act === 'c_reopen' && sg_is_admin()) {
+  $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $cs = sd_contracts(); $c = $cs[$cid] ?? null;
+  if (!$c || $c['state'] !== 'active') $msg = 'هذا الزر للعقد الساري فقط.';
+  elseif ($why = sd_ctr_started($c)) $msg = 'لا يمكن فتح العقد للتعديل لأنه ' . $why . '. استخدم «إنهاء العقد بسبب خلاف» أو ملحق تعديل.';
+  elseif (empty($_POST['sure'])) $msg = 'علّم على خانة التأكيد أولاً.';
+  else { $cs[$cid]['state'] = 'void'; $cs[$cid]['void'] = ['by' => $meName, 'at' => date('c'), 'reason' => 'فُتح للتعديل قبل بدء التنفيذ', 'was' => 'active']; sigma_json_put('contracts.json', $cs);
+    $st = sd_state($c['qid']); $st['reopened'][] = ['ctr' => $c['no'], 'v' => $st['accepted']['v'] ?? null, 'by' => $meName, 'at' => date('c')]; sd_state_put($c['qid'], $st);
+    sg_audit('فتح العقد للتعديل', $c['no'], 'أُلغي العقد قبل بدء التنفيذ، والعرض جاهز لنسخة جديدة');
+    header('Location: ?q=' . rawurlencode($c['qid']) . '&reopened=' . rawurlencode($c['no']) . '#flow'); exit; }
+}
 // the client's account page for a contract: a note shown to the client, stop the link, or make a new QR (the old one stops working)
 if ($act === 'c_portal') {
   $cid = preg_replace('/[^a-f0-9]/', '', $_POST['c'] ?? ''); $cs = sd_contracts(); $c = $cs[$cid] ?? null; $do = (string)($_POST['do'] ?? '');

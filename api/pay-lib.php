@@ -9,10 +9,19 @@ function pay_rows($reqs, $quotes, $today = null) {
   $today = $today ?: date('Y-m-d'); $soon = date('Y-m-d', strtotime($today . ' +7 days')); $rows = [];
   foreach ($reqs as $r) {
     if (!in_array($r['status'] ?? '', PAY_STATUSES, true) || empty($quotes[$r['id']])) continue;
-    $q = $quotes[$r['id']]; $tot = qs_totals($q)['total'];
+    // Ahmed, 23 Dec 2026: «لماذا حسبها انه سداد والسداد لابد ان الصفحه تسجله». The instalments come from what the client signed
+    // (the contract, else the latest issued quote version, else the draft), and an instalment is paid only by receipts on the contract's invoices.
+    $ctr = function_exists('sd_contract_of') ? sd_contract_of($r['id']) : null; $ver = !$ctr && function_exists('sd_latest') ? sd_latest($r['id']) : null;
+    if ($ctr && in_array($ctr['state'], ['active', 'ended'], true)) {
+      foreach (sd_ctr_inst($ctr, null, $today) as $x) $rows[] = ['id' => $r['id'], 'i' => $x['i'], 'no' => $r['no'] ?? strtoupper($r['id']), 'name' => ($r['name'] ?? '') ?: '—', 'phone' => $r['phone'] ?? '',
+        'eq' => $r['equipment'] ?? '', 'label' => $x['label'], 'pct' => $x['pct'], 'amount' => $x['amount'], 'due' => $x['due'], 'paid' => $x['paid'], 'ref' => '', 'file' => '', 'refund' => null,
+        'st' => $x['st'], 'late' => $x['st'] === 'late' ? (int)round((strtotime($today) - strtotime($x['due'])) / 86400) : 0, 'ctr' => $ctr['id'], 'ctr_no' => $ctr['no'], 'left' => $x['left']];
+      continue;
+    }
+    $q = $ctr ? $ctr['q'] : ($ver ? $ver['q'] : $quotes[$r['id']]); $tot = $ctr ? $ctr['T']['total'] : ($ver ? $ver['T']['total'] : qs_totals($q)['total']);
     foreach ($q['inst'] ?? [] as $i => $p) {
-      $due = $p['due'] ?? ''; $paid = $p['paid'] ?? '';
-      $st = $paid !== '' ? 'paid' : ($due === '' ? 'nodate' : ($due < $today ? 'late' : ($due <= $soon ? 'soon' : 'later')));
+      $due = $p['due'] ?? ''; $paid = '';
+      $st = $due === '' ? 'nodate' : ($due < $today ? 'late' : ($due <= $soon ? 'soon' : 'later'));
       $rows[] = ['id' => $r['id'], 'i' => $i, 'no' => $r['no'] ?? strtoupper($r['id']), 'name' => ($r['name'] ?? '') ?: '—', 'phone' => $r['phone'] ?? '',
         'eq' => $r['equipment'] ?? '', 'label' => $p[0], 'pct' => (float)$p[1], 'amount' => round($tot * $p[1] / 100, 2), 'due' => $due, 'paid' => $paid,
         'ref' => $p['ref'] ?? '', 'file' => $p['file'] ?? '', 'refund' => $p['refund'] ?? null, 'st' => $st, 'late' => $st === 'late' ? (int)round((strtotime($today) - strtotime($due)) / 86400) : 0];

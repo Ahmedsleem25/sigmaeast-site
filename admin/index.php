@@ -175,31 +175,12 @@ if ($auth && $okCsrf) {
   }
   // ---------- payments ----------
   if ($act === 'pay_set') {
+    // Ahmed, 23 Dec 2026: «السداد لابد ان الصفحه تسجله»: a payment is recorded only as a receipt on the contract's invoice;
+    // this form sets an instalment's due date and leaves anything else stored as it is
     $id = preg_replace('/[^a-f0-9]/', '', $_POST['id'] ?? ''); $i = (int)($_POST['i'] ?? -1); $all = sigma_json('quotes.json');
     if ($id && isset($all[$id]['inst'][$i])) {
-      $p = &$all[$id]['inst'][$i];
-      foreach (['due', 'paid'] as $k) { $v = qs_date($_POST[$k] ?? ''); if ($v === '') unset($p[$k]); else $p[$k] = $v; }
-      if (!empty($_POST['paid_now'])) $p['paid'] = date('Y-m-d');
-      $ref = sigma_clean($_POST['ref'] ?? '', 80); if ($ref === '') unset($p['ref']); else $p['ref'] = $ref;
-      // refund of a paid instalment (the commission on it is deducted in the month of the refund)
-      $rfd = qs_date($_POST['refund_date'] ?? ''); $rfa = round((float)str_replace(',', '', (string)($_POST['refund_amt'] ?? 0)), 2); $rfn = sigma_clean($_POST['refund_note'] ?? '', 200);
-      $instAmt = round(qs_totals($all[$id])['total'] * $p[1] / 100, 2); $rfErr = '';
-      if ($rfd !== '' || $rfa > 0) {
-        if (empty($p['paid'])) $rfErr = 'لا يُسجل رد على دفعة غير مدفوعة.';
-        elseif ($rfd === '' || $rfd > date('Y-m-d') || $rfd < $p['paid']) $rfErr = 'تاريخ الرد بين تاريخ السداد واليوم.';
-        elseif ($rfa <= 0 || $rfa > $instAmt) $rfErr = 'مبلغ الرد بين 0.01 و' . qs_money($instAmt) . ' ريال.';
-        else { $p['refund'] = ['date' => $rfd, 'amt' => $rfa, 'note' => $rfn, 'by' => $who, 'at' => date('c')]; sg_audit('رد مبلغ من دفعة', $id, $p[0] . ' · ' . qs_money($rfa) . ' · ' . $rfn); }
-      }
-      $up = $_FILES['receipt'] ?? null; $saved = null;
-      if ($up && ($up['error'] ?? 4) !== 4) { $saved = files_save($up); if (is_string($saved)) $msg = $saved; else { if (!empty($p['file'])) files_delete($p['file']['n'] ?? ''); $p['file'] = $saved; } }
-      unset($p); sigma_json_put('quotes.json', $all);
-      if (!is_string($saved)) {
-        $r = $all[$id]['inst'][$i]; $msg = $rfErr ?: (!empty($r['paid']) ? 'سُجّلت الدفعة كمدفوعة بتاريخ ' . $r['paid'] . '.' : 'حُفظت بيانات الدفعة.');
-        // a request billed by instalments (no monthly invoices) is collected when every instalment is paid and the equipment is delivered
-        $hasInv = array_filter(sigma_json('invoices.json'), fn($v) => $v['qid'] === $id && $v['state'] !== 'void');
-        if (!$hasInv && !array_filter($all[$id]['inst'], fn($x) => empty($x['paid'])) && sigma_status_of($id) === 'تم التسليم') { sigma_status_set($id, 'تم التحصيل', null, $who, 'سُددت كل الدفعات'); $msg .= ' اكتمل السداد وصار الطلب «تم التحصيل».'; }
-        if (!empty($r['paid'])) sg_mail('تسجيل دفعة في لوحة سجما', 'سُجّلت دفعة «' . $r[0] . '» للطلب ' . $id . ' كمدفوعة بتاريخ ' . $r['paid'] . ($r['ref'] ?? '' ? ' (مرجع: ' . $r['ref'] . ')' : '') . "\nبواسطة: $who");
-      }
+      $v = qs_date($_POST['due'] ?? ''); if ($v === '') unset($all[$id]['inst'][$i]['due']); else $all[$id]['inst'][$i]['due'] = $v;
+      sigma_json_put('quotes.json', $all); $msg = 'حُفظ موعد الدفعة.';
     }
   }
   if ($act === 'pay_mail') { sigma_json_put('pay-settings.json', ['mail' => empty($_POST['on']) ? 0 : 1]); $msg = empty($_POST['on']) ? 'أُوقف ملخص الدفعات اليومي.' : 'فُعّل ملخص الدفعات اليومي على بريد الشركة.'; }
@@ -816,7 +797,7 @@ matchMedia('(min-width:901px)').addEventListener&&matchMedia('(min-width:901px)'
  $lgP = []; $lgMonP = 0; $lgCl = []; $lgCtr = [];
  if (sg_is_admin()) { require_once __DIR__ . '/../api/legacy-lib.php'; $lgD = lg_all(); $lgP = $lgD['pay']; $lgCtr = $lgD['ctr']; uasort($lgP, fn($a, $b) => strcmp($b['date'], $a['date'])); $lgMonP = lg_month_paid($lgD, substr($today, 0, 7)); $lgCl = crm_clients(); }
  $lgShow = in_array($f, ['paid', 'all'], true) ? $lgP : []; ?>
-<header class="top"><div class="tt"><h1>الدفعات والمتأخرات</h1><p>دفعات الطلبات التي وافق عليها العميل حسب عرض السعر. حدّد موعد كل دفعة، وسجّلها عند السداد مع الإيصال.</p></div></header>
+<header class="top"><div class="tt"><h1>الدفعات والمتأخرات</h1><p>دفعات العقود حسب ما وافق عليه العميل. الدفعة تصبح مدفوعة فقط بسند قبض على فاتورة العقد، من «تسجيل دفعة».</p></div></header>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <div class="kpis">
@@ -845,13 +826,13 @@ matchMedia('(min-width:901px)').addEventListener&&matchMedia('(min-width:901px)'
 <td><?= $r['due'] ? ard($r['due']) : '<span class="mu">لم يحدد</span>' ?></td>
 <td><span class="pill <?= PAY_LABEL[$r['st']][1] ?>"><?= $r['st'] === 'late' ? 'متأخرة ' . $r['late'] . ' يوم' : PAY_LABEL[$r['st']][0] ?></span></td>
 <td><?= $r['paid'] ? ard($r['paid']) . ($r['ref'] ? '<span class="l2">مرجع <span class="en">' . e($r['ref']) . '</span></span>' : '') . ($r['file'] ? '<span class="l2"><a href="?file=pay&id=' . e($r['id']) . '&i=' . (int)$r['i'] . '" target="_blank" rel="noopener">الإيصال</a></span>' : '') . ($r['refund'] ? '<span class="l2"><span class="pill dg">رُد ' . money($r['refund']['amt']) . '</span> ' . ard($r['refund']['date']) . '</span>' : '') : '<span class="mu">—</span>' ?></td>
-<td class="act"><?php if ($r['st'] !== 'paid'): ?><form method="post"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>"><input type="hidden" name="due" value="<?= e($r['due']) ?>"><input type="hidden" name="ref" value="<?= e($r['ref']) ?>"><button class="sm" name="paid_now" value="1">تم الدفع اليوم</button></form> <?php endif; ?><button type="button" class="s sm" data-edit="<?= $eid ?>" aria-expanded="false">تعديل</button></td></tr>
-<tr class="ed" id="<?= $eid ?>" hidden><td colspan="7"><form method="post" enctype="multipart/form-data" class="form"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>">
- <label>موعد الاستحقاق<input type="date" name="due" value="<?= e($r['due']) ?>"></label><label>تاريخ السداد<input type="date" name="paid" value="<?= e($r['paid']) ?>"></label><label>رقم التحويل أو المرجع<input name="ref" value="<?= e($r['ref']) ?>" dir="auto"></label>
- <label>الإيصال (PDF أو صورة)<input type="file" name="receipt" accept=".pdf,.jpg,.jpeg,.png,.webp"></label>
- <?php if ($r['paid']): ?><label>تاريخ رد مبلغ<input type="date" name="refund_date" value="<?= e($r['refund']['date'] ?? '') ?>"></label><label>مبلغ الرد<input name="refund_amt" inputmode="decimal" dir="ltr" value="<?= e($r['refund']['amt'] ?? '') ?>"></label><?php endif; ?>
- <div class="acts"><button class="sm">حفظ الدفعة</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button><?= $r['file'] ? '<small class="mu">الإيصال الحالي: ' . e($r['file']['o']) . '. رفع ملف جديد يستبدله.</small>' : '' ?></div>
-</form></td></tr>
+<td class="act"><?php if (!empty($r['ctr'])): ?><a class="btn sm" href="?p=ctr&amp;c=<?= e($r['ctr']) ?>#cpay"><?= $r['st'] === 'paid' ? 'الفواتير والسندات' : 'تسجيل دفعة' ?></a><?php else: ?><button type="button" class="s sm" data-edit="<?= $eid ?>" aria-expanded="false">تعديل الموعد</button><?php endif; ?></td></tr>
+<?php if (empty($r['ctr'])): ?><tr class="ed" id="<?= $eid ?>" hidden><td colspan="7"><form method="post" class="form"><?= $hid('pay_set') ?><input type="hidden" name="id" value="<?= e($r['id']) ?>"><input type="hidden" name="i" value="<?= (int)$r['i'] ?>">
+ <label>موعد الاستحقاق<input type="date" name="due" value="<?= e($r['due']) ?>"></label><p class="mu" style="font-size:13px;margin:0;align-self:center">السداد يُسجّل بسند قبض من صفحة العقد بعد إصداره.</p>
+
+
+ <div class="acts"><button class="sm">حفظ الموعد</button><button type="button" class="gh sm" data-edit="<?= $eid ?>">إلغاء</button></div>
+</form></td></tr><?php endif; ?>
 <?php endforeach;
 foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
 <td><b><?= e($lgCl[$lgp['cid']]['name'] ?? '—') ?></b><span class="l2">دفعة يدوية<?= $lc ? ' · عقد <a href="?p=lg&amp;c=' . e($lgp['cid']) . '">' . e($lc['no'] !== '' ? $lc['no'] : mb_substr($lc['eq'], 0, 30)) . '</a>' : '' ?></span></td>
@@ -977,14 +958,14 @@ foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
 </div>
 <datalist id="pays"><option>تحويل بنكي</option><option>نقداً</option><option>شيك</option><option>تحويل بنكي أو شيك</option></datalist>
 <h3 class="sub">الدفعات ومواعيدها</h3>
-<p class="mu" style="margin:0 0 10px;font-size:13.5px">موعد الاستحقاق يظهر للعميل في العرض والعقد المطبوعين، وفي صفحة الدفعات، وتنبيه المتأخرات يعمل بعد موافقة العميل على العرض. الدفعة التي ليس لها موعد تظهر «يُحدد عند التأكيد». تاريخ السداد لا يظهر للعميل.</p>
+<p class="mu" style="margin:0 0 10px;font-size:13.5px">موعد الاستحقاق يظهر للعميل في العرض والعقد المطبوعين، وفي صفحة الدفعات، وتنبيه المتأخرات يعمل بعد موافقة العميل على العرض. الدفعة التي ليس لها موعد تظهر «يُحدد عند التأكيد». السداد لا يُكتب هنا: يُسجّل بسند قبض من صفحة العقد عند استلام المبلغ.</p>
 <div id="inst">
 <?php foreach (array_merge($Q['inst'], [['', 0]]) as $i => $p): ?><div class="inst-r">
  <label>الدفعة<input name="inst[<?= $i ?>][label]" value="<?= e($p[0]) ?>" placeholder="مثال: دفعة مقدمة عند التأكيد"></label>
  <label>النسبة %<input name="inst[<?= $i ?>][pct]" type="number" step="any" min="0" max="100" value="<?= e($p[1] ? qs_num($p[1]) : '') ?>"></label>
  <label>المبلغ<span class="num ia" style="min-height:44px;display:flex;align-items:center">—</span></label>
  <label>موعد الاستحقاق<input type="date" name="inst[<?= $i ?>][due]" value="<?= e($p['due'] ?? '') ?>"></label>
- <label>تاريخ السداد<input type="date" name="inst[<?= $i ?>][paid]" value="<?= e($p['paid'] ?? '') ?>"><input type="hidden" name="inst[<?= $i ?>][ref]" value="<?= e($p['ref'] ?? '') ?>"></label>
+ <input type="hidden" name="inst[<?= $i ?>][paid]" value="<?= e($p['paid'] ?? '') ?>"><input type="hidden" name="inst[<?= $i ?>][ref]" value="<?= e($p['ref'] ?? '') ?>">
 </div><?php endforeach; ?></div>
 <label style="margin-top:10px">الشروط والملاحظات (تظهر في العرض)<textarea name="terms" rows="4"><?= e($Q['terms']) ?></textarea></label>
 <div class="sum"><span class="mu">قبل الضريبة <b class="num" id="tSub" style="color:var(--ink)">—</b> · الضريبة <b class="num" id="tVat" style="color:var(--ink)">—</b></span><span>الإجمالي <b class="num big" id="tTot">—</b> ريال</span></div>

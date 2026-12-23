@@ -333,3 +333,45 @@ th,.tot .g,.h72,.indep,.edge,.kick:before,h2:before{-webkit-print-color-adjust:e
 .idn{margin-top:12px}.cts{margin-top:8px;padding-top:6px;font-size:11px}.meta{margin:12px 0 10px}.meta>div{padding:5px 8px}.vb{margin:8px 0;padding:6px 0;font-size:11px}
 td{padding:4px 6px}th{padding:5px 6px}h2{margin:14px 0 5px;font-size:14px}.sig{margin-top:18px}.sig>div{min-height:96px}.ft{display:none}.edge{margin-top:10px}}
 CSS; }
+
+// ---------- a rental contract's invoices and payments (Ahmed, 23 Dec 2026: «اين الفاتوره والسندات له» + «السداد لابد ان الصفحه تسجله او تحذف او تعدله»)
+// A site contract's invoices live with the other sales documents (كل الحسابات), under a contract entry that carries the contract's number
+// and its id ('sc'). A payment is only ever a receipt (SG-RV) on one of those invoices; the instalment dates are due dates only.
+function sd_ctr_qy_id($d, $c) { foreach ((array)($d['ctr'] ?? []) as $id => $x) if (($x['sc'] ?? '') === $c['id']) return $id; return null; }
+function sd_ctr_client($c) { if (!function_exists('crm_req_meta')) require_once __DIR__ . '/crm-lib.php'; return (string)(crm_req_meta()[$c['qid']]['client'] ?? ''); }
+// invoices of the contract with what was paid on each, and the receipts in date order
+function sd_ctr_money($c, $d = null) {
+  if ($d === null) { require_once __DIR__ . '/qy-lib.php'; $d = qy_all(); }
+  $o = ['inv' => [], 'rcpt' => [], 'total' => 0.0, 'paid' => 0.0, 'rem' => 0.0, 'qid' => null];
+  $id = sd_ctr_qy_id($d, $c); if ($id === null) return $o; $o['qid'] = $id;
+  foreach ((array)$d['ctr'][$id]['refs'] as $ref) { $i = $d['inv'][$ref] ?? null; if (!$i || !empty($i['draft']) || !empty($i['rtn'])) continue;
+    $o['inv'][$ref] = $i; $o['total'] += $i['total']; $o['paid'] += (float)($i['paid'] ?? 0); $o['rem'] += (float)($i['due'] ?? 0) + (float)($i['ret'] ?? 0); }
+  foreach ((array)$d['rcpt'] as $rn => $r) if (isset($o['inv'][$r['inv'] ?? ''])) $o['rcpt'][$rn] = $r;
+  uasort($o['rcpt'], fn($a, $b) => strcmp($a['date'] . ($a['at'] ?? ''), $b['date'] . ($b['at'] ?? '')));
+  foreach (['total', 'paid', 'rem'] as $k) $o[$k] = round($o[$k], 2);
+  return $o;
+}
+// the instalments of a contract with their status from the receipts: paid in order, oldest instalment first
+function sd_ctr_inst($c, $M = null, $today = null) {
+  $M ??= sd_ctr_money($c); $today ??= date('Y-m-d'); $soon = date('Y-m-d', strtotime($today . ' +7 days')); $tot = (float)$c['T']['total'];
+  $recs = array_values($M['rcpt']); $ri = 0; $carry = 0.0; $out = [];
+  foreach ((array)($c['q']['inst'] ?? []) as $i => $p) {
+    $amt = round($tot * (float)($p[1] ?? 0) / 100, 2); $need = $amt; $paidOn = '';
+    while ($need > 0.009) {
+      if ($carry <= 0.009) { if (!isset($recs[$ri])) break; $carry = (float)$recs[$ri]['amount']; $paidOn = $recs[$ri]['date']; $ri++; }
+      $take = min($carry, $need); $carry -= $take; $need -= $take; if ($need <= 0.009) break;
+    }
+    if ($need <= 0.009 && $paidOn === '' && $ri > 0) $paidOn = $recs[$ri - 1]['date'];
+    $due = $p['due'] ?? ''; $st = $need <= 0.009 ? 'paid' : ($due === '' ? 'nodate' : ($due < $today ? 'late' : ($due <= $soon ? 'soon' : 'later')));
+    $out[] = ['i' => $i, 'label' => (string)($p[0] ?? ''), 'pct' => (float)($p[1] ?? 0), 'amount' => $amt, 'due' => $due, 'left' => round(max(0, $need), 2), 'paid' => $st === 'paid' ? $paidOn : '', 'st' => $st];
+  }
+  return $out;
+}
+// a contract can be reopened for changes while nothing has started on it: no handover, no invoice, no timesheet line
+function sd_ctr_started($c) {
+  if (!empty($c['handover'])) return 'سُلّمت المعدة بمحضر';
+  if (function_exists('inv_of_contract') || is_file(__DIR__ . '/inv-lib.php')) { require_once __DIR__ . '/inv-lib.php'; if (inv_of_contract($c['id'])) return 'صدرت له فاتورة شهرية'; }
+  $M = sd_ctr_money($c); if ($M['inv']) return 'صدرت له فاتورة ' . array_key_first($M['inv']);
+  foreach (sigma_json('ts.json') as $t) if (($t['ctr'] ?? '') === $c['id'] || (($t['qid'] ?? '') !== '' && $t['qid'] === $c['qid'])) return 'سُجّلت عليه ساعات في التايم شيت';
+  return '';
+}
