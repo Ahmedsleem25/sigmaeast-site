@@ -31,6 +31,14 @@ $img = function ($k, $kl) use ($s, $hid, $ro) { $x = $s[$k]; ob_start(); ?>
 <div class="form w4"><label>مدة الإنذار قبل الإنهاء (يوم)<input name="end_notice" type="number" min="1" max="90" inputmode="numeric" value="<?= e($s['end_notice']) ?>" placeholder="متاحة = البند لا يظهر"></label></div>
 <p class="mu" style="font-size:13px">يظهر البند في العقود الجديدة فقط بعد كتابة المدة، والعقود التي صدرت قبل ذلك تبقى كما هي. لتغيير الصيغة نفسها تواصل معنا.</p></section>
 <?php if (!$ro): ?><div class="acts" style="margin-bottom:18px"><button>حفظ بيانات الشركة</button></div><?php endif; ?></form>
+<?php require_once __DIR__ . '/../../api/smtp-lib.php'; $smc = smtp_cfg(); $smOn = smtp_on(); ?>
+<section class="card" id="smtp"><h2>إرسال الإيميلات للعملاء <span class="mu"><?= $smOn ? 'من صندوق البريد <span class="en">' . e($smc['user']) . '</span>' : 'من خادم الموقع (قد يصل إلى الرسائل غير المرغوب فيها)' ?></span></h2>
+<p class="mu" style="margin:0 0 10px;font-size:13.5px">العروض والعقود ورموز الدخول والتايم شيت تُرسل من صندوق بريد الشركة نفسه بعد كتابة كلمة مروره هنا، فتصل كرسالة موقعة من نطاق sigmaeast.com. كلمة المرور تُحفظ في ملف خاص على الخادم ولا تظهر مرة أخرى.</p>
+<?php if ($smc['last']): ?><p style="margin:0 0 10px;font-size:13.5px">آخر محاولة: <?= ard(substr($smc['last']['at'], 0, 10)) ?> <span class="en"><?= e(substr($smc['last']['at'], 11, 5)) ?></span> · <?= $smc['last']['ok'] ? 'أُرسلت' : '<b style="color:#b42318">لم تُرسل: ' . e($smc['last']['err']) . '</b>' ?></p><?php endif; ?>
+<?php if (!$ro): ?><form method="post" class="form w4" style="align-items:end"><?= $hid('st_smtp') ?><label>صندوق البريد<input name="user" type="email" dir="ltr" maxlength="120" value="<?= e($smc['user'] ?: (sd_co('mail') ?: SD_MAIL)) ?>" required></label>
+<label>كلمة مرور صندوق البريد<input name="pass" type="password" autocomplete="new-password" placeholder="<?= $smOn ? 'محفوظة، اتركها فارغة للإبقاء عليها' : 'كلمة مرور البريد من Hostinger' ?>"<?= $smOn ? '' : ' required' ?>></label>
+<div class="acts"><button class="sm">حفظ</button><?php if ($smOn): ?> <button class="s sm dg" name="off" value="1" formnovalidate>إيقاف والإرسال من خادم الموقع</button><?php endif; ?></div></form>
+<form method="post" class="form w4" style="align-items:end;margin-top:12px"><?= $hid('st_mailtest') ?><label class="w2">إرسال إيميل تجريبي إلى (بريدك أنت)<input name="to" type="email" dir="ltr" maxlength="120" required placeholder="name@example.com"></label><div class="acts"><button class="s sm">إرسال إيميل تجريبي</button></div></form><?php endif; ?></section>
 <section class="card"><h2>الختم والتوقيع <span class="mu">ملفات خاصة على الخادم، لا رابط عام لها، وتظهر أسفل الأوراق فقط</span></h2>
 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px"><?= $img('seal', 'ختم الشركة') . $img('sig', 'التوقيع المعتمد') ?></div></section>
 </main>

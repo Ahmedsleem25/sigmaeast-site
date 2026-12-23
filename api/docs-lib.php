@@ -104,21 +104,55 @@ function sd_contract_url($cid) { return SIGMA_SITE . '/contract/?id=' . rawurlen
 function sd_mtok($scope, $email) { return substr(hash_hmac('sha256', 'mail:' . $scope . ':' . strtolower(trim((string)$email)), sigma_secret()), 0, 32); }
 function sd_mask($m) { [$u, $d] = array_pad(explode('@', (string)$m, 2), 2, ''); return mb_substr($u, 0, 2) . '•••@' . $d; }
 function sd_email_ok($m) { return (bool)filter_var(trim((string)$m), FILTER_VALIDATE_EMAIL); }
-function sd_mail($to, $subject, $body, $meta = null) {
+function sd_mail($to, $subject, $body, $meta = null, $html = null) {
   if (!sd_email_ok($to)) return false;
-  if ($meta !== null) { require_once __DIR__ . '/maillog-lib.php'; $ok = sd_mail_send($to, $subject, $body); ml_add($to, $subject, $ok, $meta); return $ok; }
-  return sd_mail_send($to, $subject, $body);
+  if ($meta !== null) { require_once __DIR__ . '/maillog-lib.php'; $ok = sd_mail_send($to, $subject, $body, $html); ml_add($to, $subject, $ok, $meta + ($ok ? [] : ['err' => $GLOBALS['SD_MAIL_ERR'] ?? ''])); return $ok; }
+  return sd_mail_send($to, $subject, $body, $html);
 }
-function sd_mail_send($to, $subject, $body) {
+// $html: a ready HTML version (the approval e-mails, 23 Dec 2026); otherwise the plain body is laid out in the standard letter
+function sd_mail_send($to, $subject, $body, $html = null) {
+  $GLOBALS['SD_MAIL_ERR'] = '';
   $sig = sd_sig_text(); $main = str_ends_with($body, $sig) ? rtrim(substr($body, 0, -strlen($sig))) : $body;
-  $html = sd_mail_html($main, str_ends_with($body, $sig));
+  $html ??= sd_mail_html($main, str_ends_with($body, $sig));
   $log = getenv('SIGMA_MAIL_LOG'); // local tests only: the message is written to a file instead of sent
-  if ($log) { file_put_contents($log, json_encode(['to' => $to, 's' => $subject, 'b' => $body, 'h' => $html], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); return true; }
-  $from = sd_co('mail') ?: SD_MAIL; $bd = 'sg' . bin2hex(random_bytes(8));
+  if ($log && !getenv('SIGMA_SMTP_TEST')) { file_put_contents($log, json_encode(['to' => $to, 's' => $subject, 'b' => $body, 'h' => $html], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); return true; }
+  require_once __DIR__ . '/smtp-lib.php';
+  $from = smtp_on() ? smtp_cfg()['user'] : (sd_co('mail') ?: SD_MAIL); $bd = 'sg' . bin2hex(random_bytes(8));
   $h = 'From: =?UTF-8?B?' . base64_encode(sd_co('co_ar') . ' · إدارة العقود') . "?= <$from>\r\nReply-To: $from\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$bd\"\r\n";
   $m = "--$bd\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($body))
     . "--$bd\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$bd--\r\n";
-  return @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $m, $h);
+  $subj = '=?UTF-8?B?' . base64_encode($subject) . '?=';
+  if (smtp_on()) { [$ok, $err] = smtp_send($to, $subj, $m, $h); smtp_note_result($ok, $err); $GLOBALS['SD_MAIL_ERR'] = $err; return $ok; }
+  $ok = @mail($to, $subj, $m, $h, '-f' . $from); if (!$ok) $GLOBALS['SD_MAIL_ERR'] = 'خادم الموقع لم يقبل الرسالة'; return $ok;
+}
+// approval e-mail laid out like a formal invitation (Ahmed, 23 Dec 2026: «الايميل يصل مثل ايميل البواني بنفس التصميم علي هويه سجما»):
+// logo header, title, the document number in a highlighted box, an «مهم» line, a short intro, one clear button, what the approver needs,
+// a check link, the contact block, the signature and a footer with the logo and the site.
+function sd_mail_card($k) {
+  $e = fn($v) => htmlspecialchars((string)$v, ENT_QUOTES, 'UTF-8'); $mail = sd_co('mail') ?: SD_MAIL; $F = 'font-family:Tahoma,Arial,sans-serif';
+  $logo = '<img src="' . SIGMA_SITE . '/mail-logo.png" width="150" alt="سجما" style="display:block;border:0;width:150px;height:auto">';
+  $need = $k['need'] ?? ''; $imp = $k['important'] ?? '';
+  return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' . $e($k['title']) . '</title></head>'
+    . '<body style="margin:0;padding:0;background:#eef1f5"><div dir="rtl" style="max-width:640px;margin:0 auto;padding:24px 12px">'
+    . '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #dfe4ec;border-radius:12px;overflow:hidden">'
+    . '<tr><td style="padding:22px 28px;border-bottom:4px solid #F58921;text-align:right">' . $logo . '</td></tr>'
+    . '<tr><td style="padding:26px 28px 6px;text-align:right;' . $F . ';color:#1d2433">'
+    . '<h1 style="margin:0 0 18px;font-size:21px;line-height:1.5;color:#0f2340">' . $e($k['title']) . '</h1>'
+    . '<div style="background:#fff5eb;border:1px solid #f7c58f;border-inline-start:5px solid #F58921;border-radius:8px;padding:14px 18px;margin:0 0 16px">'
+    . '<div style="font-size:13px;color:#7a4a12">' . $e($k['ref_label']) . '</div><div dir="ltr" style="font-size:22px;font-weight:bold;letter-spacing:1px;color:#0f2340;text-align:right;margin:4px 0">' . $e($k['ref']) . '</div>'
+    . '<div style="font-size:13px;color:#5a6272">' . $e($k['hint']) . '</div></div>'
+    . ($imp !== '' ? '<p style="margin:0 0 16px;font-size:14px;line-height:1.8"><b style="color:#b42318">مهم:</b> ' . $e($imp) . '</p>' : '')
+    . '<p style="margin:0 0 20px;font-size:15px;line-height:1.9">' . nl2br($e($k['intro']), false) . '</p>'
+    . '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 22px"><tr><td style="background:#0f2340;border-radius:8px"><a href="' . $e($k['url']) . '" style="display:inline-block;padding:14px 34px;' . $F . ';font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none">' . $e($k['btn']) . '</a></td></tr></table>'
+    . ($need !== '' ? '<p style="margin:0 0 14px;font-size:14px;line-height:1.8;color:#1d2433"><b>عند الموافقة ستحتاجون إلى:</b> ' . $e($need) . '</p>' : '')
+    . '<p style="margin:0 0 20px;font-size:13.5px;line-height:1.8;color:#5a6272">للتأكد أن المستند صادر من سجما، أدخلوا رقمه في <a href="' . SIGMA_SITE . '/verify/" style="color:#c2541a">صفحة التحقق</a>.</p>'
+    . '<div style="background:#f6f8fb;border-radius:8px;padding:14px 18px;margin:0 0 18px;font-size:14px;line-height:1.9">'
+    . '<b style="color:#0f2340">للتواصل مع إدارة العقود</b><br>واتساب: <span dir="ltr">' . $e(sd_co('phone')) . '</span> · هاتف: <span dir="ltr">' . $e(sd_co('tel')) . '</span><br>البريد: <a href="mailto:' . $e($mail) . '" style="color:#0f2340">' . $e($mail) . '</a></div>'
+    . '<p style="margin:0 0 6px;font-size:12.5px;color:#8a909c">هذه رسالة صادرة من نظام سجما إلى البريد الرسمي المسجل لديكم، وللاستفسار تواصلوا معنا على الأرقام أعلاه.</p>'
+    . '<p style="margin:16px 0 22px;font-size:14px;line-height:1.8">مع خالص التحية،<br><b style="color:#0f2340">إدارة العقود</b><br>' . $e(sd_co('co_ar')) . '</p></td></tr>'
+    . '<tr><td style="background:#0f2340;padding:18px 28px;text-align:center;' . $F . '"><div style="font-size:12.5px;color:#c9d2df;line-height:1.9">© ' . date('Y') . ' ' . $e(sd_co('co_ar'))
+    . '<br><a href="' . SIGMA_SITE . '" style="color:#F58921;text-decoration:none">www.sigmaeast.com</a></div></td></tr>'
+    . '</table></div></body></html>';
 }
 // the formal signature of every e-mail the site sends to clients: Sigma logo, signed by the contracts department
 function sd_sig_text() { return "\n\n--\nمع خالص التحية،\nإدارة العقود\n" . sd_co('co_ar') . "\nواتساب: " . sd_co('phone') . ' · هاتف: ' . sd_co('tel') . "\n" . (sd_co('mail') ?: SD_MAIL) . " · www.sigmaeast.com"; }
@@ -140,12 +174,20 @@ function sd_mail_foot() { return sd_sig_text(); }
 function sd_send_quote($id, $ver) {
   $b = 'السلام عليكم ' . ($ver['req']['name'] ?? '') . "،\n\nهذا عرض السعر رقم " . $ver['req']['no'] . ' (النسخة ' . $ver['v'] . ') بإجمالي ' . qs_money($ver['T']['total']) . " ريال شامل الضريبة.\n\nللاطلاع على العرض والموافقة عليه أو طلب تعديل رسمي:\n" . sd_quote_mlink($id, $ver)
     . "\n\nالموافقة على العرض تتم من هذا الرابط فقط، وتُسجل باسم المعتمد ووقت الموافقة ورقم النسخة على هذا البريد الرسمي، وتُعد اعتماداً للعرض. العرض صالح حتى " . sd_exp($ver) . '.' . sd_mail_foot();
-  return sd_mail($ver['req']['email'], 'عرض سعر رقم ' . $ver['req']['no'] . ' من ' . sd_co('co_ar'), $b, ['kind' => 'quote', 'no' => $ver['req']['no'], 'qid' => $id, 'link' => sigma_quote_url($id)]);
+  $html = sd_mail_card(['title' => 'طلب الموافقة على عرض السعر', 'ref_label' => 'رقم عرض السعر', 'ref' => $ver['req']['no'], 'hint' => 'النسخة ' . $ver['v'] . ' · احتفظوا بهذا الرقم، فهو مكتوب في العرض وفي صفحة التحقق.',
+    'important' => 'العرض صالح حتى ' . sd_exp($ver) . '، والموافقة تتم من الزر أدناه فقط وتُسجّل على هذا البريد الرسمي.',
+    'intro' => 'السلام عليكم ' . ($ver['req']['name'] ?? '') . "،\nأرسلت إليكم " . sd_co('co_ar') . ' عرض السعر رقم ' . $ver['req']['no'] . ' بإجمالي ' . qs_money($ver['T']['total']) . ' ريال شامل الضريبة. يمكنكم من الصفحة نفسها الاطلاع على كل بند وسعره والموافقة على العرض أو طلب تعديل رسمي.',
+    'btn' => 'مراجعة العرض والموافقة عليه', 'url' => sd_quote_mlink($id, $ver), 'need' => 'اسم المعتمد وصفته، وصورة من السجل التجاري والعنوان الوطني وشهادة ضريبة القيمة المضافة (PDF أو صورة).']);
+  return sd_mail($ver['req']['email'], 'عرض سعر رقم ' . $ver['req']['no'] . ' من ' . sd_co('co_ar'), $b, ['kind' => 'quote', 'no' => $ver['req']['no'], 'qid' => $id, 'link' => sigma_quote_url($id)], $html);
 }
 function sd_send_contract($c) {
   $b = 'السلام عليكم ' . ($c['req']['name'] ?? '') . "،\n\nهذا عقد التأجير رقم " . $c['no'] . ' المرتبط بعرض السعر رقم ' . $c['qno'] . ' بإجمالي ' . qs_money($c['T']['total']) . " ريال شامل الضريبة.\n\nللاطلاع على العقد والموافقة عليه:\n" . sd_contract_mlink($c)
     . "\n\nالموافقة على العقد تتم من هذا الرابط فقط، وتُسجل باسم المعتمد ووقت الموافقة على هذا البريد الرسمي، وتُعد اعتماداً للعقد. ويمكنكم أيضاً رفع نسخة مختومة وموقعة من الرابط نفسه." . sd_mail_foot();
-  return sd_mail($c['req']['email'], 'عقد تأجير رقم ' . $c['no'] . ' من ' . sd_co('co_ar'), $b, ['kind' => 'contract', 'no' => $c['no'], 'ctr' => $c['id'], 'qid' => $c['qid'], 'link' => sd_contract_url($c['id'])]);
+  $html = sd_mail_card(['title' => 'طلب الموافقة على عقد التأجير', 'ref_label' => 'رقم العقد', 'ref' => $c['no'], 'hint' => 'مرتبط بعرض السعر رقم ' . $c['qno'] . ' · احتفظوا بهذا الرقم، فهو مكتوب في العقد وفي صفحة التحقق.',
+    'important' => 'الموافقة على العقد تتم من الزر أدناه فقط، وتُسجّل باسم المعتمد ووقت الموافقة على هذا البريد الرسمي، ويصبح العقد سارياً بها.',
+    'intro' => 'السلام عليكم ' . ($c['req']['name'] ?? '') . "،\nأرسلت إليكم " . sd_co('co_ar') . ' عقد التأجير رقم ' . $c['no'] . ' بإجمالي ' . qs_money($c['T']['total']) . ' ريال شامل الضريبة، ببنود عرض السعر الذي وافقتم عليه وأسعاره ومعداته.',
+    'btn' => 'مراجعة العقد والموافقة عليه', 'url' => sd_contract_mlink($c), 'need' => 'اسم المعتمد وصفته فقط. ويمكنكم أيضاً تنزيل العقد ورفع نسخة مختومة وموقعة من الصفحة نفسها.']);
+  return sd_mail($c['req']['email'], 'عقد تأجير رقم ' . $c['no'] . ' من ' . sd_co('co_ar'), $b, ['kind' => 'contract', 'no' => $c['no'], 'ctr' => $c['id'], 'qid' => $c['qid'], 'link' => sd_contract_url($c['id'])], $html);
 }
 
 const SD_C_ST = ['issued' => ['صادر بانتظار توقيع العميل', 'wr'], 'uploaded' => ['رفع العميل النسخة الموقعة، بانتظار المراجعة', 'pr'], 'rejected' => ['رُفضت النسخة الموقعة، بانتظار نسخة جديدة', 'dg'], 'active' => ['معتمد وساري', 'ok'], 'ended' => ['منتهي بسبب خلاف', 'dg'], 'void' => ['ملغي', 'plain']];

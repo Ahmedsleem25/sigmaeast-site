@@ -990,7 +990,7 @@ foreach ($lgShow as $lgp): $lc = $lgCtr[$lgp['lc'] ?? ''] ?? null; ?><tr>
 <div class="sum"><span class="mu">قبل الضريبة <b class="num" id="tSub" style="color:var(--ink)">—</b> · الضريبة <b class="num" id="tVat" style="color:var(--ink)">—</b></span><span>الإجمالي <b class="num big" id="tTot">—</b> ريال</span></div>
 <p class="acts" style="margin:18px 0 0"><button>حفظ عرض السعر</button>
 <?php if ($saved && $issuedV): ?><a class="btn s" href="<?= e($url) ?>" target="_blank" rel="noopener">فتح نسخة العميل / حفظ PDF</a>
-<?php if ($waTo): ?><a class="btn wa" id="waSend" href="https://wa.me/<?= e($waTo) ?>?text=<?= rawurlencode($waMsg) ?>" target="_blank" rel="noopener">أرسل النسخة <?= (int)$issuedV['v'] ?> للعميل على واتساب</a><?php endif; ?>
+<?php if ($waTo && empty($issuedV['req']['email'])): ?><a class="btn wa" id="waSend" href="https://wa.me/<?= e($waTo) ?>?text=<?= rawurlencode($waMsg) ?>" target="_blank" rel="noopener">أرسل النسخة <?= (int)$issuedV['v'] ?> للعميل على واتساب</a><?php endif; ?>
 <?php elseif ($saved): ?><span class="mu" style="align-self:center">حُفظت المسودة. اعتمدها وأصدر نسخة للعميل من القسم تحت ليظهر الرابط وزر الواتساب.</span>
 <?php else: ?><span class="mu" style="align-self:center">احفظ البنود أولاً، ثم أصدر نسخة للعميل.</span><?php endif; ?></p>
 </form>

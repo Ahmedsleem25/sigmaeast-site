@@ -15,7 +15,7 @@ function ml_add($to, $subject, $ok, $m = []) {
   if ($cl === '' && !empty($m['qid']) && function_exists('crm_req_meta')) $cl = (string)(crm_req_meta()[$m['qid']]['client'] ?? '');
   $rec = ['at' => date('c'), 'kind' => isset(ML_KIND[$m['kind'] ?? '']) ? $m['kind'] : 'other', 'from' => sd_co('mail') ?: SD_MAIL, 'to' => (string)$to, 's' => (string)$subject,
     'ok' => (bool)$ok, 'by' => $me !== '' ? $me : (($m['kind'] ?? '') === 'code' ? 'العميل' : 'النظام'), 'no' => (string)($m['no'] ?? ''), 'ctr' => (string)($m['ctr'] ?? ''),
-    'qid' => (string)($m['qid'] ?? ''), 'cl' => $cl, 'link' => (string)($m['link'] ?? ''), 'ym' => (string)($m['ym'] ?? '')];
+    'qid' => (string)($m['qid'] ?? ''), 'cl' => $cl, 'link' => (string)($m['link'] ?? ''), 'ym' => (string)($m['ym'] ?? '')] + (!$ok && !empty($m['err']) ? ['err' => mb_substr((string)$m['err'], 0, 160)] : []);
   sigma_append('maillog.jsonl', $rec);
   return $rec;
 }

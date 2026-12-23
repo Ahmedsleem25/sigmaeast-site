@@ -43,7 +43,8 @@ $fem = crm_req_meta()[$qid]['email'] ?? ($R['email'] ?? ''); $fmails = $fst['mai
 <?php if ($fctr): ?><p>العقد <a href="?p=ctr&c=<?= e($fctr['id']) ?>"><b class="num"><?= e($fctr['no']) ?></b></a> · <span class="pill <?= SD_C_ST[$fctr['state']][1] ?>"><?= SD_C_ST[$fctr['state']][0] ?></span></p>
 <?php elseif ($fcanCtr): ?><form method="post" class="form" style="align-items:end"><?= $hid('c_issue') ?><input type="hidden" name="id" value="<?= e($qid) ?>">
 <label>لغة العقد<select name="lang"><option value="ar">عربي</option><option value="en">إنجليزي</option><option value="both">عربي وإنجليزي في ملف واحد (العربي هو المعتمد)</option></select></label>
-<div class="acts"><button>إصدار عقد التأجير</button></div></form><p class="mu" style="margin:4px 0 0;font-size:13px">ينقل بنود النسخة <?= (int)$flat['v'] ?> وأسعارها ومعداتها بأكوادها وأرقام هيكلها كما هي، ويذكر رقم العرض في بطاقة العقد وتمهيده.</p>
+<label class="w2">الإيميل الرسمي للعميل (يُرسل إليه العقد، والموافقة منه فقط)<input type="email" name="email" dir="ltr" maxlength="120" required value="<?= e(($flat['req']['email'] ?? '') ?: $fem) ?>"></label>
+<div class="acts"><button>إصدار العقد وإرساله للموافقة</button></div></form><p class="mu" style="margin:4px 0 0;font-size:13px">يصل العقد إلى الإيميل بزر «مراجعة العقد والموافقة عليه»، ولا موافقة على العقد من واتساب. ينقل بنود النسخة <?= (int)$flat['v'] ?> وأسعارها ومعداتها بأكوادها وأرقام هيكلها كما هي، ويذكر رقم العرض في بطاقة العقد وتمهيده.</p>
 <?php else: ?><p class="mu">إصدار العقد من صلاحية مسؤول العقود.</p><?php endif; ?>
 <?php else: ?><p class="mu" style="margin:0 0 12px">زر «إصدار عقد التأجير» يتفعل بعد موافقة العميل على آخر نسخة من رابط العرض.</p><?php endif; ?>
 
@@ -60,6 +61,7 @@ $fem = crm_req_meta()[$qid]['email'] ?? ($R['email'] ?? ''); $fmails = $fst['mai
 <div class="form">
 <?php foreach (SD_CHK_EQ + SD_CHK_OP + (array_filter($feq, 'fl_is_vehicle') ? SD_CHK_VEH + SD_CHK_VDR : []) as $k => $n): ?><label><?= e($n[0]) ?><select name="dst[<?= $k ?>]"><?php foreach (SD_DOC_ST as $sk => $sn) echo '<option value="' . $sk . '"' . (($fst['dst'][$k] ?? 'del') === $sk ? ' selected' : '') . '>' . $sn[0] . '</option>'; ?></select></label><?php endforeach; ?>
 <label>لغة العرض<select name="lang"><option value="ar"<?= $fst['lang'] === 'ar' ? ' selected' : '' ?>>عربي</option><option value="en"<?= $fst['lang'] === 'en' ? ' selected' : '' ?>>إنجليزي</option></select></label>
+<label>طريقة الإرسال والموافقة<select name="via"><option value="email"<?= ($flat['via'] ?? 'email') !== 'wa' || $fem !== '' ? ' selected' : '' ?>>على الإيميل الرسمي (الموافقة من الرابط في الإيميل)</option><option value="wa"<?= $fem === '' ? ' selected' : '' ?>>على واتساب (الموافقة من الرابط في الرسالة)</option></select></label>
 </div>
 <p class="mu" style="font-size:13px">النسخة تُثبَّت ببنودها الحالية وختم وتوقيع الإعدادات وبصمة، ولا تتغير بعد إصدارها. أي تعديل لاحق يصدر نسخة جديدة برقم جديد.<?= $fctr && $fctr['state'] === 'issued' ? ' سيُلغى العقد غير الموقع ' . e($fctr['no']) . ' تلقائياً.' : '' ?></p>
 <div class="acts"><button><?= $flat ? 'إصدار النسخة ' . ((int)$flat['v'] + 1) : 'اعتماد وإصدار نسخة للعميل' ?></button></div></form>
