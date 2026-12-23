@@ -52,9 +52,9 @@ function fin_board($reqs, $pay, $today) {
   }
   // Qoyod invoices: an invoice is due one month after its date, its quality-of-work retention one year after it (Ahmed, 16 Dec 2026)
   $qy = function_exists('qy_all') ? qy_all() : ['inv' => [], 'cus' => []]; $qyC = function_exists('qy_cids') ? qy_cids($qy) : [];
-  $qyNo = []; foreach ((array)($qy['ctr'] ?? []) as $c) foreach ($c['refs'] ?? [] as $r) $qyNo[$r] = ' · عقد ' . $c['no'];
+  $qyNo = []; $qySc = []; foreach ((array)($qy['ctr'] ?? []) as $c) foreach ($c['refs'] ?? [] as $r) { $qyNo[$r] = ' · عقد ' . $c['no']; if (!empty($c['sc'])) $qySc[$r] = 1; }
   foreach ($qy['inv'] as $i) {
-    if (!empty($i['draft'])) continue;
+    if (!empty($i['draft']) || isset($qySc[$i['ref']])) continue; // a site contract's invoice is counted once, with its contract above
     if (!empty($i['rtn'])) { $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (isset($cls[$cid])) { $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid); $rows[$k]['docs'] = ($rows[$k]['docs'] ?? 0) + 1; } continue; } // returned: no money, the client still listed
     $cno = $qyNo[$i['ref']] ?? ''; $cid = $qy['cus'][$i['code']]['cid'] ?? ''; if (!isset($cls[$cid])) continue; $fq = !empty($i['hand']) ? 'فاتورة ' : 'فاتورة قيود '; // typed on the site, not from Qoyod
     $k = 'c:' . $cid; $row($k, $cls[$cid]['name'], '?p=cl&c=' . $cid);

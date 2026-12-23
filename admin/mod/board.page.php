@@ -22,7 +22,7 @@ $bdName = []; foreach ($reqs as $r) $bdName[$r['id']] = ($r['name'] ?? '') ?: '�
 <section class="bdc" data-col="<?= $ck ?>" aria-label="<?= e($cl) ?>"><h2><?= e($cl) ?> <span class="num"><?= count($cols[$ck]) ?></span><?php if ($sum > 0) echo '<small class="num">' . number_format($sum, 2) . '</small>'; ?></h2>
 <div class="bdl">
 <?php if (!$cols[$ck]) echo '<p class="mu bde">لا توجد طلبات</p>'; foreach ($cols[$ck] as $r): $v = $val($r); $ag = $ageD($r); $ct = bd_contract_of($r['id'], $bdC); ?>
-<article class="bdk" draggable="<?= $ro ? 'false' : 'true' ?>" data-id="<?= e($r['id']) ?>" data-col="<?= $ck ?>" data-money="<?= bd_has_money($quotes[$r['id']] ?? []) ? 1 : 0 ?>">
+<article class="bdk" draggable="<?= $ro ? 'false' : 'true' ?>" data-id="<?= e($r['id']) ?>" data-col="<?= $ck ?>" data-money="<?= bd_has_money($quotes[$r['id']] ?? [], $r['id']) ? 1 : 0 ?>">
 <a href="?q=<?= e($r['id']) ?>"><b><?= e($bdName[$r['id']]) ?></b></a>
 <span class="mu"><?= e(mb_substr($r['equipment'] ?? '', 0, 60)) ?><?= ($r['city'] ?? '') !== '' ? ' · ' . e($r['city']) : '' ?></span>
 <span class="bdm"><?= $v > 0 ? '<b class="num">' . number_format($v, 2) . '</b> ريال' : '<span class="mu">بدون عرض</span>' ?><?= ($r['status'] ?? '') === 'طلب تعديل' ? ' <span class="pill wr">طلب تعديل</span>' : '' ?><?= $ct ? ' <span class="pill ok en">' . e($ct['no']) . '</span>' . ($ck === 'live' ? ' <span class="pill ok">' . (($r['status'] ?? '') === 'تم التسليم' ? 'تم التسليم' : 'مفعّل') . '</span>' : '') : '' ?><span class="w<?= $ck === 'new' && $ag >= 1 ? ' dg' : '' ?>"><?= $ag ? 'من ' . $ag . ' يوم' : 'النهاردة' ?></span></span>

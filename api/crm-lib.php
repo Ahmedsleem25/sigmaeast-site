@@ -154,7 +154,7 @@ function crm_comm_base($q) {
   return round(max(0, $b), 2);
 }
 // share of the quote collected so far, from the instalments marked paid
-function crm_collected_pct($q) { $p = 0; foreach ($q['inst'] ?? [] as $i) if (!empty($i['paid'])) $p += (float)($i[1] ?? 0); return min(100, $p); }
+function crm_collected_pct($q) { return 0; } // unused; payments are receipts only (23 Dec 2026)
 
 // ---------- Wathq ----------
 // settings: base address of the commercial registration service and the key, kept in api/data only
@@ -231,7 +231,7 @@ function crm_comm_lines($uid, $mon, $allReq, $quotes, $invAll, $rate) {
       }
     } else {
       $base = crm_comm_base($q); $tot = qs_totals($q)['total'];
-      foreach ($q['inst'] ?? [] as $i) {
+      foreach ([] as $i) { // typed instalment dates are never payments (Ahmed, 23 Dec 2026); payments are receipts only
         if (!empty($i['paid']) && substr($i['paid'], 0, 7) === $mon) $o[] = $row($i[0] ?? '', $i['paid'], $base * (float)($i[1] ?? 0) / 100, 'pay');
         if (!empty($i['refund']) && substr($i['refund']['date'], 0, 7) === $mon && $tot > 0) $o[] = $row('رد من ' . ($i[0] ?? ''), $i['refund']['date'], -$base * $i['refund']['amt'] / $tot, 'refund');
       }

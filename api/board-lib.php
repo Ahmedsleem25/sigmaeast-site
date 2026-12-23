@@ -31,4 +31,5 @@ function bd_check($r, $to, $ctrs, $confirmed, $money = false) { // $money: the r
   if ((in_array($to, BD_GUARD, true) || in_array($from, BD_GUARD, true) || $money) && !$confirmed) return [false, 'confirm'];
   return [true, ''];
 }
-function bd_has_money($q) { foreach ((array)($q['inst'] ?? []) as $p) if (($p['paid'] ?? '') !== '') return true; return false; }
+// money received on the request: receipts on its contract's invoices only (Ahmed, 23 Dec 2026: «لا يدفع شي انا من خلال الادمن اسجل الدفع»)
+function bd_has_money($q, $qid = '') { if ($qid === '' || !function_exists('sd_contract_of')) return false; $c = sd_contract_of($qid); return $c && sd_ctr_money($c)['paid'] > 0.009; }

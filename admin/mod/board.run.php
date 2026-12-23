@@ -9,7 +9,7 @@ if ($act === 'board_move') {
   if (!$bR) $msg = 'الطلب غير موجود.';
   else {
     $bR['status'] = sigma_status_of($bid); $bC = sd_contracts();
-    [$okM, $why] = bd_check($bR, $to, $bC, !empty($_POST['confirm']), bd_has_money(sigma_json('quotes.json')[$bid] ?? []));
+    [$okM, $why] = bd_check($bR, $to, $bC, !empty($_POST['confirm']), bd_has_money(sigma_json('quotes.json')[$bid] ?? [], $bid));
     if (!$okM) { $msg = $why === 'confirm' ? 'هذا النقل يحتاج إلى تأكيد. اضغط «تأكيد النقل».' : $why; if ($why === 'confirm') $GLOBALS['BD_ASK'] = ['id' => $bid, 'to' => $to]; }
     else {
       $fromL = BD_COLS[bd_col($bR, $bC)][0] ?? ''; sigma_status_set($bid, BD_COLS[$to][1], null, sg_me()['name'] ?? $who, 'لوحة العمل');

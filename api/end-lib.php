@@ -18,9 +18,10 @@ function end_summary($c, $date) {
     if (!$open) foreach (ho_list($c) as $h) if ($h['eq'] === $k && $h['dir'] === 'in') $back = $h;
     $mach[] = ['eq' => $k, 'name' => $r['name'] ?? '', 'out' => $open ? $open['date'] : '', 'back' => $back ? $back['date'] : '', 'held' => !empty($c['end']['held'][$k]), 'issues' => $back['issues'] ?? []];
   }
-  $q = sigma_json('quotes.json')[$c['qid']] ?? null; $tot = $q ? qs_totals($q)['total'] : (float)$c['T']['total']; $inst = ['due' => [], 'later' => [], 'nodate' => []];
-  foreach (($q['inst'] ?? $c['q']['inst'] ?? []) as $p) if (empty($p['paid'])) {
-    $row = ['label' => $p[0], 'amt' => round($tot * $p[1] / 100, 2), 'due' => $p['due'] ?? ''];
+  // the contract's own instalments; what is still open comes from the receipts only (Ahmed, 23 Dec 2026: «لا يدفع شي انا من خلال الادمن اسجل الدفع»)
+  $inst = ['due' => [], 'later' => [], 'nodate' => []];
+  foreach (sd_ctr_inst($c) as $x) if ($x['left'] > 0.009) {
+    $row = ['label' => $x['label'], 'amt' => $x['left'], 'due' => $x['due']];
     $inst[$row['due'] === '' ? 'nodate' : ($row['due'] <= $date ? 'due' : 'later')][] = $row;
   }
   $invs = [];

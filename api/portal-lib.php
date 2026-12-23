@@ -17,11 +17,11 @@ function pt_signed_in($c) {
 // the statement: instalments of the linked quote, the contract's invoices, totals, overdue
 function pt_statement($c, $today = null) {
   $today = $today ?: date('Y-m-d'); $rows = [];
-  $q = sigma_json('quotes.json')[$c['qid']] ?? null; $tot = $q ? qs_totals($q)['total'] : (float)$c['T']['total'];
   $invs = function_exists('inv_of_contract') ? inv_of_contract($c['id']) : [];
-  if (!$invs) foreach (($q['inst'] ?? $c['q']['inst'] ?? []) as $p) { // billed by instalments
-    $amt = round($tot * $p[1] / 100, 2); $paid = !empty($p['paid']); $due = $p['due'] ?? '';
-    $rows[] = ['what' => 'دفعة «' . $p[0] . '»', 'due' => $due, 'amt' => $amt, 'paid' => $paid ? $amt : 0, 'rem' => $paid ? 0 : $amt, 'paid_on' => $p['paid'] ?? '', 'late' => !$paid && $due !== '' && $due < $today ? (int)round((strtotime($today) - strtotime($due)) / 86400) : 0];
+  // billed by instalments: the contract's own amounts, paid only by the receipts Sigma records (Ahmed, 23 Dec 2026)
+  if (!$invs) foreach (sd_ctr_inst($c, null, $today) as $x) {
+    $pd = round($x['amount'] - $x['left'], 2);
+    $rows[] = ['what' => 'دفعة «' . $x['label'] . '»', 'due' => $x['due'], 'amt' => $x['amount'], 'paid' => $pd, 'rem' => $x['left'], 'paid_on' => $x['paid'], 'late' => $x['left'] > 0.009 && $x['due'] !== '' && $x['due'] < $today ? (int)round((strtotime($today) - strtotime($x['due'])) / 86400) : 0];
   }
   foreach ($invs as $i) if (in_array($i['state'], ['issued', 'part', 'paid'], true)) {
     $t = (float)($i['T']['total'] ?? 0); $pd = inv_paid_sum($i); $rem = round(max(0, $t - $pd), 2);
