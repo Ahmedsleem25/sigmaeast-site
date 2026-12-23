@@ -382,55 +382,41 @@ footer .fwarn{font-size:13px;opacity:.8;margin:10px 0 0}
 @media(max-width:640px){footer .fg{grid-template-columns:1fr;text-align:center;gap:30px}footer ul{justify-items:center}footer .fcerts,footer .fsoc{justify-content:center}footer .lg{flex-direction:column;align-items:center}}
 </style>
 <style id="reel">
-/* «شكل الفيديو بألوان سجما» (Ahmed, 23 Dec 2026: «الوان سجما مع نفس شكل الفيديو»): dark page like the reel, Sigma orange in place of its green, pill buttons and tabs, rounded dark cards, soft orange glow, cards rise in as you scroll, the steps line fills as you read. Same sections, same order, same words. No motion in the quote form. */
-:root{color-scheme:dark;--ink:#f3f4f6;--gr:#1b1d21;--ln:#ffffff1a;--tx:#b9bcc2;--mu:#8d9198;--bg0:#0c0d0f;--bg1:#121316;--cd:#191b1f;--cd2:#212429;--l2:#ffffff2b;--k:#141517}
-body{background:var(--bg0);color:var(--ink)}
-::selection{background:#F5892155}
-.sec{background:var(--bg0)}.sec.g{background:var(--bg1)}
-.k{gap:8px;font-size:14px;color:var(--or);border:1px solid var(--ln);border-radius:999px;padding:4px 14px 4px 12px;background:#ffffff08}
-.k::before{width:8px;height:8px;border-radius:50%;background:var(--or);box-shadow:0 0 10px var(--or)}
-h2{letter-spacing:-.01em}
+/* «شكل الفيديو بألوان سجما» (Ahmed, 23 Dec 2026): the reel's shapes (pill buttons and tabs, rounded cards, one large machine beside the headline, the quote card as one bar, cards that rise in, a steps line that fills) on Sigma's white base with the orange accent (his «اللون الاساسي الابيض»). Official Shantui/SANY photos, all on one 800×500 frame (his «بنفس الحجم»). Same sections and order, without the repeated ones (his «ولا تكرر الاقسام»). No motion in the quote form. */
+:root{--cd:#fff;--sf:#F7F7F8;--sh:0 1px 2px #1415170a,0 8px 24px #1415170d}
+.sec.g{background:var(--sf)}
+.k{gap:8px;font-size:14px;border:1px solid #F5892140;border-radius:999px;padding:4px 14px 4px 12px;background:#F589210d}
+.k::before{width:8px;height:8px;border-radius:50%;background:var(--or);box-shadow:0 0 0 4px #F5892126}
 .btn,.top .btn,.eq .ac .btn,.mbar .btn,.hs-q,.qf .add{border-radius:999px}
-.btn{color:var(--k)}
-.btn:hover{background:#ff9d3f}
-.btn.d{background:var(--cd2);color:#fff;box-shadow:inset 0 0 0 1px var(--l2)}.btn.d:hover{background:#2c3036}
-.btn.w{color:#fff}
-.btn.o{color:#fff;box-shadow:inset 0 0 0 1.5px var(--l2)}.btn.o:hover{background:#ffffff10;box-shadow:inset 0 0 0 1.5px var(--or)}
-.hint,.hd p{color:var(--mu)}
+.btn.o:hover{background:#1415170a}
 
-/* top bar + header: a dark floating bar like the reel */
-.tb{background:#08090a;color:#9da1a8;border-bottom:1px solid var(--ln)}
-.top{background:#0c0d0fd9;border-bottom:1px solid var(--ln);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
-.top .logo{display:block;background:#fff;border-radius:12px;padding:3px 10px}
-.top .logo img{height:46px}
-.nav a{color:#d5d7db;border-radius:999px}.nav a:hover{background:#ffffff12;color:#fff}
-.lang{background:transparent;border:1px solid var(--l2);color:#fff;border-radius:999px}.lang:hover{border-color:var(--or)}
-.mb{background:transparent;border:1px solid var(--l2);color:#fff;border-radius:12px}
-@media(max-width:1060px){.nav{background:#0c0d0f;border-bottom:1px solid var(--ln)}}
+/* header: white, blurred, pill links */
+.top{background:#ffffffe6;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.nav a{border-radius:999px}
+.lang,.mb{border-radius:999px}
 
-/* hero: big headline, pill tabs, the machine large on the side, the quote card as one bar under it */
-.hero{background:var(--bg0)}
-.hero .bg{background:radial-gradient(760px 460px at 78% 42%,#F5892133,transparent 65%),radial-gradient(900px 520px at 10% 120%,#F589211f,transparent 60%),var(--bg0)}
-.hero .road{height:6px;opacity:.75}
-.hero .loc{border-radius:999px;background:#ffffff0a;border-color:var(--ln)}
+/* hero: white with a soft orange glow, big headline, pill tabs, the machine large beside it, the quote card as one bar */
+.hero{background:#fff;color:var(--ink);border-bottom:1px solid var(--ln)}
+.hero .bg{background:radial-gradient(720px 440px at 22% 46%,#F589211f,transparent 68%),radial-gradient(600px 380px at 95% 110%,#F5892114,transparent 60%),#fff}
+.hero .road{height:6px;opacity:.85}
+.hero .loc{color:var(--tx);border-color:var(--ln);border-radius:999px;background:#fff}
+.hero .lead{color:var(--tx)}
+.hero .acts .o{color:var(--ink)}
 .hero h1{letter-spacing:-.015em}
-.cats{gap:6px;background:#ffffff08;border:1px solid var(--ln);border-radius:26px;padding:5px;width:max-content;max-width:100%}
-.cats a{border-radius:999px;background:transparent;border:0;padding:8px 16px;color:#d5d7db;transition:background .25s,color .25s}
+.cats{gap:6px;background:var(--sf);border:1px solid var(--ln);border-radius:26px;padding:5px;width:max-content;max-width:100%}
+.cats a{border-radius:999px;background:transparent;border:0;padding:8px 16px;color:var(--ink);transition:background .25s,color .25s}
 .cats a::before{display:none}
-.cats a:first-child,.cats a:hover,.cats a:focus-visible{background:var(--or);color:var(--k)}
-.cats:hover a:first-child:not(:hover){background:transparent;color:#d5d7db}
-.qcard{background:#15171bf2;color:var(--ink);border:1px solid var(--ln);border-top:0;border-radius:22px;box-shadow:0 24px 60px #0008}
-.qcard>p,.qcard small{color:var(--mu)}
-.qcard label{color:var(--tx)}
-.qcard select,.qcard input{background:#0e0f12;border-color:var(--l2);color:#fff;border-radius:12px}
+.cats a:first-child,.cats a:hover,.cats a:focus-visible{background:var(--or);color:var(--ink)}
+.cats:hover a:first-child:not(:hover){background:transparent}
+.qcard{border-top:0;border:1px solid var(--ln);border-radius:22px;box-shadow:0 18px 50px #1415171a}
+.qcard select,.qcard input{border-radius:12px}
 .qcard select:focus,.qcard input:focus{border-color:var(--or);outline:0}
 @media(min-width:941px){
  .hero .wrap{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);row-gap:30px;padding-bottom:56px}
  .hero .wrap>div:first-child{min-height:clamp(380px,34vw,460px)}
- .hero .mach{inset-inline-end:max(2vw,calc((100vw - 1240px)/2));inset-inline-start:auto;top:clamp(150px,15vw,190px);bottom:auto;width:min(640px,44vw);opacity:1;filter:drop-shadow(0 30px 40px #000c);animation:rlIn 1.1s cubic-bezier(.2,.7,.2,1) .15s both}
+ .hero .mach{inset-inline-end:max(2vw,calc((100vw - 1240px)/2));inset-inline-start:auto;top:clamp(120px,12vw,160px);bottom:auto;width:min(640px,44vw);opacity:1;filter:none;animation:rlIn 1.1s cubic-bezier(.2,.7,.2,1) .15s both}
  .qcard{grid-column:1/-1;display:grid;grid-template-columns:1.15fr 1.45fr 1.1fr 1fr 1fr auto;gap:4px 14px;align-items:end;padding:18px 22px}
- .qcard h2{font-size:19px;margin:0}.qcard>p{grid-row:2;grid-column:1;margin:0;font-size:13.5px;line-height:1.6}
- .qcard h2{grid-row:1;grid-column:1;align-self:end}
+ .qcard h2{grid-row:1;grid-column:1;align-self:end;font-size:19px;margin:0}.qcard>p{grid-row:2;grid-column:1;margin:0;font-size:13.5px;line-height:1.6}
  .qcard label{margin:0;grid-row:1/3}
  .qcard .btn{width:auto;margin:0;grid-row:1/3;align-self:end;padding:0 22px}
  .qcard small{grid-column:1/-1;text-align:end;margin:2px 0 0}
@@ -438,124 +424,88 @@ h2{letter-spacing:-.01em}
 @keyframes rlIn{from{opacity:0;transform:translateX(calc(var(--rl-dir,-1)*90px))}to{opacity:1;transform:none}}
 html[dir=ltr] .hero .mach{--rl-dir:1}
 @media(min-width:941px){html[dir=ltr] .hero .mach{transform:none}}
-@media(max-width:940px){.hero .mach{opacity:.14}.cats{width:auto;border-radius:18px}}
+@media(max-width:940px){.hero .mach{opacity:.1;filter:grayscale(1)}.cats{width:auto}}
 
-/* stats under the hero: one row of large figures, like the reel */
-.stats{background:var(--bg0);border-bottom:1px solid var(--ln)}
-.stats div{border-color:var(--ln)}
-.stats b,.stats b.t{color:#fff}.stats span{color:var(--mu)}
+/* one frame for every machine photo and every icon (his «بنفس الحجم»): white tile, 16:10, the machine standing on the same line */
+.ctg img,.eq .pic img,.hs-sl img,.aboutfig img,.dg .im img{object-fit:contain}
+.ctg button,.eq,.why>div,.yard figure,.wl article,.steps.s6>div,.doc,.tst blockquote,.ptq blockquote{border-radius:20px}
 
 /* equipment type cards */
 .ctg{gap:16px}
-.ctg button{background:var(--cd);border:1px solid var(--ln);border-radius:20px;transition:border-color .25s,box-shadow .25s,transform .25s}
+.ctg button{background:#fff;border:1px solid var(--ln);box-shadow:var(--sh);transition:border-color .25s,box-shadow .25s,transform .25s}
 .ctg button:hover{border-color:#F5892199;transform:translateY(-3px)}
-.ctg button[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 1px var(--or),0 10px 30px #F5892126}
-.ctg img{filter:drop-shadow(0 14px 18px #0009)}
+.ctg button[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 1px var(--or),0 10px 30px #F589211f}
+.ctg img{height:auto;aspect-ratio:16/10;background:linear-gradient(180deg,#fff 60%,var(--sf));border-radius:14px}
 
-/* fleet: dark rounded cards, round arrows */
-.hs{background:linear-gradient(180deg,#1c1f24,#15171b);border:1px solid var(--ln);border-radius:24px}
-.hs-st{background:radial-gradient(60% 70% at 50% 85%,#F5892124,transparent 70%)}
-.hs-sl img{filter:drop-shadow(0 22px 26px #000b)}
-.hs-bar{border-color:var(--ln)}.hs-tx b{color:#fff}.hs-tx span{color:var(--or)}
-.hs-nav button{color:var(--mu)}.hs-dots button{background:#ffffff2e}
-.hs-p{background:#ffffff14;color:#fff}
-.cnav button{width:46px;height:46px;border-radius:50%;border:1px solid var(--l2);background:transparent;color:#fff;transition:background .2s,border-color .2s}
-.cnav button:hover{border-color:var(--or)}.cnav button:last-child{background:var(--or);border-color:var(--or);color:var(--k)}
-.eq{background:var(--cd);border:1px solid var(--ln);border-radius:22px;transition:border-color .25s,transform .25s}
-.eq:hover{border-color:#F5892180;transform:translateY(-3px)}
-.eq .pic{background:radial-gradient(70% 80% at 50% 90%,#F589211c,transparent 70%),var(--cd2);margin:8px 8px 0;border-radius:16px}
-.eq .pic img{filter:drop-shadow(0 16px 18px #000a)}
-.eq .bd span{background:#0e0f12cc;border-color:var(--ln);color:#fff;border-radius:999px;padding:2px 10px}
-.eq .md,.eq .kit{color:var(--or)}
-.eq .bz{background:#F589211a;border-color:#F589214d;color:var(--ink)}
-.eq .np .ph b{color:var(--or)}
-.sp,.sp li{border-color:var(--ln)}.sp b{color:#fff}
+/* fleet stage: the machine, its name, three of its official specifications, the quote button */
+.hs{background:#fff;border:1px solid var(--ln);border-radius:24px;box-shadow:var(--sh)}
+.hs-st{background:radial-gradient(55% 60% at 50% 88%,#F589211a,transparent 70%)}
+.hs-sl.kit img{max-width:33%}.hs-sl.kit img:first-child{max-width:34%}
+.hs-sp{display:flex;flex-wrap:wrap;gap:6px 26px;margin:10px 0 2px;padding:10px 0 0;border-top:1px solid var(--ln);list-style:none}
+.hs-sp li{display:flex;flex-direction:column;min-width:0}
+.hs-sp span{font-size:12.5px;color:var(--mu)}
+.hs-sp b{font:600 clamp(16px,1.6vw,20px) Montserrat,"Readex Pro",sans-serif;color:var(--ink);unicode-bidi:plaintext;white-space:nowrap}
+.hs-bar{border-top:0;padding-top:0}
+.cnav button{width:46px;height:46px;border-radius:50%;transition:background .2s,border-color .2s}
+.cnav button:last-child{background:var(--or);border-color:var(--or)}
+
+/* equipment cards */
+.eq{border:1px solid var(--ln);box-shadow:var(--sh);transition:border-color .25s,transform .25s,box-shadow .25s}
+.eq:hover{border-color:#F5892180;transform:translateY(-3px);box-shadow:0 14px 34px #1415171a}
+.eq .pic{height:auto;aspect-ratio:16/10;padding:30px 10px 6px;margin:8px 8px 0;border-radius:14px;background:linear-gradient(180deg,#fff 55%,var(--sf))}
+.eq .bd span{border-radius:999px;padding:2px 10px}
 .bag[hidden]{display:none}
-.bag{background:var(--cd);border:1px solid var(--or);border-radius:20px}
-.bag li{border-color:var(--ln)}.bag .rmb:hover{background:#ffffff12;color:#fff}
-.wl article{background:var(--cd)!important;border-color:var(--ln)!important;border-radius:22px!important}
-#wl .bz{background:#F589211a;border-color:#F589214d}
+.bag{border:1px solid var(--or);border-radius:20px}
+.wl article{border-radius:20px!important;box-shadow:var(--sh)}
 
-/* dialogs */
-dialog{background:var(--cd);color:var(--ink);border:1px solid var(--ln);border-radius:22px}
-dialog::backdrop{background:#000000c4}
-.dg .im{background:var(--cd2)}.dg .x,#dvX{background:#ffffff14!important;color:#fff}
-.dg .src{color:var(--mu)}
-#dv .vb{background:var(--cd2)}
-
-/* steps: numbered cards on a line that fills as you read, like «Three steps to the open road» */
+/* steps: numbered cards on a line that fills as you read */
 .stpl{position:relative;height:2px;background:var(--ln);border-radius:2px;margin:0 0 30px}
 .stpl i{position:absolute;inset-block:0;inset-inline-start:0;width:var(--p,0%);background:var(--or);border-radius:2px;transition:width .35s ease-out}
-.stpl i::after{content:"";position:absolute;inset-inline-end:-6px;top:-5px;width:12px;height:12px;border-radius:50%;background:var(--or);box-shadow:0 0 14px var(--or)}
+.stpl i::after{content:"";position:absolute;inset-inline-end:-6px;top:-5px;width:12px;height:12px;border-radius:50%;background:var(--or);box-shadow:0 0 0 5px #F5892133}
 .steps.s6{gap:16px;row-gap:16px}
-.steps.s6>div{background:var(--cd);border:1px solid var(--ln);border-radius:20px;padding:22px;transition:border-color .45s,background .45s,box-shadow .45s}
-.steps.s6>div.lit{border-color:#F5892199;background:linear-gradient(180deg,#F589211f,var(--cd) 70%);box-shadow:0 10px 30px #F5892114}
-.steps b{width:auto;height:auto;border:0;border-radius:0;background:none!important;display:block;font:600 34px Montserrat,"Readex Pro";color:#5d6168;margin-bottom:12px;transition:color .45s}
-.steps.s6>div.lit b{color:var(--or)}
-.steps p{color:var(--tx)}
-.vfy{color:var(--tx)}.vfy a{color:var(--or)}
+.steps.s6>div{background:#fff;border:1px solid var(--ln);padding:22px;transition:border-color .45s,background .45s,box-shadow .45s}
+.steps.s6>div.lit{border-color:#F5892199;background:linear-gradient(180deg,#F5892112,#fff 70%);box-shadow:0 10px 28px #F5892117}
+.steps b{width:auto;height:auto;border:0;border-radius:0;background:none!important;display:block;font:600 34px Montserrat,"Readex Pro";color:#C9CBD0;margin-bottom:12px;transition:color .45s}
+.steps.s6>div.lit b{color:var(--or2)}
 
-/* why, yard, numbers */
-.why{column-gap:16px;row-gap:16px}
-.why div{background:var(--cd);border:1px solid var(--ln);border-radius:20px;padding:24px}
-.why p{color:var(--tx)}
-.yard figure{background:var(--cd);border-color:var(--ln);border-radius:22px}
-.yard .ph{background:var(--cd2)}
-.yard figcaption span{color:var(--tx)}
-.nums{border-top:1px solid var(--ln)}.nums div{border-color:var(--ln)}.nums b{color:#fff}
-.tst blockquote,.ptq blockquote,.ptl figure{background:var(--cd);border-color:var(--ln);border-radius:20px}
-.tst cite,.ptq cite{color:#fff}
+/* why, yard (the same icon size in every card), numbers */
+.why{column-gap:16px;row-gap:16px;grid-template-columns:repeat(4,1fr)}
+.why>div{background:#fff;border:1px solid var(--ln);padding:24px;box-shadow:var(--sh)}
+.why svg{width:28px;height:28px}
+.why>div>svg{display:block;box-sizing:content-box;padding:10px;border-radius:14px;background:#F589211a}
+@media(max-width:1000px){.why{grid-template-columns:1fr 1fr}}@media(max-width:560px){.why{grid-template-columns:1fr}}
+.yard figure{border-color:var(--ln);box-shadow:var(--sh)}
+.yard .ph{background:linear-gradient(180deg,#fff,var(--sf))}
+.yard .ph svg{width:56px;height:56px;padding:18px;border-radius:20px;background:#F589211a;stroke:var(--or2);box-sizing:content-box}
+.nums{border-top:1px solid var(--ln)}
 
 /* about */
-.aboutfig{background:radial-gradient(60% 60% at 50% 70%,#F5892126,transparent 70%),var(--cd);border:1px solid var(--ln);border-radius:24px}
-.aboutfig img{filter:drop-shadow(0 22px 26px #000b)}
-.chips span{background:#ffffff08;border-color:var(--ln);border-radius:999px;color:#d5d7db}
-.chips span:first-child{background:var(--or);border-color:var(--or);color:var(--k)}
+.aboutfig{background:linear-gradient(180deg,#fff 55%,var(--sf));border:1px solid var(--ln);border-radius:24px;aspect-ratio:16/10;padding:24px}
+.chips span{border-radius:999px}
+.chips span:first-child{background:var(--or);border-color:var(--or);color:var(--ink)}
 
-/* call-to-action band */
-.band{background:radial-gradient(700px 300px at 85% 50%,#F5892138,transparent 70%),#15171b;border-block:1px solid var(--ln)}
+/* call-to-action band: a rounded card in the page, like the reel */
+.band{background:#fff;color:var(--ink)}
 .band::after{display:none}
-.band p{color:var(--tx)}
+.band .wrap{background:radial-gradient(600px 260px at 90% 50%,#F5892130,transparent 70%),#141517;color:#fff;border-radius:28px;padding:44px clamp(22px,4vw,48px);margin-block:30px}
+.band p{color:#c9cbcf}
 
-/* quote request: colours only, no motion */
-.vblk{background:var(--cd);border-color:var(--ln);border-radius:16px;color:var(--tx)}.vblk b{color:#fff}.vblk a{color:var(--or)}
-.qf{background:var(--cd);border:1px solid var(--ln);border-top:3px solid var(--or);border-radius:22px}
-.qf input:not([type=radio]),.qf select,.qf textarea{background:#0e0f12;border-color:var(--l2);color:#fff;border-radius:12px}
+/* quote request: shapes only, no motion */
+.vblk{border-radius:16px}
+.qf{border-radius:22px;border-top:3px solid var(--or)}
+.qf input:not([type=radio]),.qf select,.qf textarea{border-radius:12px}
 .qf input:focus,.qf select:focus,.qf textarea:focus{border-color:var(--or);outline:0}
-.qf fieldset,.qf .cof,.eqr{border-color:var(--ln);border-radius:14px}
-.qf legend,.qf .opts label,.qf .eqrows .lbl,.qf .cof summary{color:#fff}
-.eqr .rm{background:transparent;border-color:var(--l2);color:var(--tx);border-radius:12px}
-.qf .add{color:#fff}
-.qf .terms{background:#0e0f12;border:1px solid var(--ln);border-radius:14px}.qf .terms b{color:#fff}
-.qf .err,.qf [aria-invalid=true]{color:#ff8a7a}
-.rcpt{background:var(--cd);border-color:var(--ln);border-top-color:var(--wa);border-radius:22px}
+.qf fieldset,.qf .cof,.eqr,.qf .terms{border-radius:14px}
+.eqr .rm{border-radius:12px}
+.rcpt{border-radius:22px}
 
-/* faq */
-.faq{border-top:1px solid var(--l2)}
-.faq details{border-color:var(--ln)}
-.faq summary::after{color:var(--or)}
-.faq details[open]{background:linear-gradient(90deg,transparent,#F589210d)}
-.faq p{color:var(--tx)}
-
-/* profile, documents */
-.prof{border-color:var(--ln);border-radius:24px;background:var(--cd)}
-.prof .cv{background:radial-gradient(70% 70% at 50% 50%,#F5892126,transparent 70%),#101114}
+/* faq, profile, contact */
+.faq{border-top:1px solid var(--ln)}
+.faq details[open]{background:linear-gradient(90deg,transparent,#F589210a)}
+.prof{border-radius:24px;box-shadow:var(--sh);background:#fff}
+.prof .cv{background:radial-gradient(70% 70% at 50% 50%,#F5892126,transparent 70%),var(--sf)}
 .prof .cv::after{display:none}
-.prof .tx p{color:var(--tx)}
-.doc{background:var(--cd);border-color:var(--ln);border-radius:20px}.doc .v{background:var(--cd2)}.doc .i span{color:var(--tx)}
-
-/* contact */
-.rows{border-top:1px solid var(--l2)}
-.rows div{border-color:var(--ln)}
-.rows a,.rows b{color:#fff}.rows a:hover{color:var(--or)}
-.map{border-radius:24px!important;background:radial-gradient(70% 70% at 50% 40%,#F5892126,transparent 70%),var(--cd)!important;border:1px solid var(--ln)}
-
-/* footer + phone bar */
-footer{background:#08090a;border-top:1px solid var(--ln)}
-footer h4{color:#fff}
-footer .fsoc a{background:#ffffff10}
-.fab .c{background:var(--cd2);color:#fff;box-shadow:inset 0 0 0 1px var(--l2),0 6px 18px #0006}.fab .c svg{stroke:#fff}
-.mbar{background:#0c0d0ff2!important;border-top:1px solid var(--ln)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.map{border-radius:24px!important}
 
 /* cards rise in as they scroll into view (not in the quote form) */
 html.rlw .rl{opacity:0;transform:translateY(26px)}
@@ -603,11 +553,7 @@ html.rlw .rl.in{opacity:1;transform:none;transition:opacity .7s ease,transform .
   </form>
 </div></section>
 
-<section class="stats"><div class="wrap">
-  <div><b class="t" data-en="Earthworks &amp; grading">الحفر والتسوية</b><span data-en="Motor grader, excavator">جريدر، حفار</span></div>
-  <div><b class="t" data-en="Soil compaction">دمك التربة</b><span data-en="Soil roller">رصاصة ترابية</span></div>
-  <div><b class="t" data-en="Asphalt crew">طقم الأسفلت</b><span data-en="Paver, steel roller and tire roller">فرادة ورصاصة استيل ورصاصة كفرات</span></div>
-</div></section>
+<!-- stats row removed: it repeated the three groups of «معدات لكل مرحلة» (Ahmed, 23 Dec 2026: «ولا تكرر الاقسام») -->
 
 <section class="sec" id="types"><div class="wrap">
   <div class="hd"><div><div class="k" data-en="Choose equipment type">اختر نوع المعدة</div><h2 data-en="Equipment for every stage of a road project">معدات لكل مرحلة من مشروع الطريق</h2></div><p data-en="From excavation and grading, to soil compaction, then a full asphalt crew.">من الحفر والتسوية إلى دمك التربة، ثم طقم أسفلت كامل.</p></div>
@@ -618,6 +564,7 @@ html.rlw .rl.in{opacity:1;transform:none;transition:opacity .7s ease,transform .
   <div class="hd"><div><div class="k" data-en="Our fleet">أسطول المعدات</div><h2 data-en="Heavy equipment for rent in Riyadh and the Kingdom">معدات ثقيلة للإيجار في الرياض والمملكة</h2></div><div class="cnav"><button id="cPrev" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button><button id="cNext" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></button></div></div>
   <div class="hs" id="hs" role="region" aria-roledescription="carousel" aria-label="معدات سجما"><span class="hs-p" id="hsP" data-en="Paused">متوقف</span>
       <div class="hs-st" id="hsSt" aria-live="polite"></div>
+      <ul class="hs-sp" id="hsS"></ul>
       <div class="hs-bar"><div class="hs-tx"><b id="hsN"></b><span id="hsT"></span></div><button type="button" class="btn hs-q" id="hsQ" data-en="Quote for this equipment">اطلب عرض سعر لهذه المعدة</button></div>
       <div class="hs-nav"><button type="button" id="hsPrev" aria-label="السابق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button><div class="hs-dots" id="hsD"></div><button type="button" id="hsNext" aria-label="التالي"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button></div>
   </div>
@@ -843,7 +790,7 @@ const avO=o=>o.other?-1:o.f?+avF(o.f):o.crew?+(AV&&AV.crews>0):o.w?+(avN(o.w.md)
 const byAv=(a,k)=>AV?a.map((x,i)=>[x,i]).sort((p,q)=>(k(q[0])-k(p[0]))||(p[1]-q[1])).map(p=>p[0]):a;
 const render=()=>{const ord=byAv(F.map((f,i)=>i),i=>+avF(F[i])),la={};ord.forEach(i=>la[F[i].cat]=i);let h='';ord.forEach(i=>{const f=F[i];if(!cat||f.cat==cat)h+=card(f,i);if(la[f.cat]===i)W.filter(w=>w.nx==f.cat&&(!cat||cat==f.cat)).forEach(w=>h+=vCard(w))});$('car').innerHTML=h;$('car').scrollLeft=0};
 const ic=p=>`<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F58921" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const why=[[['موديلات 2024 و2025','Models 2024 and 2025'],['أسطول حديث من شانتوي وساني بحالة تشغيلية ممتازة.','A modern Shantui and SANY fleet in excellent working condition.'],'<path d="M3 17h18M5 17l2-6h8l3 3v3"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>'],[['وثائق سارية','Valid documents'],['البطاقة الجمركية وفحص TÜV والتأمين للمعدة، ورخصة وتصاريح المشغّل.','Customs card, TÜV inspection and insurance for the machine, plus the operator\'s licence and permits.'],'<path d="M6 3h9l4 4v14H6z"/><path d="m9 14 2 2 4-4"/>'],[['مع مشغّل أو بدونه','With or without operator'],['مشغلون مؤهلون حسب نوع المعدة، أو تشغيل بفريقك.','Qualified operators for each machine, or run it with your own team.'],'<circle cx="12" cy="7" r="3"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'],[['مدد إيجار مرنة','Flexible rental periods'],['يومي وشهري، أو حسب مدة المشروع.','Daily, monthly, or for the full project duration.'],'<rect x="4" y="5" width="16" height="16" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/>'],[['فحص وصيانة','Inspection and maintenance'],['فحص قبل النقل وصيانة دورية طوال فترة التأجير.','Inspection before delivery and routine maintenance throughout the rental.'],'<path d="M14 7a4 4 0 1 0-5 5l-5 5 2 2 5-5a4 4 0 0 0 3-7z"/>'],[['نقل إلى الموقع','Delivery to site'],['ننسق نقل المعدة من وإلى موقعك، والتكلفة على المستأجر.','We coordinate transport to and from your site, at the renter\'s cost.'],'<path d="M2 16h13V7H2zM15 10h4l3 3v3h-7"/><circle cx="6" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/>']];
+const why=[[['موديلات 2024 و2025','Models 2024 and 2025'],['أسطول حديث من شانتوي وساني بحالة تشغيلية ممتازة.','A modern Shantui and SANY fleet in excellent working condition.'],'<path d="M3 17h18M5 17l2-6h8l3 3v3"/><circle cx="7" cy="18" r="1.5"/><circle cx="17" cy="18" r="1.5"/>'],[['وثائق سارية','Valid documents'],['البطاقة الجمركية وفحص TÜV والتأمين للمعدة، ورخصة وتصاريح المشغّل.','Customs card, TÜV inspection and insurance for the machine, plus the operator\'s licence and permits.'],'<path d="M6 3h9l4 4v14H6z"/><path d="m9 14 2 2 4-4"/>'],[['مع مشغّل أو بدونه','With or without operator'],['مشغلون مؤهلون حسب نوع المعدة، أو تشغيل بفريقك.','Qualified operators for each machine, or run it with your own team.'],'<circle cx="12" cy="7" r="3"/><path d="M5 20c1-4 4-6 7-6s6 2 7 6"/>'],[['مدد إيجار مرنة','Flexible rental periods'],['يومي وشهري، أو حسب مدة المشروع.','Daily, monthly, or for the full project duration.'],'<rect x="4" y="5" width="16" height="16" rx="1"/><path d="M4 10h16M9 3v4M15 3v4"/>']];/* «فحص وصيانة» and «نقل إلى الموقع» left out: the yard cards below say the same (Ahmed, 23 Dec 2026: «ولا تكرر الاقسام») */
 const faq=()=>[[['ما مدد الإيجار المتاحة؟','What rental periods are available?'],['نؤجر يومياً وشهرياً، أو حسب مدة المشروع كاملة. طقم الأسفلت بالإيجار اليومي فقط، والدفع فيه كل أسبوع على الأكثر. ويمكنك طلب أكثر من معدة في طلب واحد، لكل معدة عددها ومدتها.','We rent daily, monthly, or for the full project duration. The asphalt crew is rented by the day only, and paid at least every week. You can ask for several machines in one request, each with its own quantity and period.']],[['هل تتوفر المعدات مع مشغّل؟','Is equipment available with an operator?'],['نعم، نوفر مشغلين مؤهلين حسب نوع المعدة، ويمكنك أيضاً الاستئجار بدون مشغّل إذا كان لديك فريق تشغيل. ومع المشغّل يمكنك تحديد ساعات التشغيل اليومية وعدد الورديات.','Yes. We provide qualified operators for each machine, or you can rent without an operator if you have your own team. With an operator you can state the daily operating hours and the number of shifts.']],[['هل تنقلون المعدة إلى الموقع؟','Do you deliver to the site?'],['ننسق تحميل المعدة ونقلها من وإلى موقع المشروع، والتحميل والنقل ذهاباً وإياباً على المستأجر دائماً.','We arrange loading and transport to and from your site. Loading and transport both ways are always on the renter.']],[['ما الأوراق النظامية للمعدة والمشغّل؟','What official papers come with the machine and operator?'],['المعدة: البطاقة الجمركية، وفحص TÜV، والتأمين، والاستمارة. المشغّل: هوية سارية، ورخصة قيادة سارية لنوع المعدة، والتصاريح اللازمة. أما تصاريح دخول الموقع والداخلية فيستخرجها العميل قبل التسليم.','Machine: customs card, TÜV inspection, insurance and registration. Operator: valid ID, a valid licence for the machine type, and the permits needed. Site entry and Interior Ministry permits are arranged by the client before delivery.']],[['هل تؤجرون خارج الرياض؟','Do you rent outside Riyadh?'],['نعم، مقرنا الرياض ونؤجر لأي مكان في المملكة. التحميل والنقل ذهابًا وإيابًا وديزل المعدة على المستأجر دائمًا. أما سكن المشغّل وإعاشته فيختار العميل في طلب عرض السعر أن تكون على المستأجر أو على سجما، ويظهر ذلك صراحة في عرض السعر بندًا بندًا.','Yes. We are based in Riyadh and rent anywhere in Saudi Arabia. Loading and transport both ways and the machine\'s diesel are always on the renter. For the operator\'s accommodation and meals, you choose in the quote request whether they are on you or on Sigma, and the quote shows this clearly, item by item.']],[['ما الشروط الثابتة في عرض السعر؟','What fixed terms are in every quote?'],['تصاريح الداخلية والدخول والخروج على العميل قبل التسليم، والفلاتر والزيوت على المستأجر، والسداد خلال 72 ساعة بعد نهاية الشهر الميلادي، وإضافة المعدات أو تعديل البنود عبر الموقع فقط وبطلب رسمي نوافق عليه.','Interior Ministry and site entry and exit permits are on the client before delivery, filters and oils are on the renter, payment is due within 72 hours after the end of each calendar month, and adding machines or changing items is only through the website by a formal request that we approve.']],[['ما أوقات العمل؟ ومتى تردون؟','What are your working hours, and how fast do you reply?'],[`نعمل من السبت إلى الخميس، 8 صباحاً حتى 6 مساءً، والجمعة مغلق. ${SVC.reply[0]}، ${SVC.delivery[0]}.`,`We work Saturday to Thursday, 8 am to 6 pm, and are closed on Friday. ${SVC.reply[1]}, ${SVC.delivery[1]}.`]],[['كيف أحصل على عرض سعر؟','How do I get a quote?'],['املأ نموذج طلب عرض السعر، فيصلك رقم طلبك على واتساب، ونرسل لك العرض برابط فيه كل بند وسعره على نفس الرقم. من الرابط توافق على العرض أو ترسل طلب تعديل رسمي. ويمكنك أيضاً مراسلتنا على واتساب 0507080207.','Fill in the quote request form. You get your request number on WhatsApp, and we send the quote as a link with every item priced to the same number. From the link you accept it or send a formal change request. You can also message us on WhatsApp at +966 50 708 0207.']],[['كيف أتأكد أن العرض من سجما؟','How do I know a quote is really from Sigma?'],['كل عرض وعقد من سجما له رقم ورمز QR تتحقق منه في sigmaeast.com/verify. لا تعتمد أي عرض أو تحويل من رقم أو حساب شخصي، والتحويل لحساب باسم الشركة فقط.','Every Sigma quote and contract has a number and a QR code you can check at sigmaeast.com/verify. Do not accept a quote or a transfer from a personal number or account, and pay only to an account in the company\'s name.']]];
 const terms=[['تصاريح الداخلية والدخول والخروج على العميل قبل التسليم.','Interior Ministry and site entry and exit permits are on the client before delivery.'],['التحميل والنقل ذهاباً وإياباً وديزل المعدة على المستأجر دائماً.','Loading and transport both ways and the machine\'s diesel are always on the renter.'],['الفلاتر والزيوت على المستأجر.','Filters and oils are on the renter.'],['السداد خلال 72 ساعة بعد نهاية الشهر الميلادي.','Payment is due within 72 hours after the end of each calendar month.'],['إضافة المعدات أو تعديل البنود عبر الموقع فقط وبطلب رسمي نوافق عليه.','Adding machines or changing items is only through the website, by a formal request that we approve.']];
 const units=[['day',['يوم','Day(s)']],['month',['شهر','Month(s)']],['project',['حسب مدة المشروع (اكتب تقديرك بالأشهر)','Project duration (your estimate in months)']]];
@@ -943,7 +890,8 @@ $('heroCats').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$
  const name=x=>x.kit?tr('طقم أسفلت كامل','Full asphalt crew'):nm(F[x.i]),type=x=>x.kit?tr('فرادة + رصاصة استيل + رصاصة كفرات · SANY','Paver + steel roller + tyre roller · SANY'):`${F[x.i].br} ${F[x.i].md} · ${F[x.i].yr}`;
  const slide=(x,k)=>{let d=st.querySelector(`[data-k="${k}"]`);if(d)return d;d=document.createElement('div');d.className='hs-sl'+(x.kit?' kit':'');d.dataset.k=k;
   d.innerHTML=x.im.map((m,j)=>`<img src="eq/${m}.webp" alt="${esc(j?nm(F[fi(m)]):name(x))}" decoding="async" loading="lazy">`).join('');st.appendChild(d);return d};
- const text=()=>{const x=HS[cur];$('hsN').textContent=name(x);$('hsT').textContent=type(x);$('hsD').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j==cur))};
+ const specs=x=>x.kit?x.im.map(m=>{const f=F[fi(m)];return[nm(f)+' · '+f.sp[0][A()],f.sp[0][2+A()]]}):F[x.i].sp.slice(0,3).map(r=>[r[A()],r[2+A()]]);
+ const text=()=>{const x=HS[cur];$('hsN').textContent=name(x);$('hsT').textContent=type(x);$('hsS').innerHTML=specs(x).map(r=>`<li><span>${esc(r[0])}</span><b>${esc(r[1])}</b></li>`).join('');$('hsD').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j==cur))};
  const go=(n,dir)=>{n=(n+HS.length)%HS.length;if(n==cur&&st.querySelector('.hs-sl.on'))return;const old=st.querySelector('.hs-sl.on');const d=slide(HS[n],n);
   const back=dir<0;d.style.setProperty('--hs-from',(back?-1:1)*(document.documentElement.dir=='rtl'?-48:48)+'px');if(old)old.style.setProperty('--hs-to',(back?-1:1)*(document.documentElement.dir=='rtl'?48:-48)+'px');
   d.classList.remove('out');void d.offsetWidth;d.classList.add('on');if(old){old.classList.remove('on');old.classList.add('out')}cur=n;text();
