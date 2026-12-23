@@ -271,6 +271,23 @@ footer .lg{border-top:1px solid #2c2e33;display:flex;justify-content:space-betwe
 .hero .bg::after{display:none}
 .hero .mach{position:absolute;inset-inline-end:-40px;bottom:-30px;width:min(620px,52vw);opacity:.12;pointer-events:none;filter:grayscale(1) brightness(2)}
 .hero .road{position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(to left,#F58921 0 60px,transparent 60px 100px);opacity:.9}
+/* hero equipment stage (Ahmed, 23 Dec 2026): one machine at a time slides in gently, its name and a quote button for it; pause on hover or touch */
+.hs{position:relative;margin:4px 0 26px;border:1px solid #ffffff1f;border-radius:10px;background:#ffffff08;padding:14px 16px 12px}
+.hs-st{position:relative;height:clamp(170px,22vw,250px);overflow:hidden}
+.hs-sl{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;gap:2%;opacity:0;transform:translateX(var(--hs-from,-48px));transition:opacity .7s ease,transform .9s cubic-bezier(.22,.7,.2,1);pointer-events:none}
+.hs-sl.on{opacity:1;transform:none}.hs-sl.out{opacity:0;transform:translateX(var(--hs-to,48px))}
+.hs-sl img{display:block;max-height:100%;max-width:100%;width:auto;height:auto;object-fit:contain;min-width:0;flex:0 1 auto}
+.hs-sl.kit img{max-width:32%}.hs-sl.kit img:first-child{max-width:38%}
+.hs-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;border-top:1px solid #ffffff14;padding-top:10px}
+.hs-tx{display:flex;flex-direction:column;gap:2px;min-width:0}.hs-tx b{font-size:18px;font-weight:600;color:#fff}.hs-tx span{font-size:13px;color:#a9acb2;direction:ltr;text-align:start}html[dir=rtl] .hs-tx span{text-align:right}
+.hs-q{min-height:44px;padding:0 18px;font-size:15px}
+.hs-nav{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}
+.hs-nav button{background:none;border:0;color:#d6d8dc;cursor:pointer;padding:6px;border-radius:6px;line-height:0}.hs-nav button:hover,.hs-nav button:focus-visible{color:var(--or)}
+.hs-dots{display:flex;gap:8px}.hs-dots button{width:9px;height:9px;padding:0;border-radius:50%;background:#ffffff40}.hs-dots button[aria-current=true]{background:var(--or);width:22px;border-radius:5px}
+.hs-p{position:absolute;top:10px;inset-inline-start:12px;font-size:12px;color:#a9acb2;background:#14151799;border-radius:5px;padding:2px 8px;display:none}.hs.paused .hs-p{display:block}
+html[dir=ltr] .hs-sl{--hs-from:48px;--hs-to:-48px}
+@media(max-width:600px){.hs{padding:10px 10px 8px;margin-inline:-4px}.hs-st{height:min(56vw,230px)}.hs-bar{flex-direction:column;align-items:stretch}.hs-q{width:100%}}
+@media(prefers-reduced-motion:reduce){.hs-sl{transition:none;transform:none}.hs-sl.out{transform:none}}
 .stats b.t{font-family:"Readex Pro",Tahoma,sans-serif;font-size:clamp(20px,2.2vw,26px)}
 .aboutfig{background:var(--gr);border-radius:8px;display:grid;place-items:center;padding:30px;aspect-ratio:4/3}
 .aboutfig img{width:100%;height:100%;object-fit:contain}
@@ -389,6 +406,11 @@ footer .fwarn{font-size:13px;opacity:.8;margin:10px 0 0}
       <a class="btn" href="#quote" data-en="Request a quote">اطلب عرض سعر</a>
       <a class="btn w" href="https://wa.me/966507080207?text=%D8%A7%D9%84%D8%B3%D9%84%D8%A7%D9%85%20%D8%B9%D9%84%D9%8A%D9%83%D9%85%D8%8C%20%D8%B9%D9%86%D8%AF%D9%8A%20%D8%A7%D8%B3%D8%AA%D9%81%D8%B3%D8%A7%D8%B1%20%D8%B9%D9%86%20%D8%AA%D8%A3%D8%AC%D9%8A%D8%B1%20%D8%A7%D9%84%D9%85%D8%B9%D8%AF%D8%A7%D8%AA%20%D9%85%D9%86%20%D9%85%D9%88%D9%82%D8%B9%20%D8%B3%D8%AC%D9%85%D8%A7." target="_blank" rel="noopener"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7a11.6 11.6 0 0 1-4.6-4.1c-.4-.5-1-1.6-1-2.9s.7-2 1-2.3a1 1 0 0 1 .7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .6l-.4.5-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1.1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3z"/></svg><span data-en="WhatsApp inquiry">استفسار واتساب</span></a>
       <a class="btn o" href="tel:+966507080207" data-en="Call now">اتصل الآن</a>
+    </div>
+    <div class="hs" id="hs" role="region" aria-roledescription="carousel" aria-label="معدات سجما"><span class="hs-p" id="hsP" data-en="Paused">متوقف</span>
+      <div class="hs-st" id="hsSt" aria-live="polite"></div>
+      <div class="hs-bar"><div class="hs-tx"><b id="hsN"></b><span id="hsT"></span></div><button type="button" class="btn hs-q" id="hsQ" data-en="Quote for this equipment">اطلب عرض سعر لهذه المعدة</button></div>
+      <div class="hs-nav"><button type="button" id="hsPrev" aria-label="السابق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6l6 6-6 6"/></svg></button><div class="hs-dots" id="hsD"></div><button type="button" id="hsNext" aria-label="التالي"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 6l-6 6 6 6"/></svg></button></div>
     </div>
     <div class="cats" id="heroCats"></div>
   </div>
@@ -724,7 +746,7 @@ const setL=l=>{L=l;const h=document.documentElement;h.lang=l;h.dir=l=='ar'?'rtl'
  document.title=tr('تأجير معدات ثقيلة في الرياض والمملكة | سجما','Heavy Equipment Rental in Riyadh & Saudi Arabia | Sigma');
  const md=document.querySelector('meta[name=description]');if(md)md.content=tr('سجما لتأجير المعدات الثقيلة في الرياض ولأي مكان في المملكة: جريدرات وحفارات ورصاصات وأطقم أسفلت كاملة من شانتوي وساني، موديلات 2024 و2025، يومي وشهري، مع مشغّل أو بدونه.','Sigma rents heavy equipment in Riyadh and anywhere in Saudi Arabia: motor graders, excavators, soil rollers and full asphalt crews from Shantui and SANY, models 2024 and 2025, daily or monthly, with or without operator.');
  const cn=document.querySelector('link[rel=canonical]');if(cn)cn.href=tr('https://www.sigmaeast.com/','https://www.sigmaeast.com/en');
- dyn()};
+ dyn();if(window.hsPaint)hsPaint()};
 const goL=l=>{setL(l);if(location.protocol.startsWith('http')&&!/\.html?$/.test(location.pathname)){try{history.pushState(null,'',(l=='en'?'/en':'/')+location.hash)}catch(e){}}};
 $('lang').onclick=()=>goL(L=='ar'?'en':'ar');
 addEventListener('popstate',()=>{const l=/^\/en\/?$/.test(location.pathname)?'en':'ar';if(l!=L)setL(l)});
@@ -732,6 +754,29 @@ setL(L);
 $('ctg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=cat==b.dataset.c?'':b.dataset.c;$('ctg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c==cat));render();$('fleet').scrollIntoView()});
 $('fEq').addEventListener('click',e=>{const a=e.target.closest('a[data-c]');if(!a)return;cat=a.dataset.c;$('ctg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c==cat));render()});
 $('heroCats').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$('qEq').selectedIndex=Math.max(0,oOf(+a.dataset.i))}});
+/* hero equipment stage (Ahmed, 23 Dec 2026): excavator, then the asphalt crew, then the grader, and around again. Only the first photo loads with the page;
+   each next one is fetched just before it slides in. Hover, focus or a touch pauses it; dots and arrows move by hand; reduced motion shows one still machine. */
+{const fi=id=>F.findIndex(f=>f.id==id),HS=[{i:fi('se220'),im:['se220']},{kit:1,i:fi('ssp90c-8c'),im:['ssp90c-8c','str100c-8c','spr160c-8']},{i:fi('sg27-c5'),im:['sg27-c5']}].filter(x=>x.i>=0);
+ const st=$('hsSt'),box=$('hs');let cur=0,tm=0,hold=false,tap=false;
+ const name=x=>x.kit?tr('طقم أسفلت كامل','Full asphalt crew'):nm(F[x.i]),type=x=>x.kit?tr('فرادة + رصاصة استيل + رصاصة كفرات · SANY','Paver + steel roller + tyre roller · SANY'):`${F[x.i].br} ${F[x.i].md} · ${F[x.i].yr}`;
+ const slide=(x,k)=>{let d=st.querySelector(`[data-k="${k}"]`);if(d)return d;d=document.createElement('div');d.className='hs-sl'+(x.kit?' kit':'');d.dataset.k=k;
+  d.innerHTML=x.im.map((m,j)=>`<img src="eq/${m}.webp" alt="${esc(j?nm(F[fi(m)]):name(x))}" decoding="async"${k?' loading="lazy"':' fetchpriority="high"'}>`).join('');st.appendChild(d);return d};
+ const text=()=>{const x=HS[cur];$('hsN').textContent=name(x);$('hsT').textContent=type(x);$('hsD').querySelectorAll('button').forEach((b,j)=>b.setAttribute('aria-current',j==cur))};
+ const go=(n,dir)=>{n=(n+HS.length)%HS.length;if(n==cur&&st.querySelector('.hs-sl.on'))return;const old=st.querySelector('.hs-sl.on');const d=slide(HS[n],n);
+  const back=dir<0;d.style.setProperty('--hs-from',(back?-1:1)*(document.documentElement.dir=='rtl'?-48:48)+'px');if(old)old.style.setProperty('--hs-to',(back?-1:1)*(document.documentElement.dir=='rtl'?48:-48)+'px');
+  d.classList.remove('out');void d.offsetWidth;d.classList.add('on');if(old){old.classList.remove('on');old.classList.add('out')}cur=n;text();
+  const nx=HS[(n+1)%HS.length];nx.im.forEach(m=>{const im=new Image();im.src=`eq/${m}.webp`})};
+ const auto=()=>{clearTimeout(tm);if(reduce||hold||tap||document.hidden)return;tm=setTimeout(()=>{go(cur+1,1);auto()},5200)};
+ const paint=()=>{$('hsD').innerHTML=HS.map((x,j)=>`<button type="button" aria-label="${esc(name(x))}"></button>`).join('');st.querySelectorAll('.hs-sl img').forEach(im=>{const sl=im.closest('.hs-sl');const x=HS[+sl.dataset.k];im.alt=x.kit&&im!==sl.firstElementChild?nm(F[fi(im.src.split('/').pop().replace('.webp',''))]):name(x)});$('hsPrev').setAttribute('aria-label',tr('السابق','Previous'));$('hsNext').setAttribute('aria-label',tr('التالي','Next'));box.setAttribute('aria-label',tr('معدات سجما','Sigma equipment'));text()};
+ slide(HS[0],0).classList.add('on');paint();
+ $('hsNext').onclick=()=>{go(cur+1,1);auto()};$('hsPrev').onclick=()=>{go(cur-1,-1);auto()};
+ $('hsD').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const j=[...b.parentNode.children].indexOf(b);go(j,j<cur?-1:1);auto()});
+ box.addEventListener('mouseenter',()=>{hold=true;clearTimeout(tm)});box.addEventListener('mouseleave',()=>{hold=false;auto()});
+ box.addEventListener('focusin',()=>{hold=true;clearTimeout(tm)});box.addEventListener('focusout',()=>{hold=false;auto()});
+ st.addEventListener('pointerup',e=>{if(e.pointerType=='mouse')return;tap=!tap;box.classList.toggle('paused',tap);auto()});
+ document.addEventListener('visibilitychange',auto);
+ $('hsQ').onclick=()=>{const x=HS[cur];$('qEq').selectedIndex=Math.max(0,x.kit?ci():oOf(x.i));const q=$('qf');q.scrollIntoView({behavior:reduce?'auto':'smooth',block:'nearest'});setTimeout(()=>$('qCity').focus({preventScroll:true}),reduce?0:400)};
+ window.hsPaint=paint;auto()}
 const step=d=>{const c=$('car'),w=c.firstElementChild?c.firstElementChild.offsetWidth+20:300;const s=getComputedStyle(c).direction=='rtl'?1:-1;c.scrollBy({left:d*w*s,behavior:reduce?'auto':'smooth'})};
 $('cNext').onclick=()=>step(-1);$('cPrev').onclick=()=>step(1);
 const dlg=$('dlg');
