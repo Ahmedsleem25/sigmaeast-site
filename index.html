@@ -885,7 +885,7 @@ $('fEq').addEventListener('click',e=>{const a=e.target.closest('a[data-c]');if(!
 $('heroCats').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$('qEq').selectedIndex=Math.max(0,oOf(+a.dataset.i))}});
 /* equipment stage in «أسطول المعدات» (Ahmed, 23 Dec 2026): excavator, then the asphalt crew, then the grader, and around again. Only the first photo loads with the page;
    each next one is fetched just before it slides in. Hover, focus or a touch pauses it; dots and arrows move by hand; reduced motion shows one still machine. */
-{const fi=id=>F.findIndex(f=>f.id==id),HS=[{i:fi('se220'),im:['se220']},{kit:1,i:fi('ssp90c-8c'),im:['ssp90c-8c','str100c-8c','spr160c-8']},{i:fi('sg27-c5'),im:['sg27-c5']}].filter(x=>x.i>=0);
+{const fi=id=>F.findIndex(f=>f.id==id),HS=F.map((f,i)=>({i,im:[f.id]}));/* every machine on its own with its specifications, no grouped asphalt-crew slide (Ahmed, 23 Dec 2026: «خالي معدة معده بالموصافات تظهر بدون طقم الاسفلت») */
  const st=$('hsSt'),box=$('hs');let cur=0,tm=0,hold=false,tap=false;
  const name=x=>x.kit?tr('طقم أسفلت كامل','Full asphalt crew'):nm(F[x.i]),type=x=>x.kit?tr('فرادة + رصاصة استيل + رصاصة كفرات · SANY','Paver + steel roller + tyre roller · SANY'):`${F[x.i].br} ${F[x.i].md} · ${F[x.i].yr}`;
  const slide=(x,k)=>{let d=st.querySelector(`[data-k="${k}"]`);if(d)return d;d=document.createElement('div');d.className='hs-sl'+(x.kit?' kit':'');d.dataset.k=k;
@@ -905,7 +905,7 @@ $('heroCats').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$
  box.addEventListener('focusin',()=>{hold=true;clearTimeout(tm)});box.addEventListener('focusout',()=>{hold=false;auto()});
  st.addEventListener('pointerup',e=>{if(e.pointerType=='mouse')return;tap=!tap;box.classList.toggle('paused',tap);auto()});
  document.addEventListener('visibilitychange',auto);
- $('hsQ').onclick=()=>{const x=HS[cur];addOpt(Math.max(0,x.kit?ci():oOf(x.i)));$('quote').scrollIntoView({behavior:reduce?'auto':'smooth'});setTimeout(()=>$('rName').focus({preventScroll:true}),reduce?0:500)};
+ $('hsQ').onclick=()=>{const x=HS[cur];addOpt(Math.max(0,(x.kit||F[x.i].kit)?ci():oOf(x.i)));$('quote').scrollIntoView({behavior:reduce?'auto':'smooth'});setTimeout(()=>$('rName').focus({preventScroll:true}),reduce?0:500)};
  window.hsPaint=paint;auto()}
 const step=d=>{const c=$('car'),w=c.firstElementChild?c.firstElementChild.offsetWidth+20:300;const s=getComputedStyle(c).direction=='rtl'?1:-1;c.scrollBy({left:d*w*s,behavior:reduce?'auto':'smooth'})};
 $('cNext').onclick=()=>step(-1);$('cPrev').onclick=()=>step(1);
