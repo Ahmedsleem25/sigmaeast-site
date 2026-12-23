@@ -4,8 +4,8 @@
 // has no code that sends anything else. Sales only: customers, sales invoices, receipts and credit notes; purchases, bills and expenses
 // are not read. The main admin types the key himself in the admin; it is kept in a protected file on the server and never shown back.
 // What comes in goes through the same import as the Qoyod file upload (qy_import), with the same rules: a document is kept by its Qoyod
-// number, a document edited, renamed or deleted in the admin is never touched, and a document already brought in only gets its paid and
-// remaining amounts refreshed from Qoyod.
+// number, a document deleted in the admin is never touched, an invoice edited or renumbered in the admin keeps the admin's changes but still
+// takes its paid and remaining amounts from Qoyod (23 Dec 2026), and a document already brought in only gets its paid and remaining amounts refreshed.
 if (!defined('SIGMA_DATA')) exit;
 require_once __DIR__ . '/legacy-lib.php'; require_once __DIR__ . '/qy-lib.php'; require_once __DIR__ . '/crm-lib.php';
 const QA_KEY_FILE = 'qoyod-key.json';

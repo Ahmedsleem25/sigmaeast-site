@@ -58,7 +58,7 @@ function qy_parse($text) {
 // is added as a new client. Invoices, receipts (قبض only) and credit notes are kept by their Qoyod number: a later upload adds new ones and
 // refreshes the paid and remaining amounts of ones brought in before. Nothing outside qoyod.json changes, apart from new clients.
 function qy_import($P, $who, &$cls, $file = '') {
-  $d = qy_all(); $now = date('c'); $n = ['inv_new' => 0, 'inv_upd' => 0, 'rcpt' => 0, 'crn' => 0, 'cl_new' => 0, 'cl_match' => 0, 'skip' => 0, 'kept' => 0];
+  $d = qy_all(); $now = date('c'); $n = ['inv_new' => 0, 'inv_upd' => 0, 'rcpt' => 0, 'crn' => 0, 'cl_new' => 0, 'cl_match' => 0, 'skip' => 0, 'kept' => 0, 'paid_sync' => 0];
   $byName = []; foreach ($cls as $cid => $c) $byName[crm_norm_name($c['name'] ?? '')] = $cid;
   $cusName = []; foreach ($d['cus'] as $code => $c) $cusName[crm_norm_name($c['name'])] = $code;
   $ensure = function ($code, $name, $extra = []) use (&$d, &$cls, &$byName, &$cusName, &$n, $who, $now) {
@@ -91,7 +91,10 @@ function qy_import($P, $who, &$cls, $file = '') {
     $gap = round($tot - $paid - $due, 2); $draft = mb_strpos($st, 'مسود') !== false;
     $rec = ['ref' => $ref, 'date' => $day, 'code' => $code, 'desc' => sigma_clean($i['desc'] ?? '', 300), 'net' => qy_num($i['net'] ?? ''), 'vat' => qy_num($i['vat'] ?? ''), 'total' => $tot, 'paid' => $paid, 'due' => $due,
       'ret' => !$draft && $gap > 0.5 ? $gap : 0.0, 'status' => $st, 'draft' => $draft, 'due_on' => qy_add($day, '+1 month'), 'ret_on' => qy_add($day, '+1 year'), 'at' => $now];
-    if (!empty($d['inv'][$ref]['edited']) || isset($d['renamed']['inv'][$ref]) || isset($d['gone']['inv'][$ref])) { $n['kept']++; continue; } // edited by hand in the admin: the upload leaves it as it is
+    // edited or renumbered by hand in the admin: the upload keeps the admin's own changes (number, dates, description, amounts), but the
+    // payments still come from Qoyod (Ahmed, 23 Dec 2026, after Rukn Al-Alfiya's INV77 kept an old remaining: «صحّح وابني الإصلاح»).
+    if (isset($d['gone']['inv'][$ref])) { $n['kept']++; continue; }
+    if (!empty($d['inv'][$ref]['edited']) || isset($d['renamed']['inv'][$ref])) { $sy = qy_sync_paid($d, $d['renamed']['inv'][$ref] ?? $ref, $rec, $who); if ($sy === null) $n['kept']++; elseif ($sy) $n['paid_sync']++; continue; }
     $n[isset($d['inv'][$ref]) ? 'inv_upd' : 'inv_new']++; $d['inv'][$ref] = $rec;
   }
   foreach ($P['rcpt'] as $r) {
@@ -111,6 +114,33 @@ function qy_import($P, $who, &$cls, $file = '') {
   }
   $d['imports'][] = ['at' => $now, 'by' => $who, 'file' => mb_substr((string)$file, 0, 120), 'n' => $n];
   return [$d, $n];
+}
+
+// The paid and remaining amounts of an invoice edited in the admin, taken from Qoyod's copy ($q, as read by the import), plus the receipts typed
+// on the site (SG-RV) on that invoice, which Qoyod does not have. Nothing else on the invoice changes. Left as it is when the invoice is a site
+// invoice, a draft on either side, its total was changed in the admin (the two copies then no longer describe the same amounts), or its paid,
+// due or retention was typed by hand in the edit form.
+// The change goes into the invoice's own history. Returns true when the paid or remaining amounts changed, false when they already match,
+// null when the invoice is left as it is.
+function qy_sync_paid(&$d, $ref, $q, $who) {
+  $L = $d['inv'][$ref] ?? null;
+  if (!$L || !empty($L['hand']) || !empty($L['draft']) || !empty($q['draft']) || abs((float)$L['total'] - (float)$q['total']) > 0.05) return null;
+  // paid, due or retention typed by hand in the edit form (not a payment recorded here, not an earlier Qoyod update): his numbers stay
+  foreach ((array)($L['hist'] ?? []) as $h) { $w = (string)($h['why'] ?? '');
+    if (array_intersect_key((array)($h['new'] ?? []), ['paid' => 1, 'due' => 1, 'ret' => 1]) && mb_strpos($w, 'سداد ') !== 0 && mb_strpos($w, 'تحديث السداد من قيود') !== 0) return null; }
+  $hDue = 0.0; $hRet = 0.0;
+  foreach ($d['rcpt'] as $r) { if (empty($r['hand'])) continue;
+    if (!empty($r['alloc'])) { $a = (float)($r['alloc'][$ref] ?? 0); $hDue += $a; }
+    elseif (($r['inv'] ?? '') === $ref) { if (($r['from'] ?? 'due') === 'ret') $hRet += (float)$r['amount']; else $hDue += (float)$r['amount']; } }
+  $due = round((float)$q['due'] - $hDue, 2); $ret = round((float)$q['ret'] - $hRet, 2);
+  if ($due < 0) { $ret = round($ret + $due, 2); $due = 0.0; } if ($ret < 0) { $due = max(0.0, round($due + $ret, 2)); $ret = 0.0; }
+  $paid = round(min((float)$q['paid'] + $hDue + $hRet, (float)$L['total'] - $due - $ret), 2);
+  $old = []; $new = [];
+  foreach (['paid' => $paid, 'due' => $due, 'ret' => $ret] as $k => $v) if (abs((float)($L[$k] ?? 0) - $v) > 0.004) { $old[$k] = (float)($L[$k] ?? 0); $new[$k] = $v; }
+  if (!$new) return false;
+  $L = array_merge($L, $new); $L['status'] = $q['status'] !== '' ? $q['status'] : ($L['status'] ?? '');
+  $L['hist'] = (array)($L['hist'] ?? []); $L['hist'][] = ['at' => date('c'), 'by' => $who, 'why' => 'تحديث السداد من قيود', 'old' => $old, 'new' => $new];
+  $d['inv'][$ref] = $L; return true;
 }
 
 // One client's money from Qoyod (drafts left out): invoices total, paid, remaining (what is owed plus retention), retention, and the client id map
