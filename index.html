@@ -432,6 +432,33 @@ html[dir=ltr] .hero .mach{--rl-dir:1}
 .hero .shot img{width:100%;height:100%;object-fit:cover;object-position:56% 62%;display:block}
 @media(max-width:940px){.hero .shot{position:relative;inset:auto;top:auto;width:auto;margin:16px max(4vw,16px) 0;aspect-ratio:16/9;border-radius:20px;animation:none}}
 @media(prefers-reduced-motion:reduce){.hero .shot{animation:none}}
+/* first screen: the road's layers, from the soil up to the wearing course, each with the Sigma machines that build it (Ahmed, 23 Dec 2026: «شرح طبقات الاسفلت بطريقة تظهر مدى خبرتنا في المجال»); the layers build up once on load, then hold still */
+.hero .shot{display:none}
+.lay{position:absolute;inset-inline-end:max(2vw,calc((100vw - 1240px)/2));top:clamp(56px,6vw,84px);width:min(600px,44vw);background:#fff;border:1px solid var(--ln);border-radius:26px;box-shadow:0 24px 60px #1415171f;padding:18px 18px 16px;display:grid;gap:12px}
+.lay-h{display:flex;flex-direction:column;gap:2px}.lay-h b{font-size:17px;font-weight:600}.lay-h span{font-size:13px;color:var(--mu)}
+.lay-st{display:grid;gap:3px;perspective:900px}
+.ly{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:center;gap:12px;border-radius:10px;padding:3px 4px;transition:background .25s}
+.ly:hover,.ly[aria-pressed=true]{background:#F589210f}.ly:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.ly i{display:block;height:var(--h,30px);border-radius:6px;position:relative;overflow:hidden;box-shadow:inset 0 -2px 0 #0000001f;transition:transform .25s,box-shadow .25s}
+.ly[aria-pressed=true] i{box-shadow:0 0 0 2px var(--or),inset 0 -2px 0 #0000001f}
+.ly span{display:flex;flex-direction:column;line-height:1.35;min-width:0}.ly span b{font-size:14.5px;font-weight:600}.ly span em{font:500 11.5px Montserrat,sans-serif;font-style:normal;color:var(--mu);direction:ltr;text-align:right}
+html[dir=ltr] .ly span em{display:none}
+.ly.wc i{--h:34px;background:radial-gradient(circle at 20% 40%,#3a3d42 1px,transparent 1.6px) 0 0/7px 7px,radial-gradient(circle at 60% 70%,#2d2f33 1px,transparent 1.6px) 3px 2px/9px 9px,#1c1d20}
+.ly.tk i,.ly.pr i{--h:9px}.ly.tk i{background:repeating-linear-gradient(90deg,#4a2f14 0 10px,#6b4420 10px 14px)}.ly.pr i{background:repeating-linear-gradient(90deg,#6a4a20 0 8px,#8a6331 8px 12px)}
+.ly.bc i{--h:40px;background:radial-gradient(circle at 30% 30%,#55585e 1.6px,transparent 2.4px) 0 0/10px 10px,radial-gradient(circle at 70% 70%,#45484d 1.4px,transparent 2.2px) 4px 3px/12px 12px,#2a2c30}
+.ly.bs i{--h:44px;background:radial-gradient(circle at 30% 40%,#8f8a80 2px,transparent 3px) 0 0/12px 12px,radial-gradient(circle at 70% 70%,#cfc9be 1.6px,transparent 2.6px) 5px 4px/11px 11px,#b3ada2}
+.ly.sb i{--h:44px;background:radial-gradient(circle at 40% 40%,#a99678 2.4px,transparent 3.4px) 0 0/15px 15px,radial-gradient(circle at 70% 70%,#d8c8a8 1.8px,transparent 2.8px) 6px 5px/13px 13px,#c4b192}
+.ly.sg i{--h:50px;background:radial-gradient(circle at 30% 30%,#b9955f 1.4px,transparent 2.4px) 0 0/9px 9px,linear-gradient(#d8b986,#c9a46c)}
+.lay-in{border-top:1px solid var(--ln);padding-top:12px;display:grid;gap:8px;min-height:118px}
+.lay-in p{margin:0;font-size:14px;color:var(--tx);line-height:1.6}
+.lay-in .ms{display:flex;gap:8px;flex-wrap:wrap}
+.lay-in .m{display:flex;align-items:center;gap:8px;border:1px solid var(--ln);border-radius:999px;padding:3px 12px 3px 4px;font-size:13px;background:#fff}
+.lay-in .m img{width:46px;height:30px;object-fit:contain}
+.lay-in .m .np{width:30px;height:30px;border-radius:50%;background:#F589211a;color:var(--or2);display:grid;place-items:center;font:700 10px Montserrat}
+html.rlw .ly{opacity:0;transform:translateY(14px)}
+html.rlw .lay.built .ly{opacity:1;transform:none;transition:opacity .5s ease,transform .6s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d)}
+@media(max-width:940px){.lay{position:relative;inset:auto;top:auto;width:auto;margin:16px max(4vw,16px) 0;border-radius:20px}}
+@media(prefers-reduced-motion:reduce){html.rlw .ly{opacity:1;transform:none}}
 /* one frame for every machine photo and every icon (his «بنفس الحجم»): white tile, 16:10, the machine standing on the same line */
 .ctg img,.eq .pic img,.hs-sl img,.aboutfig img,.dg .im img{object-fit:contain}
 .ctg button,.eq,.why>div,.yard figure,.wl article,.steps.s6>div,.doc,.tst blockquote,.ptq blockquote{border-radius:20px}
@@ -561,7 +588,7 @@ html.rlw .rl.in{opacity:1;transform:none;transition:opacity .7s ease,transform .
   <a class="btn d" href="tel:+966507080207"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg><span data-en="Call now">اتصل الآن</span></a>
 </div></header>
 
-<section class="hero" id="home"><div class="bg"></div><img class="mach" src="eq/sg27-c5.webp" alt=""><figure class="shot"><img src="hero-asphalt.webp" alt="رصف ودك طبقة أسفلت جديدة في موقع مشروع طريق" width="1025" height="520" fetchpriority="high"></figure><div class="road"></div><div class="wrap">
+<section class="hero" id="home"><div class="bg"></div><img class="mach" src="eq/sg27-c5.webp" alt=""><div class="lay" id="lay" aria-label="طبقات الطريق"><div class="lay-h"><b data-en="Road layers we build">طبقات الطريق التي ننفذها بمعداتنا</b><span data-en="Tap a layer to see its machines">اضغط على أي طبقة لترى معداتها</span></div><div class="lay-st" id="laySt"></div><div class="lay-in" id="layIn" aria-live="polite"></div></div><div class="road"></div><div class="wrap">
   <div>
     <div class="loc"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F58921" stroke-width="2"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></svg><span data-en="Based in Riyadh, renting across Saudi Arabia">مقرنا الرياض، ونؤجر لأي مكان في المملكة</span></div>
     <h1 data-en="Modern heavy equipment<br><span>ready at your project site</span>">معدات ثقيلة حديثة<br><span>جاهزة في موقع مشروعك</span></h1>
@@ -904,7 +931,7 @@ const setL=l=>{L=l;const h=document.documentElement;h.lang=l;h.dir=l=='ar'?'rtl'
  document.title=tr('تأجير معدات ثقيلة في الرياض والمملكة | سجما','Heavy Equipment Rental in Riyadh & Saudi Arabia | Sigma');
  const md=document.querySelector('meta[name=description]');if(md)md.content=tr('سجما لتأجير المعدات الثقيلة في الرياض ولأي مكان في المملكة: جريدرات وحفارات ورصاصات وأطقم أسفلت كاملة من شانتوي وساني، موديلات 2024 و2025، يومي وشهري، مع مشغّل أو بدونه.','Sigma rents heavy equipment in Riyadh and anywhere in Saudi Arabia: motor graders, excavators, soil rollers and full asphalt crews from Shantui and SANY, models 2024 and 2025, daily or monthly, with or without operator.');
  const cn=document.querySelector('link[rel=canonical]');if(cn)cn.href=tr('https://www.sigmaeast.com/','https://www.sigmaeast.com/en');
- dyn();if(window.hsPaint)hsPaint()};
+ dyn();if(window.hsPaint)hsPaint();if(window.layPaint)layPaint()};
 const goL=l=>{setL(l);if(location.protocol.startsWith('http')&&!/\.html?$/.test(location.pathname)){try{history.pushState(null,'',(l=='en'?'/en':'/')+location.hash)}catch(e){}}};
 $('lang').onclick=()=>goL(L=='ar'?'en':'ar');
 addEventListener('popstate',()=>{const l=/^\/en\/?$/.test(location.pathname)?'en':'ar';if(l!=L)setL(l)});
@@ -914,6 +941,13 @@ $('fEq').addEventListener('click',e=>{const a=e.target.closest('a[data-c]');if(!
 $('heroCats').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$('qEq').selectedIndex=Math.max(0,oOf(+a.dataset.i))}});
 /* equipment stage in «أسطول المعدات» (Ahmed, 23 Dec 2026): excavator, then the asphalt crew, then the grader, and around again. Only the first photo loads with the page;
    each next one is fetched just before it slides in. Hover, focus or a touch pauses it; dots and arrows move by hand; reduced motion shows one still machine. */
+/* road layers in the first screen (Ahmed, 23 Dec 2026) */
+{const LY=[["الطبقة السطحية", "Wearing course", "أسفلت يُفرش بالفرادة ويُدك بالرصاصتين للحصول على سطح ناعم ومتجانس.", "Asphalt laid and compacted for a smooth, even surface.", "wc", ["ssp90c-8c", "str100c-8c", "spr160c-8"]], ["رش لاصق", "Tack coat", "طبقة رش رقيقة RC2 تربط الطبقة السطحية بالطبقة الرابطة.", "A thin RC2 spray that bonds the wearing course to the binder course.", "tk", ["mc"]], ["الطبقة الرابطة", "Binder course", "أسفلت أخشن يحمل الأحمال ويوزعها على الأساس.", "Coarser asphalt that carries the loads and spreads them to the base.", "bc", ["ssp90c-8c", "str100c-8c", "spr160c-8"]], ["رش تشريب", "Prime coat", "رش MC1 أو MC70 يتشرب في طبقة الأساس ويثبت سطحها.", "MC1 or MC70 spray that soaks into the base and seals its surface.", "pr", ["mc"]], ["طبقة الأساس", "Base course", "ركام مدرج يُفرش بالجريدر ويُرطب ويُدك للكثافة المطلوبة.", "Graded aggregate spread by grader, watered and compacted to density.", "bs", ["sg27-c5", "sr12-b6", "wt"]], ["طبقة ما تحت الأساس", "Sub-base", "طبقة ركام تُسوى وتُدك فوق التربة لتوزيع الأحمال.", "An aggregate layer levelled and compacted over the soil to spread loads.", "sb", ["sg27-c5", "sr12-b6", "wt"]], ["التربة الطبيعية", "Subgrade", "حفر وتسوية ودك تربة الموقع حسب المناسيب.", "Site soil excavated, graded and compacted to the design levels.", "sg", ["se220", "sg27-c5", "sr12-b6"]]],st=$('laySt'),box=$('lay');if(st&&box){
+ const mm=id=>{if(id=='mc')return `<span class="m"><span class="np">MC</span>${tr('وايت رش MC','MC spray truck')}</span>`;if(id=='wt')return `<span class="m"><span class="np">H₂O</span>${tr('تنكر مياه','Water tanker')}</span>`;const f=F.find(x=>x.id==id);return f?`<span class="m"><img src="eq/${f.id}.webp" alt="" loading="lazy">${nm(f)}</span>`:''};
+ let sel=0;const draw=()=>{st.innerHTML=LY.map((l,j)=>`<button type="button" class="ly ${l[4]}" style="--d:${(LY.length-1-j)*0.12}s" aria-pressed="${j==sel}"><i></i><span><b>${tr(l[0],l[1])}</b><em>${l[1]}</em></span></button>`).join('');info()};
+ const info=()=>{const l=LY[sel];$('layIn').innerHTML=`<p><b>${tr(l[0],l[1])}:</b> ${tr(l[2],l[3])}</p><div class="ms">${l[5].map(mm).join('')}</div>`;st.querySelectorAll('.ly').forEach((b,j)=>b.setAttribute('aria-pressed',j==sel))};
+ st.addEventListener('click',e=>{const b=e.target.closest('.ly');if(!b)return;sel=[...st.children].indexOf(b);info()});
+ draw();requestAnimationFrame(()=>requestAnimationFrame(()=>box.classList.add('built')));window.layPaint=draw}}
 {const fi=id=>F.findIndex(f=>f.id==id),HS=F.map((f,i)=>({i,id:f.id,im:[f.id]})).concat(W.filter(w=>w.nx).map(w=>({v:w,id:'v-'+w.md,im:[]})));/* every machine on its own with its specifications, no grouped asphalt-crew slide (Ahmed, 23 Dec 2026: «خالي معدة معده بالموصافات تظهر بدون طقم الاسفلت») */
  const st=$('hsSt'),box=$('hs');let cur=0,tm=0,hold=false,tap=false;
  const name=x=>x.v?tr(x.v.ar,x.v.en):x.kit?tr('طقم أسفلت كامل','Full asphalt crew'):nm(F[x.i]),type=x=>x.v?`${x.v.br} ${x.v.mat||x.v.md} · ${x.v.yr}`:x.kit?tr('فرادة + رصاصة استيل + رصاصة كفرات · SANY','Paver + steel roller + tyre roller · SANY'):`${F[x.i].br} ${F[x.i].md} · ${F[x.i].yr}`;
