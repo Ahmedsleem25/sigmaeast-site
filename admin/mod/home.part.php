@@ -180,7 +180,7 @@ function draw(){
  const colA=D.col.filter(x=>okQ(x.k)&&okT(x.k)),colP=colA.filter(x=>inP(x.d)),billP=D.bill.filter(x=>okQ(x.k)&&okT(x.k)&&inP(x.d));
  const CL=colP.reduce((a,x)=>a+x.a,0),BL=billP.reduce((a,x)=>a+x.a,0),r0=pr();
  K('cl').textContent=f0(CL);K('cln').textContent=colP.length;K('bl').textContent=f0(BL);
- K('pl').textContent=!r0?'كل الفترات':S.pm==='month'?M[+S.mo.slice(5)-1]+' '+S.mo.slice(0,4):S.pm==='year'?'سنة '+S.yr:(S.fr?dt(S.fr):'البداية')+' لـ '+(S.to?dt(S.to):'النهاردة');
+ K('pl').textContent=!r0?'كل الفترات':S.pm==='month'?M[+S.mo.slice(5)-1]+' '+S.mo.slice(0,4):S.pm==='year'?'سنة '+S.yr:(S.fr?dt(S.fr):'البداية')+' لـ '+(S.to?dt(S.to):'اليوم');
  let m0,m1;if(r0&&S.pm!=='range'||(r0&&S.fr&&S.to)){m0=r0[0].slice(0,7);m1=(r0[1]>D.today?D.today:r0[1]).slice(0,7)}else{const t=new Date(D.today+'T00:00:00');m1=D.today.slice(0,7);const s=new Date(t.getFullYear(),t.getMonth()-11,1);m0=s.getFullYear()+'-'+String(s.getMonth()+1).padStart(2,'0')}
  const ms=[];{let [y,m]=m0.split('-').map(Number);for(let i=0;i<36;i++){const k=y+'-'+String(m).padStart(2,'0');if(k>m1)break;ms.push(k);m++;if(m>12){m=1;y++}}}if(!ms.length)ms.push(m1);
  bars($('hmC4'),ms.slice(-24).map(m=>{const it=colA.filter(x=>x.d.slice(0,7)===m);return {l:M[+m.slice(5)-1]+(ms.length>12?' '+m.slice(2,4):''),key:'c'+m,on:S.cm===m,cls:'b-ok',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('التحصيل في '+M[+m.slice(5)-1]+' '+m.slice(0,4),it)}}),{label:'المحصّل في كل شهر'});
