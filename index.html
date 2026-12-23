@@ -511,14 +511,17 @@ html[dir=ltr] .hero .mach{--rl-dir:1}
 .hs-q[hidden]{display:none}
 .hs-np{display:grid;place-items:center;text-align:center;height:100%}.hs-np b{display:block;font:700 64px Montserrat;color:var(--or2);line-height:1.1}.hs-np span{color:var(--tx);font-size:15px}
 @media(min-width:941px){
- .flr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch}
+ .flr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:stretch;height:var(--flr-h,auto)}
+ .flr>*{min-height:0}
+ .flr.meas .car>article{height:auto!important}
  .flr .hs{margin:0;display:flex;flex-direction:column}
  .flr .hs-st{flex:1;height:auto;min-height:260px}
  .flr .hs-sp{display:none}
  .flr .hs-bar{border-top:1px solid var(--ln);padding-top:12px}
  .flr .car{display:block;overflow:visible;padding:0}
  .flr .car>article{display:none;height:100%}
- .flr .car>article.cur{display:flex}
+ .flr .car>article.cur{display:flex;box-sizing:border-box}
+ .flr .car{height:100%}
  .flr .car .eq .pic{display:none}
  .flr .car .eq .b{padding:24px 26px 24px}
  .flr .car .eq h3{font-size:26px}
@@ -928,7 +931,9 @@ $('heroCats').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$
  st.addEventListener('pointerup',e=>{if(e.pointerType=='mouse')return;tap=!tap;box.classList.toggle('paused',tap);auto()});
  document.addEventListener('visibilitychange',auto);
  $('hsQ').onclick=()=>{const x=HS[cur];if(x.v)return;addOpt(Math.max(0,(x.kit||F[x.i].kit)?ci():oOf(x.i)));$('quote').scrollIntoView({behavior:reduce?'auto':'smooth'});setTimeout(()=>$('rName').focus({preventScroll:true}),reduce?0:500)};
- new MutationObserver(sync).observe($('car'),{childList:true});
+ /* one height and width for every machine (Ahmed, 23 Dec 2026: «وحد الارتفاع والعرض لكل الاقسام»): the pair takes the height of the tallest machine card, so nothing jumps when you switch */
+ const fit=()=>{const c=$('car'),f=c&&c.closest('.flr');if(!f)return;f.style.removeProperty('--flr-h');if(!matchMedia('(min-width:941px)').matches)return;const arts=[...c.children],cur0=arts.find(a=>a.classList.contains('cur'));let h=0;f.classList.add('meas');arts.forEach(a=>{arts.forEach(x=>x.classList.toggle('cur',x===a));h=Math.max(h,a.getBoundingClientRect().height)});arts.forEach(x=>x.classList.toggle('cur',x===cur0));f.classList.remove('meas');if(h)f.style.setProperty('--flr-h',h+'px')};
+ new MutationObserver(()=>{sync();fit()}).observe($('car'),{childList:true});addEventListener('resize',fit);addEventListener('load',fit);setTimeout(fit,0);
  const wide=matchMedia('(min-width:941px)');$('cNext').addEventListener('click',e=>{if(wide.matches){e.stopImmediatePropagation();go(cur+1,1);auto()}},true);$('cPrev').addEventListener('click',e=>{if(wide.matches){e.stopImmediatePropagation();go(cur-1,-1);auto()}},true);
  window.hsPaint=paint;auto()}
 const step=d=>{const c=$('car'),w=c.firstElementChild?c.firstElementChild.offsetWidth+20:300;const s=getComputedStyle(c).direction=='rtl'?1:-1;c.scrollBy({left:d*w*s,behavior:reduce?'auto':'smooth'})};
