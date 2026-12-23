@@ -227,6 +227,7 @@ if ($auth) {
     http_response_code(404); exit('الملف غير موجود.');
   }
   pay_daily_mail();
+  require_once __DIR__ . '/../api/rep-lib.php'; rep_tick(); // the automatic collection reports, if one is due (the server's scheduled job sends them too)
   ts_autofill(); // draft timesheet lines of the day for machines on a contract in force (once a day)
   $visits = sigma_read('visits.jsonl'); $clicks = sigma_read('clicks.jsonl'); $reqs = sigma_read('requests.jsonl');
   $st = sigma_status_all();
@@ -318,6 +319,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العملاء والفريق'],
   'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العملاء والفريق'],
   'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'العملاء والفريق'],
+  'rep' => ['تقارير التحصيل', 'M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4', 'admin', 'التقارير'],
   'yc' => ['إقفال السنة', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4M9 15l2 2 4-4', 'admin', 'التقارير'],
   'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'rep', 'التقارير'],
   'rates' => ['الأسعار والشروط', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01', 'set', 'الإعدادات'],

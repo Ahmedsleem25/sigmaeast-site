@@ -110,17 +110,25 @@ function sd_mail($to, $subject, $body, $meta = null, $html = null) {
   return sd_mail_send($to, $subject, $body, $html);
 }
 // $html: a ready HTML version (the approval e-mails, 23 Dec 2026); otherwise the plain body is laid out in the standard letter
-function sd_mail_send($to, $subject, $body, $html = null) {
+// $att: files attached to the mail, each [file name, bytes, MIME type] (the collection reports' PDF, 23 Dec 2026)
+function sd_mail_send($to, $subject, $body, $html = null, $att = []) {
   $GLOBALS['SD_MAIL_ERR'] = '';
   $sig = sd_sig_text(); $main = str_ends_with($body, $sig) ? rtrim(substr($body, 0, -strlen($sig))) : $body;
   $html ??= sd_mail_html($main, str_ends_with($body, $sig));
   $log = getenv('SIGMA_MAIL_LOG'); // local tests only: the message is written to a file instead of sent
-  if ($log && !getenv('SIGMA_SMTP_TEST')) { file_put_contents($log, json_encode(['to' => $to, 's' => $subject, 'b' => $body, 'h' => $html], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); return true; }
+  if ($log && !getenv('SIGMA_SMTP_TEST')) { file_put_contents($log, json_encode(['to' => $to, 's' => $subject, 'b' => $body, 'h' => $html] + ($att ? ['att' => array_map(fn($a) => [$a[0], strlen($a[1]), substr($a[1], 0, 5)], $att)] : []), JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND | LOCK_EX); return true; }
   require_once __DIR__ . '/smtp-lib.php';
   $from = smtp_on() ? smtp_cfg()['user'] : (sd_co('mail') ?: SD_MAIL); $bd = 'sg' . bin2hex(random_bytes(8));
   $h = 'From: =?UTF-8?B?' . base64_encode(sd_co('co_ar') . ' · إدارة العقود') . "?= <$from>\r\nReply-To: $from\r\nMIME-Version: 1.0\r\nContent-Type: multipart/alternative; boundary=\"$bd\"\r\n";
   $m = "--$bd\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($body))
     . "--$bd\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$bd--\r\n";
+  if ($att) { // text and HTML stay one alternative part; each file follows it
+    $bm = 'sm' . bin2hex(random_bytes(8)); $h = str_replace('multipart/alternative; boundary="' . $bd . '"', 'multipart/mixed; boundary="' . $bm . '"', $h);
+    $m = "--$bm\r\nContent-Type: multipart/alternative; boundary=\"$bd\"\r\n\r\n" . $m;
+    foreach ($att as [$fn, $bytes, $mime]) { $fn = preg_replace('/[^A-Za-z0-9._-]/', '_', (string)$fn);
+      $m .= "--$bm\r\nContent-Type: $mime; name=\"$fn\"\r\nContent-Disposition: attachment; filename=\"$fn\"\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($bytes)); }
+    $m .= "--$bm--\r\n";
+  }
   $subj = '=?UTF-8?B?' . base64_encode($subject) . '?=';
   if (smtp_on()) { [$ok, $err] = smtp_send($to, $subj, $m, $h); smtp_note_result($ok, $err); $GLOBALS['SD_MAIL_ERR'] = $err; return $ok; }
   $ok = @mail($to, $subj, $m, $h, '-f' . $from); if (!$ok) $GLOBALS['SD_MAIL_ERR'] = 'خادم الموقع لم يقبل الرسالة'; return $ok;

@@ -40,3 +40,4 @@ require_once __DIR__ . '/pay-lib.php';
 pay_daily_mail();
 require_once __DIR__ . '/quote-lib.php'; require_once __DIR__ . '/fleet-lib.php'; require_once __DIR__ . '/docs-lib.php'; require_once __DIR__ . '/ts-lib.php';
 ts_autofill();
+require_once __DIR__ . '/rep-lib.php'; rep_tick(); // the automatic collection reports, if one is due
