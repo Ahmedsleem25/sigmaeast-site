@@ -435,7 +435,7 @@ html[dir=ltr] .hero .mach{--rl-dir:1}
 .ctg button{background:#fff;border:1px solid var(--ln);box-shadow:var(--sh);transition:border-color .25s,box-shadow .25s,transform .25s}
 .ctg button:hover{border-color:#F5892199;transform:translateY(-3px)}
 .ctg button[aria-pressed=true]{border-color:var(--or);box-shadow:0 0 0 1px var(--or),0 10px 30px #F589211f}
-.ctg img{height:auto;aspect-ratio:16/10;background:linear-gradient(180deg,#fff 60%,var(--sf));border-radius:14px}
+.ctg img{height:auto;aspect-ratio:16/10;background:#fff;border:1px solid var(--ln);border-radius:14px;padding:8px;box-sizing:border-box}
 
 /* fleet stage: the machine, its name, three of its official specifications, the quote button */
 .hs{background:#fff;border:1px solid var(--ln);border-radius:24px;box-shadow:var(--sh)}
@@ -452,7 +452,7 @@ html[dir=ltr] .hero .mach{--rl-dir:1}
 /* equipment cards */
 .eq{border:1px solid var(--ln);box-shadow:var(--sh);transition:border-color .25s,transform .25s,box-shadow .25s}
 .eq:hover{border-color:#F5892180;transform:translateY(-3px);box-shadow:0 14px 34px #1415171a}
-.eq .pic{height:auto;aspect-ratio:16/10;padding:30px 10px 6px;margin:8px 8px 0;border-radius:14px;background:linear-gradient(180deg,#fff 55%,var(--sf))}
+.eq .pic{height:auto;aspect-ratio:16/10;padding:34px 10px 8px;margin:8px 8px 0;border-radius:14px;background:#fff;border:1px solid var(--ln)}
 .eq .bd span{border-radius:999px;padding:2px 10px}
 .bag[hidden]{display:none}
 .bag{border:1px solid var(--or);border-radius:20px}
@@ -475,12 +475,12 @@ html[dir=ltr] .hero .mach{--rl-dir:1}
 .why>div>svg{display:block;box-sizing:content-box;padding:10px;border-radius:14px;background:#F589211a}
 @media(max-width:1000px){.why{grid-template-columns:1fr 1fr}}@media(max-width:560px){.why{grid-template-columns:1fr}}
 .yard figure{border-color:var(--ln);box-shadow:var(--sh)}
-.yard .ph{background:linear-gradient(180deg,#fff,var(--sf))}
+.yard .ph{background:#fff;border-bottom:1px solid var(--ln)}
 .yard .ph svg{width:56px;height:56px;padding:18px;border-radius:20px;background:#F589211a;stroke:var(--or2);box-sizing:content-box}
 .nums{border-top:1px solid var(--ln)}
 
 /* about */
-.aboutfig{background:linear-gradient(180deg,#fff 55%,var(--sf));border:1px solid var(--ln);border-radius:24px;aspect-ratio:16/10;padding:24px}
+.aboutfig{background:#fff;border:1px solid var(--ln);border-radius:24px;aspect-ratio:16/10;padding:24px}
 .chips span{border-radius:999px}
 .chips span:first-child{background:var(--or);border-color:var(--or);color:var(--ink)}
 
@@ -565,10 +565,7 @@ html.rlw .rl.in{opacity:1;transform:none;transition:opacity .7s ease,transform .
 
 <!-- stats row removed: it repeated the three groups of «معدات لكل مرحلة» (Ahmed, 23 Dec 2026: «ولا تكرر الاقسام») -->
 
-<section class="sec" id="types"><div class="wrap">
-  <div class="hd"><div><div class="k" data-en="Choose equipment type">اختر نوع المعدة</div><h2 data-en="Equipment for every stage of a road project">معدات لكل مرحلة من مشروع الطريق</h2></div><p data-en="From excavation and grading, to soil compaction, then a full asphalt crew.">من الحفر والتسوية إلى دمك التربة، ثم طقم أسفلت كامل.</p></div>
-  <div class="ctg" id="ctg"></div>
-</div></section>
+<!-- «معدات لكل مرحلة من مشروع الطريق» removed (Ahmed, 23 Dec 2026: «الغي الجزء»); the footer links still filter the fleet -->
 
 <section class="sec g" id="fleet"><div class="wrap">
   <div class="hd"><div><div class="k" data-en="Our fleet">أسطول المعدات</div><h2 data-en="Heavy equipment for rent in Riyadh and the Kingdom">معدات ثقيلة للإيجار في الرياض والمملكة</h2></div><div class="cnav"><button id="cPrev" aria-label="Previous"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m9 6 6 6-6 6"/></svg></button><button id="cNext" aria-label="Next"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m15 6-6 6 6 6"/></svg></button></div></div>
@@ -859,7 +856,7 @@ const durs=[['يومي','Daily'],['شهري','Monthly'],['حسب مدة المش
 const T=[...document.querySelectorAll('[data-en]')];T.forEach(e=>e.dataset.ar=e.innerHTML);
 const dyn=()=>{
  render();if(PT.length)ptDraw();
- $('ctg').innerHTML=cats.map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${cat==c[0]}"><img src="eq/${c[3]}.webp" alt="" loading="lazy"><b>${c[1][A()]}</b><span>${c[2][A()]}</span></button>`).join('');
+ if($('ctg'))$('ctg').innerHTML=cats.map(c=>`<button type="button" data-c="${c[0]}" aria-pressed="${cat==c[0]}"><img src="eq/${c[3]}.webp" alt="" loading="lazy"><b>${c[1][A()]}</b><span>${c[2][A()]}</span></button>`).join('');
  $('wl').innerHTML=W.map((w,i)=>w.nx?'':`<article${fullW(w)?' class="full"':''}><div><h3>${tr(w.ar,w.en)}</h3><div class="md"><span class="en">${w.br} · ${w.mat?'':esc(w.md)+' · '}${w.yr}</span></div></div>${busyTag(fullW(w))}${w.u?`<p>${w.u[A()]}</p>`:''}<ul class="sp">${w.mat?`<li><span>${tr('المواد','Materials')}</span><b class="en">${w.mat}</b></li>`:''}<li><span>${tr('السعة','Capacity')}</span><b>${w.cap[A()]}</b></li><li><span>${tr('سنة الموديل','Model year')}</span><b class="en">${w.yr}</b></li></ul>${w.opt?`<button type="button" class="btn" data-wadd="${i}">${fullW(w)?tr('احجز أقرب موعد','Book next available'):tr('إضافة','Add')}</button>`:`<a class="btn o" href="${waW(w)}" target="_blank" rel="noopener">${tr('اسأل على واتساب','Ask on WhatsApp')}</a>`}</article>`).join('');
  {let pv=0;$('heroCats').innerHTML=F.map((f,i)=>f.en=='Asphalt Paver'?(pv++?'':`<a href="#fleet" data-i="${i}">${tr('طقم أسفلت','Asphalt crew')}</a>`):`<a href="#fleet" data-i="${i}">${nm(f)}</a>`).join('')}/* the two pavers are one choice: the asphalt crew (Ahmed, Dec 16 2026) */
  $('whyG').innerHTML=why.map(w=>`<div>${ic(w[2])}<h3>${w[0][A()]}</h3><p>${w[1][A()]}</p></div>`).join('');
@@ -890,8 +887,8 @@ const goL=l=>{setL(l);if(location.protocol.startsWith('http')&&!/\.html?$/.test(
 $('lang').onclick=()=>goL(L=='ar'?'en':'ar');
 addEventListener('popstate',()=>{const l=/^\/en\/?$/.test(location.pathname)?'en':'ar';if(l!=L)setL(l)});
 setL(L);
-$('ctg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=cat==b.dataset.c?'':b.dataset.c;$('ctg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c==cat));render();$('fleet').scrollIntoView()});
-$('fEq').addEventListener('click',e=>{const a=e.target.closest('a[data-c]');if(!a)return;cat=a.dataset.c;$('ctg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c==cat));render()});
+if($('ctg'))$('ctg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=cat==b.dataset.c?'':b.dataset.c;$('ctg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c==cat));render();$('fleet').scrollIntoView()});
+$('fEq').addEventListener('click',e=>{const a=e.target.closest('a[data-c]');if(!a)return;cat=a.dataset.c;$('ctg')&&$('ctg').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.c==cat));render()});
 $('heroCats').addEventListener('click',e=>{const a=e.target.closest('a');if(a){$('qEq').selectedIndex=Math.max(0,oOf(+a.dataset.i))}});
 /* equipment stage in «أسطول المعدات» (Ahmed, 23 Dec 2026): excavator, then the asphalt crew, then the grader, and around again. Only the first photo loads with the page;
    each next one is fetched just before it slides in. Hover, focus or a touch pauses it; dots and arrows move by hand; reduced motion shows one still machine. */
