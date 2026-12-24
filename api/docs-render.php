@@ -70,9 +70,12 @@ function sd_docs_html($rows, $dst, $withOp, $T, $l) {
   }
   return $h . '<tr><td>' . $T['permits_client'] . '</td><td>' . $T['client'] . '</td><td><b>' . $T['on_client'] . '</b></td></tr></table>';
 }
-function sd_terms_html($T, $extra, $own) {
+// Ahmed, 24 Dec 2026: «الفلاتر والزيوت على المستأجر» removed from new quotes (template 3) and new contracts (template 5).
+// The oil/filter term is the first fixed term in both languages; documents issued before keep it exactly as they were issued.
+function sd_fixed_terms($T, $noOil) { return $noOil ? array_slice($T['terms'], 1) : $T['terms']; }
+function sd_terms_html($T, $extra, $own, $tv = 1) {
   $li = fn($a) => '<ul class="l"><li>' . implode('</li><li>', $a) . '</li></ul>';
-  $h = '<div class="two"><div><h2>' . $T['inc_t'] . '</h2>' . $li($T['inc']) . '</div><div><h2>' . $T['exc_t'] . '</h2>' . $li($T['exc']) . '</div></div><h2>' . $T['terms_t'] . '</h2>' . $li(array_merge($T['terms'], [$T['72']]));
+  $h = '<div class="two"><div><h2>' . $T['inc_t'] . '</h2>' . $li($T['inc']) . '</div><div><h2>' . $T['exc_t'] . '</h2>' . $li($T['exc']) . '</div></div><h2>' . $T['terms_t'] . '</h2>' . $li(array_merge(sd_fixed_terms($T, $tv >= 3), [$T['72']]));
   $more = trim($own . ($extra ? "\n" . $extra : ''));
   if ($more !== '') $h .= '<h2>' . $T['more'] . '</h2><div class="terms">' . e($more) . '</div>';
   return $h;
@@ -105,7 +108,7 @@ function sd_render_quote($ver, $st, $lo = null) {
 <?= sd_pay_html($q, $Tt, $T, $l) ?>
 <?= ($ver['tv'] ?? 1) >= 2 ? '<p class="indep">' . $T['indep_q'] . '</p>' : '' ?>
 <?= sd_docs_html($ver['docs'] ?? [], $ver['dst'] ?? [], !empty($ver['op']), $T, $l) ?>
-<?= sd_terms_html($T, sd_settings()['extra_terms'], $q['terms'] ?? '') ?>
+<?= sd_terms_html($T, sd_settings()['extra_terms'], $q['terms'] ?? '', (int)($ver['tv'] ?? 1)) ?>
 <p style="color:var(--tx);margin-top:12px"><?= $T['until'] ?> <span class="en"><?= e(sd_exp($ver)) ?></span>.</p>
 <?= $l === 'en' ? '<p style="font-weight:600">' . $T['prevail_q'] . '</p>' : '' ?>
 <?= sd_sig_html($ver['seal'], $ver['sig'], $T, $acc) ?>
@@ -139,7 +142,7 @@ function sd_render_contract($c, $l) {
 <?php if (($c['tv'] ?? 1) >= 3) echo '<h2>' . $T['ts_t'] . '</h2><p class="indep">' . $T['ts'] . '</p>'; // Ahmed, 20 Dec 2026: approved timesheet clause, contracts issued from now on ?>
 <?php if (($c['tv'] ?? 1) >= 4 && ($c['req']['email'] ?? '') !== '') echo '<h2>' . $T['corr_t'] . '</h2><p class="indep">' . sprintf($T['corr'], '<span dir="ltr">' . e($c['req']['email']) . '</span>', '<span dir="ltr">' . e(sd_co('mail') ?: SD_MAIL) . '</span>') . '</p>'; // Ahmed, 21 Dec 2026: correspondence through the official e-mail, contracts issued from now on ?>
 <h2><?= $T['c_terms'] ?></h2>
-<ul class="l cols"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach ($T['terms'] as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>
+<ul class="l cols"><li><?= $T['exc'][0] ?></li><li><?= $T['exc'][1] ?></li><li><?= $T['housing'] ?>: <?= e(is_array($c['housing']) ? $c['housing'][$l === 'en' ? 1 : 0] : $c['housing']) ?></li><li><?= $T['exc'][2] ?></li><?php foreach (sd_fixed_terms($T, ($c['tv'] ?? 1) >= 5) as $t) echo "<li>$t</li>"; ?><li><?= $T['72'] ?></li><?php foreach ($T['inc'] as $t) echo "<li>$t</li>"; ?></ul>
 <?php $more = trim(($q['terms'] ?? '') . "\n" . sd_settings()['extra_terms']); if ($more !== '') echo '<h2>' . $T['more'] . '</h2><div class="terms">' . e($more) . '</div>'; ?>
 <?= $c['lang'] === 'both' || $l === 'en' ? '<p style="font-weight:600">' . $T['prevail'] . '</p>' : '' ?>
 <?= sd_sig_html($c['seal'], $c['sig'], $T, $acc) ?>

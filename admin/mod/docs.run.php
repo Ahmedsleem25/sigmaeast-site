@@ -25,7 +25,7 @@ if ($act === 'q_issue') {
     $ver = ['v' => count($vs) + 1, 'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'q' => $q, 'T' => $T,
       'req' => ['no' => $R['no'] ?? strtoupper($id), 'ts' => $R['ts'] ?? '', 'name' => $R['name'] ?? '', 'phone' => $R['phone'] ?? '', 'city' => $R['city'] ?? '', 'site' => $R['site'] ?? '', 'map' => $R['map'] ?? '',
         'start' => $R['start'] ?? '', 'period' => $R['period'] ?? '', 'equipment' => $R['equipment'] ?? '', 'operator' => $R['operator'] ?? '', 'cost' => $R['cost'] ?? [], 'email' => $via === 'email' ? strtolower(trim($R['email'])) : ''],
-      'targets' => $targets, 'docs' => sd_checklist($targets, $op, $eq, $crews), 'dst' => $dst, 'op' => $op, 'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'tv' => 2, 'co' => sd_co_all(), 'via' => $via]; // tv 2: payment independence clause; co: company details printed on it
+      'targets' => $targets, 'docs' => sd_checklist($targets, $op, $eq, $crews), 'dst' => $dst, 'op' => $op, 'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'tv' => 3, 'co' => sd_co_all(), 'via' => $via]; // tv 2: payment independence clause; co: company details printed on it
     $ver['q']['date'] = date('Y-m-d');
     $ver['hash'] = sd_hash([$ver['v'], $ver['lang'], $ver['q'], $ver['T'], $ver['req'], $ver['docs'], $ver['dst'], $ver['seal'], $ver['sig']]);
     $vs[] = $ver; $all[$id] = $vs; sigma_json_put('qver.json', $all);
@@ -87,7 +87,7 @@ if ($act === 'c_issue') {
     $housing = $hw === 'sigma' ? ['على سجما', 'On Sigma'] : ($hw === 'na' || !$ver['op'] ? ['لا ينطبق (بدون مشغّل)', 'Not applicable (without operator)'] : ['على المستأجر', 'On the renter']);
     $c = ['id' => $cid, 'no' => 'SC-' . date('Y') . '-' . str_pad((string)($n + 1), 4, '0', STR_PAD_LEFT), 'qid' => $id, 'qno' => $ver['req']['no'], 'qv' => $ver['v'], 'acc_at' => $st['accepted']['at'], 'acc_name' => $st['accepted']['name'],
       'at' => date('c'), 'by' => $meName, 'lang' => $lang, 'req' => array_merge($ver['req'], ['email' => $cEmail]), 'q' => $ver['q'], 'T' => $ver['T'], 'eqs' => $ver['docs'], 'housing' => $housing, 'delivery' => $st['delivery'] ?? '',
-      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => [], 'tv' => 4, 'co' => sd_co_all()]; // tv 3: timesheet approval clause; tv 4: correspondence through the official e-mail
+      'seal' => sd_snap($s, 'seal'), 'sig' => sd_snap($s, 'sig'), 'state' => 'issued', 'uploads' => [], 'handover' => [], 'tv' => 5, 'co' => sd_co_all()]; // tv 5 (24 Dec 2026): no filters-and-oils term; tv 3: timesheet approval clause; tv 4: correspondence through the official e-mail
     if ((int)($s['end_notice'] ?? 0) > 0) $c['endn'] = (int)$s['end_notice']; // the ending clause, once Ahmed set its notice period
     $c['hash'] = sd_ctr_hash($c);
     $cs[$cid] = $c; sigma_json_put('contracts.json', $cs);
