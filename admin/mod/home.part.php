@@ -269,8 +269,14 @@ document.querySelectorAll('#hm [data-kd]').forEach(t=>{t.addEventListener('click
 $('hmKd').addEventListener('click',e=>{if(e.target.closest('[data-close]')){S.kd='';S.kdk='';draw();return}if(e.target.closest('[data-back]')){if(S.kdk)S.kdk='';else S.kd='';draw();return}
  const g=e.target.closest('g[data-key]');if(g&&g.dataset.key.startsWith('k:')){S.kdk=g.dataset.key.slice(2);draw()}});
 // today's list keeps to the height of the filters beside it and scrolls inside (Ahmed, 24 Dec 2026: «تنبيهك اليوم في هذه المساحه فقط»)
-const fitTodo=()=>{const t=$('todo'),c=$('hm'),f=c&&c.querySelector('.hm-f');if(!t||!f)return;if(innerWidth<1201){t.style.height='';return}
- t.style.height=Math.max(260,Math.round(f.getBoundingClientRect().bottom-c.getBoundingClientRect().top+14))+'px'};
+// and what is under it takes the whole width (24 Dec 2026: «المساحه لاتخليها فاضيه خلي الي تحت ياخذ حجم الصفحه»): on a wide screen the list
+// sits inside the money card beside its title and filters, and everything below the filters spans the full width
+const fitTodo=()=>{const t=$('todo'),c=$('hm'),f=c&&c.querySelector('.hm-f'),h=c&&c.querySelector(':scope>h2');if(!t||!f)return;
+ const wide=innerWidth>=1201;
+ if(wide&&t.parentNode!==c){f.after(t);c.classList.add('tdin');c.closest('.body').classList.add('tdin')}
+ else if(!wide&&t.parentNode===c){const b=c.closest('.body');b.insertBefore(t,b.querySelector('#hm'));c.classList.remove('tdin');b.classList.remove('tdin')}
+ if(!wide){t.style.height='';return}
+ t.style.height='0px';t.style.height=Math.max(260,Math.round(f.getBoundingClientRect().bottom-(h||c).getBoundingClientRect().top))+'px'};
 addEventListener('resize',fitTodo);fitTodo();
 $('hmC1').addEventListener('click',e=>{if(e.target.closest('[data-back]')){S.dn='';draw();return}const d=e.target.closest('[data-dn]');if(!d)return;S.dn=d.dataset.dn;draw()});
 const pickM=(id,f)=>{const go=e=>{if(e.target.closest('[data-back]')){if(S[f+'k'])S[f+'k']='';else S[f]='';draw();return}const g=e.target.closest('g[data-key]');if(!g)return;const k=g.dataset.key;if(k.startsWith('k:')){S[f+'k']=k.slice(2);draw();return}S[f]=k.slice(1);S[f+'k']='';draw()};$(id).addEventListener('click',go);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}})};
