@@ -89,21 +89,22 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  $hmS = substr($today, 0, 8) . '01'; $hmE = date('Y-m-t', strtotime($today)); $hmIn = 0.0; $hmInN = 0; foreach ($HF['col'] as $x) if ($x['d'] >= $hmS && $x['d'] <= $hmE) { $hmIn += $x['a']; $hmInN++; }
  $hmDue = 0.0; $hmDueN = 0; foreach ($HF['next'] as $x) if ($x['on'] <= $hmE) { $hmDue += $x['amount']; $hmDueN++; } foreach ($HF['late'] as $x) if ($x['since'] >= $hmS) { $hmDue += $x['amount']; $hmDueN++; }
  $hmMN = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][(int)substr($today, 5, 2) - 1]; $hmPc = $hmIn + $hmDue > 0 ? (int)round($hmIn / ($hmIn + $hmDue) * 100) : 0; ?>
-<a class="hm-mon card" href="?p=money&amp;tab=rcpt&amp;fr=<?= $hmS ?>&amp;to=<?= $hmE ?>" aria-label="تحصيل شهر <?= $hmMN ?>">
+<div class="hm-mon card" aria-label="تحصيل شهر <?= $hmMN ?>">
  <div class="hm-mt"><b>تحصيل شهر <?= $hmMN ?></b><span class="mu">من 1 <?= $hmMN ?> حتى اليوم</span></div>
- <div class="hm-mg"><div><span>المحصّل</span><b class="num rsx" title="ريال سعودي"><?= number_format($hmIn, 2) ?></b><small class="mu"><?= $hmInN ?> سند</small></div>
- <div><span>مستحق خلال الشهر ولم يُحصّل</span><b class="num wr rsx" title="ريال سعودي"><?= number_format($hmDue, 2) ?></b><small class="mu"><?= $hmDueN ?> دفعة حتى <?= (int)substr($hmE, 8) ?> <?= $hmMN ?></small></div></div>
- <div class="hm-mb" role="img" aria-label="حُصّل <?= $hmPc ?>% من المطلوب هذا الشهر"><i style="width:<?= $hmPc ?>%"></i></div><small class="mu">حُصّل <?= $hmPc ?>% مما يخص هذا الشهر · اضغط لعرض سندات الشهر</small></a>
+ <div class="hm-mg"><div class="kd" data-kd="mc" tabindex="0" role="button"><span>المحصّل</span><b class="num rsx" title="ريال سعودي"><?= number_format($hmIn, 2) ?></b><small class="mu"><?= $hmInN ?> سند</small></div>
+ <div class="kd" data-kd="md" tabindex="0" role="button"><span>مستحق خلال الشهر ولم يُحصّل</span><b class="num wr rsx" title="ريال سعودي"><?= number_format($hmDue, 2) ?></b><small class="mu"><?= $hmDueN ?> دفعة حتى <?= (int)substr($hmE, 8) ?> <?= $hmMN ?></small></div></div>
+ <div class="hm-mb" role="img" aria-label="حُصّل <?= $hmPc ?>% من المطلوب هذا الشهر"><i style="width:<?= $hmPc ?>%"></i></div><small class="mu">حُصّل <?= $hmPc ?>% مما يخص هذا الشهر · اضغط على أي رقم لتفاصيله</small></div>
 <style>.hm-mon{display:block;text-decoration:none;color:inherit;margin:14px 0 0;padding:16px 18px;border-top:3px solid var(--ok)}.hm-mt{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}.hm-mt b{font-size:16px;color:var(--navy)}.hm-mg{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}.hm-mg div{display:flex;flex-direction:column;gap:2px}.hm-mg span{font-size:13px;color:var(--mu)}.hm-mg b{font-size:24px;direction:ltr;display:flex;align-items:center;gap:.28em;justify-content:flex-end;color:var(--ok)}.hm-mg b.wr{color:var(--wr)}.hm-mg b small{font-size:13px;color:var(--mu);font-weight:400}.hm-mb{height:8px;border-radius:99px;background:var(--ln-s,#eee);overflow:hidden;margin:0 0 6px}.hm-mb i{display:block;height:100%;background:var(--ok);border-radius:99px}</style>
 <div class="kpis" aria-live="polite">
- <div class="kpi ok"><span>المحصّل في الفترة</span><b data-k="cl">0</b><small>ريال · <span data-k="cln">0</span> حركة · <span data-k="pl">كل الفترات</span></small></div>
- <div class="kpi"><span>المفوتر في الفترة</span><b data-k="bl">0</b><small>ريال · عقود وفواتير بتاريخها</small></div>
- <a class="kpi" href="?p=fin"><span>إجمالي العقود والفواتير</span><b data-k="v"><?= number_format($HT['value'], 2) ?></b><small>ريال · <span data-k="c"><?= count($HF['rows']) ?></span> عميل</small></a>
- <div class="kpi ok"><span>المدفوع</span><b data-k="p"><?= number_format($HT['paid'], 2) ?></b><small>ريال · <span data-k="pp"><?= $HT['value'] > 0 ? round($HT['paid'] / $HT['value'] * 100) : 0 ?>%</span> من الإجمالي</small></div>
- <a class="kpi wr" href="?p=fin&f=rem"><span>المتبقي</span><b data-k="r"><?= number_format($HT['rem'], 2) ?></b><small>ريال<span data-k="rt"><?= $HT['ret'] > 0.009 ? ' · منها حجز جودة ' . number_format($HT['ret'], 2) : '' ?></span></small></a>
- <a class="kpi dg" href="?p=fin&f=late"><span>المتأخر</span><b data-k="l"><?= number_format($HT['late'], 2) ?></b><small>ريال · <span data-k="lc"><?= $HT['lateC'] ?></span> عميل</small></a>
- <div class="kpi pr"><span>مستحق في الفترة</span><b data-k="n"><?= number_format($HT['n30'], 2) ?></b><small>ريال · <span data-k="nc">خلال 30 يوم</span></small></div>
+ <div class="kpi ok kd" data-kd="cl" tabindex="0" role="button"><span>المحصّل في الفترة</span><b data-k="cl">0</b><small>ريال · <span data-k="cln">0</span> حركة · <span data-k="pl">كل الفترات</span></small></div>
+ <div class="kpi kd" data-kd="bl" tabindex="0" role="button"><span>المفوتر في الفترة</span><b data-k="bl">0</b><small>ريال · عقود وفواتير بتاريخها</small></div>
+ <div class="kpi kd" data-kd="v" tabindex="0" role="button"><span>إجمالي العقود والفواتير</span><b data-k="v"><?= number_format($HT['value'], 2) ?></b><small>ريال · <span data-k="c"><?= count($HF['rows']) ?></span> عميل</small></div>
+ <div class="kpi ok kd" data-kd="p" tabindex="0" role="button"><span>المدفوع</span><b data-k="p"><?= number_format($HT['paid'], 2) ?></b><small>ريال · <span data-k="pp"><?= $HT['value'] > 0 ? round($HT['paid'] / $HT['value'] * 100) : 0 ?>%</span> من الإجمالي</small></div>
+ <div class="kpi wr kd" data-kd="r" tabindex="0" role="button"><span>المتبقي</span><b data-k="r"><?= number_format($HT['rem'], 2) ?></b><small>ريال<span data-k="rt"><?= $HT['ret'] > 0.009 ? ' · منها حجز جودة ' . number_format($HT['ret'], 2) : '' ?></span></small></div>
+ <div class="kpi dg kd" data-kd="l" tabindex="0" role="button"><span>المتأخر</span><b data-k="l"><?= number_format($HT['late'], 2) ?></b><small>ريال · <span data-k="lc"><?= $HT['lateC'] ?></span> عميل</small></div>
+ <div class="kpi pr kd" data-kd="n" tabindex="0" role="button"><span>مستحق في الفترة</span><b data-k="n"><?= number_format($HT['n30'], 2) ?></b><small>ريال · <span data-k="nc">خلال 30 يوم</span></small></div>
 </div>
+<div id="hmKd" class="hm-md hm-kd" hidden></div>
 <div class="hm-ch">
  <figure class="w2"><figcaption>الفواتير والتحصيل <span class="mu">آخر 8 شهور بالريال · اضغط على شهر لعملائه</span></figcaption><div class="lcl"><span><i style="background:var(--bl)"></i>الفواتير</span><span><i style="background:var(--ok)"></i>المحصّل</span></div><div id="hmC5"></div></figure>
  <figure class="w2" id="hmF4"><figcaption>التحصيل شهر بشهر <span class="mu" id="hmC4n"></span> <span class="mu">· قف على الشهر لملخصه، واضغط عليه لعملائه</span></figcaption><div id="hmC4"></div><div id="hmC4d" class="hm-md" hidden></div></figure>
@@ -127,7 +128,7 @@ const D=JSON.parse(document.getElementById('hmData').textContent),$=id=>document
 const M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const f0=n=>(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dt=d=>{const p=d.split('-');return (+p[2])+' '+M[+p[1]-1]+' '+p[0]};
-const S={cm:'',nm:'',ak:'',cmk:'',nmk:'',dn:'',q:'',t:'',a:'',p:30,all:false,all2:false,all3:false,k:'',pm:'',fr:'',to:'',mo:'',yr:''};
+const S={kd:'',kdk:'',cm:'',nm:'',ak:'',cmk:'',nmk:'',dn:'',q:'',t:'',a:'',p:30,all:false,all2:false,all3:false,k:'',pm:'',fr:'',to:'',mo:'',yr:''};
 const pr=()=>S.pm==='range'?[S.fr||'0000-00-00',S.to||'9999-12-31']:S.pm==='month'&&S.mo?[S.mo+'-01',S.mo+'-31']:S.pm==='year'&&S.yr?[S.yr+'-01-01',S.yr+'-12-31']:null;
 const inP=d=>{const r=pr();return !r||(d>=r[0]&&d<=r[1])};
 const okK=k=>!S.k||k===S.k;
@@ -234,6 +235,25 @@ function draw(){
  const shown3=S.all3?colP:colP.slice(0,8);
  $('hmCo').innerHTML=shown3.length?shown3.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td>'+esc(x.w)+'</td><td><b class="num'+(x.a<0?' dg':'')+'">'+f0(x.a)+'</b></td><td>'+dt(x.d)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد تحصيل في هذه الفترة.</td></tr>';
  $('hmCon').textContent=colP.length+' حركة';$('hmMore3').hidden=colP.length<=8;$('hmMore3').textContent=S.all3?'أقل':'عرض كل الحركات ('+colP.length+')';
+ // a tile's number opens what is inside it right here (Ahmed, 24 Dec 2026: «لو ضغط علي رقم لماذا يرل لصفحه اخر يظهر المحتوي بنفس الرقم»)
+ document.querySelectorAll('#hm [data-kd]').forEach(t=>t.classList.toggle('on',t.dataset.kd===S.kd));
+ const kd=$('hmKd');
+ if(!S.kd){kd.hidden=true;kd.innerHTML=''}else{
+  const m0=D.today.slice(0,8)+'01',m1=D.today.slice(0,7)+'-31',lb=M[+D.today.slice(5,7)-1];
+  const per2=k=>per[k]||{v:0,rem:0,late:0};
+  const KD={cl:['المحصّل في الفترة','b-ok',colP],bl:['المفوتر في الفترة','b',billP],l:['المتأخر','b-dg',lateA],n:['مستحق في الفترة','b',nextP],
+   mc:['المحصّل في شهر '+lb,'b-ok',colA.filter(x=>x.d>=m0&&x.d<=m1)],md:['مستحق خلال شهر '+lb+' ولم يُحصّل','b',next.filter(x=>x.d<=m1).concat(late.filter(x=>x.d>=m0))]};
+  const SUM={v:['إجمالي العقود والفواتير','b',k=>per2(k).v,k=>D.bill.filter(x=>x.k===k)],p:['المدفوع','b-ok',k=>per2(k).v-per2(k).rem,k=>D.col.filter(x=>x.k===k)],
+   r:['المتبقي','b',k=>per2(k).rem,k=>late.filter(x=>x.k===k).concat(next.filter(x=>x.k===k))]};
+  const go={v:'?p=fin',r:'?p=fin&f=rem',l:'?p=fin&f=late',mc:'?p=money&tab=rcpt&fr='+m0+'&to='+D.today.slice(0,7)+'-'+new Date(+D.today.slice(0,4),+D.today.slice(5,7),0).getDate()}[S.kd];
+  kd.hidden=false;let t='',cls='b',data=[];
+  if(KD[S.kd]){const [ti,c,it]=KD[S.kd];t=ti;cls=c;
+   if(S.kdk){const mine=it.filter(x=>x.k===S.kdk);data=itemBars(mine,c);t=nm(S.kdk)+' · '+ti}else data=byClient(it,c)}
+  else if(SUM[S.kd]){const [ti,c,val,its]=SUM[S.kd];t=ti;cls=c;
+   if(S.kdk){data=itemBars(its(S.kdk),c);t=nm(S.kdk)+' · '+ti}else data=Object.keys(per).map(k=>({l:nm(k)||'عميل',v:val(k),key:'k:'+k,cls:c})).filter(d=>d.v>0.009).sort((a,b)=>b.v-a.v)}
+  const tot=data.reduce((a,d)=>a+d.v,0);
+  hbars(kd,data,{title:t,sub:(S.kdk?data.length+' بند':data.length+' عميل')+' · '+f0(tot)+' ريال'+(S.kdk?' · اضغط على البند لفتحه':' · اضغط على العميل لتفاصيله'),empty:'لا توجد مبالغ بهذه الفلاتر.'});
+  const h=kd.querySelector('.dd-h');if(h){h.insertAdjacentHTML('beforeend',' <button type="button" class="btn gh sm" data-close="1">إغلاق</button>'+(go&&!S.kdk?' <a class="dd-go" href="'+esc(go)+'">الصفحة الكاملة</a>':''))}}
  document.querySelectorAll('[data-pm]').forEach(l=>l.hidden=l.dataset.pm!==S.pm);
  $('hmR').hidden=!(S.q||S.t||S.a||S.p!==30||S.k||S.pm);
  document.querySelectorAll('#hmT a').forEach(a=>a.dataset.t===S.t?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
@@ -244,6 +264,14 @@ $('hmA').addEventListener('change',e=>{S.a=e.target.value;S.ak='';draw()});
 $('hmP').addEventListener('change',e=>{S.p=+e.target.value;draw()});
 $('hmC2').addEventListener('click',e=>{if(e.target.closest('[data-back]')){if(S.ak)S.ak='';else{S.a='';$('hmA').value=''}draw();return}const g=e.target.closest('g[data-key]');if(!g)return;const k=g.dataset.key;
  if(k.startsWith('k:'))S.ak=k.slice(2);else{S.a=k;S.ak='';$('hmA').value=S.a}draw()});
+const kdOpen=t=>{const k=t.dataset.kd;S.kd=S.kd===k?'':k;S.kdk='';draw();const p=$('hmKd');if(S.kd&&p.scrollIntoView)p.scrollIntoView({block:'nearest',behavior:'smooth'})};
+document.querySelectorAll('#hm [data-kd]').forEach(t=>{t.addEventListener('click',()=>kdOpen(t));t.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();kdOpen(t)}})});
+$('hmKd').addEventListener('click',e=>{if(e.target.closest('[data-close]')){S.kd='';S.kdk='';draw();return}if(e.target.closest('[data-back]')){if(S.kdk)S.kdk='';else S.kd='';draw();return}
+ const g=e.target.closest('g[data-key]');if(g&&g.dataset.key.startsWith('k:')){S.kdk=g.dataset.key.slice(2);draw()}});
+// today's list keeps to the height of the filters beside it and scrolls inside (Ahmed, 24 Dec 2026: «تنبيهك اليوم في هذه المساحه فقط»)
+const fitTodo=()=>{const t=$('todo'),c=$('hm'),f=c&&c.querySelector('.hm-f');if(!t||!f)return;if(innerWidth<1201){t.style.height='';return}
+ t.style.height=Math.max(260,Math.round(f.getBoundingClientRect().bottom-c.getBoundingClientRect().top+14))+'px'};
+addEventListener('resize',fitTodo);fitTodo();
 $('hmC1').addEventListener('click',e=>{if(e.target.closest('[data-back]')){S.dn='';draw();return}const d=e.target.closest('[data-dn]');if(!d)return;S.dn=d.dataset.dn;draw()});
 const pickM=(id,f)=>{const go=e=>{if(e.target.closest('[data-back]')){if(S[f+'k'])S[f+'k']='';else S[f]='';draw();return}const g=e.target.closest('g[data-key]');if(!g)return;const k=g.dataset.key;if(k.startsWith('k:')){S[f+'k']=k.slice(2);draw();return}S[f]=k.slice(1);S[f+'k']='';draw()};$(id).addEventListener('click',go);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}})};
 pickM('hmC4','cm');pickM('hmC3','nm');
@@ -252,7 +280,7 @@ $('hmC5').addEventListener('click',lcGo);$('hmC5').addEventListener('keydown',e=
 [['hmC4d','cm'],['hmC3d','nm']].forEach(([id,f])=>$(id).addEventListener('click',e=>{if(e.target.closest('[data-close]')){S[f]='';S[f+'k']='';draw()}}));
 const tip=document.createElement('div');tip.className='hm-tip';tip.hidden=true;document.body.appendChild(tip);
 const showTip=(g,x,y)=>{tip.textContent=g.dataset.tip;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x-r.width/2))+'px';tip.style.top=Math.max(8,y-r.height-14)+'px'};
-['hmC1','hmC2','hmC3','hmC4','hmC5'].forEach(id=>{const el=$(id);
+['hmC1','hmC2','hmC3','hmC4','hmC5','hmKd'].forEach(id=>{const el=$(id);
  el.addEventListener('mousemove',e=>{const g=e.target.closest('g[data-tip]');if(!g){tip.hidden=true;return}g.querySelector('title')&&g.querySelector('title').remove();showTip(g,e.clientX,e.clientY)});
  el.addEventListener('mouseleave',()=>{tip.hidden=true});
  el.addEventListener('focusin',e=>{const g=e.target.closest('g[data-tip]');if(!g)return;const r=g.getBoundingClientRect();showTip(g,r.left+r.width/2,r.top)});el.addEventListener('focusout',()=>{tip.hidden=true})});
