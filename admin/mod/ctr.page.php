@@ -147,7 +147,7 @@ if (!$ES['invs'] && !array_filter($ES['inst'])) echo '<tr><td colspan="3" class=
 </main>
 <?php else: $cnt = array_count_values(array_column($cs, 'state'));
   // old work (main admin only, read-only): listed with the contracts; edited on its own page
-  $lgOn = sg_is_admin(); $QYc = []; $qyAct = 0; $lgC = []; $lgCl = []; $lgD = ['ctr' => [], 'pay' => []]; $today = date('Y-m-d');
+  $lgOn = sg_sees_money(); $QYc = []; $qyAct = 0; $lgC = []; $lgCl = []; $lgD = ['ctr' => [], 'pay' => []]; $today = date('Y-m-d');
   if ($lgOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgC = $lgD['ctr']; uasort($lgC, fn($a, $b) => strcmp(($b['date'] ?: $b['from']) ?: $b['at'], ($a['date'] ?: $a['from']) ?: $a['at'])); $lgCl = crm_clients();
     require_once __DIR__ . '/../../api/qc-lib.php'; $QYd = qy_all(); foreach ((array)($QYd['ctr'] ?? []) as $qc) if (!empty($qc['refs'])) $QYc[] = $qc + ['M' => qc_money($QYd, $qc['refs'], $today), 'cid' => qy_cid($QYd, $qc['code'])];
     usort($QYc, fn($a, $b) => strnatcmp($b['no'], $a['no'])); $qyAct = count(array_filter($QYc, fn($c) => $c['M']['st'] !== 'done')); }

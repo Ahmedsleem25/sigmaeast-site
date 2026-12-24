@@ -310,18 +310,18 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'cal' => ['تقويم التوفر', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4', 'eq', 'التشغيل'],
   'ts' => ['التايم شيت', 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z', 'ts', 'التشغيل'],
   'drv' => ['السائقون والمشغلون', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6', 'eq', 'التشغيل'],
-  'sales' => ['المبيعات', 'M12 3v18M16 7.5c0-1.5-1.8-2.5-4-2.5s-4 1-4 2.5 1.8 2.3 4 2.5 4 1 4 2.5-1.8 2.5-4 2.5-4-1-4-2.5', 'admin', 'المبيعات'],
-  'money' => ['كل الحسابات', 'M3 6h18v12H3zM12 9v6M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.5-1 1.3-2.5 1.5-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5', 'admin', 'الحسابات'],
+  'sales' => ['المبيعات', 'M12 3v18M16 7.5c0-1.5-1.8-2.5-4-2.5s-4 1-4 2.5 1.8 2.3 4 2.5 4 1 4 2.5-1.8 2.5-4 2.5-4-1-4-2.5', 'money', 'المبيعات'],
+  'money' => ['كل الحسابات', 'M3 6h18v12H3zM12 9v6M9.5 10.5c0-1 1-1.5 2.5-1.5s2.5.6 2.5 1.5-1 1.3-2.5 1.5-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5', 'money', 'الحسابات'],
   'pay' => ['الدفعات والمتأخرات', 'M3 6h18v12H3zM3 10h18M7 15h3', 'pay', 'الحسابات'],
   'inv' => ['الفواتير الشهرية', 'M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3', 'inv', 'الحسابات'],
-  'fin' => ['الملخص المالي', 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'admin', 'الحسابات'],
-  'lg' => ['الفواتير والسندات', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'admin', 'الحسابات'],
+  'fin' => ['الملخص المالي', 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'money', 'الحسابات'],
+  'lg' => ['الفواتير والسندات', 'M12 8v4l2 2M4 12a8 8 0 1 0 2.3-5.6M4 4v3h3', 'money', 'الحسابات'],
   'qa' => ['ربط قيود', 'M4 12h6M14 12h6M10 9l-3 3 3 3M14 15l3-3-3-3', 'admin', 'الحسابات'],
-  'led' => ['الحسابات والعهد', 'M4 7h16v12H4zM4 11h16M15 15h2M7 4h10', 'admin', 'الحسابات'],
+  'led' => ['الحسابات والعهد', 'M4 7h16v12H4zM4 11h16M15 15h2M7 4h10', 'money', 'الحسابات'],
   'cl' => ['العملاء والتحقق', 'M4 20V9l8-5 8 5v11M9 20v-5h6v5M15 11l-3 3-2-2', 'co', 'العملاء والفريق'],
   'co' => ['الشركات المعتمدة', 'M4 21V5l8-3 8 3v16M9 21v-4h6v4M8 8h2M14 8h2M8 12h2M14 12h2', 'co', 'العملاء والفريق'],
   'emp' => ['الموظفون والعمولة', 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M16 11h5M18.5 8.5v5', 'emp', 'العملاء والفريق'],
-  'rep' => ['تقارير التحصيل', 'M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4', 'admin', 'التقارير'],
+  'rep' => ['تقارير التحصيل', 'M6 3h9l4 4v14H6zM9 17v-3M12 17v-6M15 17v-4', 'money', 'التقارير'],
   'yc' => ['إقفال السنة', 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4M9 15l2 2 4-4', 'admin', 'التقارير'],
   'vis' => ['الزوار ومناطقهم', 'M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z', 'rep', 'التقارير'],
   'rates' => ['الأسعار والشروط', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01', 'set', 'الإعدادات'],
@@ -335,6 +335,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
 foreach ($NAV as $k => $n) if (!in_array($k, ['home', 'req', 'pay', 'co', 'vis', 'rates', 'acc', 'find'], true) && !is_file(__DIR__ . "/mod/$k.page.php")) unset($NAV[$k]);
 function sg_page_ok($perm) {
   if ($perm === 'admin') return sg_is_admin();
+  if ($perm === 'money') return sg_sees_money();
   if ($perm === 'any') return true;
   if ($perm === 'home') return can('req') || can('pay');
   foreach (explode('|', $perm) as $p) if (can($p)) return true;
@@ -376,7 +377,10 @@ function sg_kpi_rs($html) {
     $cls = preg_match('/class="([^"]*)"/', $m[2], $c) ? str_replace($c[0], 'class="' . $c[1] . ' rsx"', $m[2]) : $m[2] . ' class="rsx"';
     return $m[1] . '<b' . $cls . ' title="ريال سعودي">' . $m[3] . '</b>' . $m[4] . '<small>'; }, $html) ?? $html;
 }
-ob_start(fn($h) => sg_ar_dates(sg_kpi_rs($h)));
+// «مدير» sees the money pages but only the main admin changes money: post forms whose action they may not take are left out of the page
+$sgRoForms = function ($h) { if (!sg_sees_money() || sg_is_admin()) return $h;
+  return preg_replace_callback('~<form\b[^>]*method="post"[^>]*>.*?</form>~is', function ($m) { return preg_match('~name="act" value="([a-z0-9_]+)"~i', $m[0], $a) && !sg_can_act($a[1], $GLOBALS['SG_EXTRA_ACTS'] ?? []) ? '' : $m[0]; }, $h) ?? $h; };
+ob_start(fn($h) => sg_ar_dates(sg_kpi_rs($sgRoForms($h))));
 ?><!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f2340"><link rel="apple-touch-icon" href="../icons/admin-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لوحة سجما"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script>(()=>{let t=null;try{t=localStorage.getItem("sg-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
 <title><?= $auth ? e($NAV[$page][0] ?? '') . ' | ' : '' ?>لوحة سجما</title>
@@ -714,13 +718,13 @@ if (!$auth): ?>
  if (can('eq')) foreach (fl_wait_list($reqs) as $wq) if ($wq['ready']) $todo[] = ['ok', 'أصبحت معدة متاحة لطلب انتظار', ($wq['r']['name'] ?? '') ?: 'عميل بدون اسم', implode('، ', array_map(fn($k) => FL_SITE_CATS[$k][0] ?? $k, array_keys(array_filter($wq['cats'], fn($c) => $c['free'] > 0)))) . ' · طلب ' . ($wq['r']['no'] ?? ''), 'تواصل مع العميل أولاً', '', '?p=idle#wait', 'قائمة الانتظار'];
  foreach ($reqs as $r) if ($r['status'] === 'جديد' && !isset($quotes[$r['id']])) $todo[] = ['ok', 'طلب جديد', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · ' . ($r['city'] ?? ''), strip_tags(ard(substr($r['ts'], 0, 10))), '', '?q=' . $r['id'], 'إعداد عرض سعر'];
  foreach ($expiring as $x) if ($x['exp'] >= $today) $todo[] = ['wr', 'مستند ينتهي قريباً', $x['co'], $x['title'], 'ينتهي ' . strip_tags(ard($x['exp'])), '', '?p=co&c=' . $x['c'], 'فتح الملف'];
- if (sg_is_admin()) { require_once __DIR__ . '/../api/legal-lib.php'; $lgCl2 = crm_clients(); foreach (legal_open() as $lcid => $lr) if (isset($lgCl2[$lcid])) { $le0 = legal_last($lr); $todo[] = ['pr', 'قضية مفتوحة', $lgCl2[$lcid]['name'], LEGAL_ST[$lr['st']][0] . ($le0 ? ' · آخر حدث: ' . mb_substr($le0['text'], 0, 70) : ''), $le0 ? strip_tags(ard($le0['date'])) : '', '', '?p=cl&c=' . $lcid . '#legal', 'متابعة القضية']; } }
+ if (sg_sees_money()) { require_once __DIR__ . '/../api/legal-lib.php'; $lgCl2 = crm_clients(); foreach (legal_open() as $lcid => $lr) if (isset($lgCl2[$lcid])) { $le0 = legal_last($lr); $todo[] = ['pr', 'قضية مفتوحة', $lgCl2[$lcid]['name'], LEGAL_ST[$lr['st']][0] . ($le0 ? ' · آخر حدث: ' . mb_substr($le0['text'], 0, 70) : ''), $le0 ? strip_tags(ard($le0['date'])) : '', '', '?p=cl&c=' . $lcid . '#legal', 'متابعة القضية']; } }
  if (can('req')) { $okC = sd_contracts(); foreach ($reqs as $r) if (($r['status'] ?? '') === 'وافق العميل') { $hasC = false; foreach ($okC as $cc) if (($cc['qid'] ?? '') === $r['id'] && ($cc['state'] ?? '') !== 'void') $hasC = true; if (!$hasC) $todo[] = ['ok', 'العميل وافق على العرض', ($r['name'] ?? '') ?: 'عميل بدون اسم', ($r['equipment'] ?? '') . ' · طلب ' . ($r['no'] ?? ''), 'لم يصدر العقد بعد', '', '?q=' . $r['id'] . '#flow', 'إصدار العقد']; } }
- if (sg_is_admin()) { require_once __DIR__ . '/../api/cfu-lib.php'; $fuCl = crm_clients(); foreach (cfu_all() as $fcid => $fr) if (isset($fuCl[$fcid])) foreach (cfu_live($fr['pr'] ?? []) as $fp) if (($fp['state'] ?? 'open') === 'open' && $fp['date'] <= $today)
+ if (sg_sees_money()) { require_once __DIR__ . '/../api/cfu-lib.php'; $fuCl = crm_clients(); foreach (cfu_all() as $fcid => $fr) if (isset($fuCl[$fcid])) foreach (cfu_live($fr['pr'] ?? []) as $fp) if (($fp['state'] ?? 'open') === 'open' && $fp['date'] <= $today)
   $todo[] = [$fp['date'] < $today ? 'dg' : 'wr', $fp['date'] < $today ? 'وعد سداد فات موعده' : 'وعد سداد اليوم', $fuCl[$fcid]['name'], number_format($fp['amount'], 2) . ' ريال' . (($fp['note'] ?? '') !== '' ? ' · ' . $fp['note'] : ''), strip_tags(ard($fp['date'])), $fp['date'] < $today ? 'dg' : '', '?p=cl&c=' . $fcid . '#follow', 'متابعة الوعد']; }
  // payment due dates and amounts in this month (Ahmed, 22 Dec 2026: «ومن ضمن التنبيهات تاريخ السداد والمبلغ خلال الشهر»): main admin, read-only.
  // Site instalments due within 7 days and late ones already have their own alerts above, so they are not listed twice.
- $finHF = null; if (sg_is_admin()) { require_once __DIR__ . '/../api/fin-lib.php'; $finHF = fin_board($reqs, $pay, $today); $mS = substr($today, 0, 8) . '01'; $mE = date('Y-m-t', strtotime($today));
+ $finHF = null; if (sg_sees_money()) { require_once __DIR__ . '/../api/fin-lib.php'; $finHF = fin_board($reqs, $pay, $today); $mS = substr($today, 0, 8) . '01'; $mE = date('Y-m-t', strtotime($today));
   $mDue = [];
   foreach ($finHF['late'] as $x) if (($x['src'] ?? 'new') === 'old' && $x['since'] >= $mS) $mDue[] = [$x, $x['since'], true];
   foreach ($finHF['next'] as $x) if ($x['on'] <= $mE && !(($x['src'] ?? 'new') === 'new' && str_starts_with((string)$x['link'], '?p=pay') && $x['days'] <= 7)) $mDue[] = [$x, $x['on'], false];
@@ -814,13 +818,13 @@ matchMedia('(min-width:901px)').addEventListener&&matchMedia('(min-width:901px)'
  $paySet = sigma_json('pay-settings.json', ['mail' => 1]);
  // old work (main admin only, read-only): its collections show with the paid instalments; edited on its own page
  $lgP = []; $lgMonP = 0; $lgCl = []; $lgCtr = [];
- if (sg_is_admin()) { require_once __DIR__ . '/../api/legacy-lib.php'; $lgD = lg_all(); $lgP = $lgD['pay']; $lgCtr = $lgD['ctr']; uasort($lgP, fn($a, $b) => strcmp($b['date'], $a['date'])); $lgMonP = lg_month_paid($lgD, substr($today, 0, 7)); $lgCl = crm_clients(); }
+ if (sg_sees_money()) { require_once __DIR__ . '/../api/legacy-lib.php'; $lgD = lg_all(); $lgP = $lgD['pay']; $lgCtr = $lgD['ctr']; uasort($lgP, fn($a, $b) => strcmp($b['date'], $a['date'])); $lgMonP = lg_month_paid($lgD, substr($today, 0, 7)); $lgCl = crm_clients(); }
  $lgShow = in_array($f, ['paid', 'all'], true) ? $lgP : [];
  // every invoice too (Ahmed, 23 Dec 2026: «ليه مسجل هنا غير في الصفحه الرائيسه» → «ابنيها»): for the main admin the page shows what the home
  // screen and «الملخص المالي» show (Qoyod invoices, invoices typed on the site, monthly invoices and contract instalments), from the same fin_board.
  // Contract instalments keep their own rows; the other due amounts, and the money that came in, are added beside them. Read-only.
  $XR = []; $PF = null; $LC = []; $pmon = substr($today, 0, 7); $pmTot = null;
- if (sg_is_admin()) { require_once __DIR__ . '/../api/fin-lib.php'; $PF = fin_board($reqs, $pay, $today); $pcl = $lgCl ?: crm_clients();
+ if (sg_sees_money()) { require_once __DIR__ . '/../api/fin-lib.php'; $PF = fin_board($reqs, $pay, $today); $pcl = $lgCl ?: crm_clients();
   foreach ($PF['late'] as $x) if (!str_starts_with($x['link'], '?p=pay')) $XR[] = ['st' => 'late', 'k' => $x['key'], 'what' => $x['what'], 'amount' => $x['amount'], 'due' => $x['since'], 'days' => $x['days'], 'o' => $x['o'] ?? '', 'u' => $x['link'], 'paid' => ''];
   foreach ($PF['next'] as $x) if (!str_starts_with($x['link'], '?p=pay')) $XR[] = ['st' => $x['days'] <= 7 ? 'soon' : 'later', 'k' => $x['key'], 'what' => $x['what'], 'amount' => $x['amount'], 'due' => $x['on'], 'days' => $x['days'], 'o' => $x['o'] ?? '', 'u' => $x['link'], 'paid' => ''];
   foreach ($PF['col'] as $x) if (!str_starts_with($x['u'], '?p=pay') && !str_starts_with($x['src'], 'lg:pay:')) $XR[] = ['st' => 'paid', 'k' => $x['key'], 'what' => $x['w'], 'amount' => $x['a'], 'due' => '', 'days' => 0, 'o' => '', 'u' => $x['u'], 'paid' => $x['d']];

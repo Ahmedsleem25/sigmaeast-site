@@ -24,7 +24,7 @@ if ($words) {
     $G['العقود'][] = [($c['no'] ?? '') . ' · ' . ($c['req']['name'] ?? ''), (SD_C_ST[$c['state']][0] ?? '') . ' · ' . number_format((float)($c['T']['total'] ?? 0), 2) . ' ريال', '?p=ctr&c=' . $c['id']];
   if (can('inv')) foreach (inv_all() as $i) if ($hit($i['no'] ?? '', $i['client'] ?? '', $i['cno'] ?? ''))
     $G['الفواتير الشهرية'][] = [(($i['no'] ?? '') ?: 'مسودة') . ' · ' . ($i['client'] ?? ''), inv_plabel($i['month']) . ' · ' . number_format((float)$i['T']['total'], 2) . ' ريال', '?p=inv&i=' . $i['id']];
-  if (sg_is_admin()) {
+  if (sg_sees_money()) {
     require_once __DIR__ . '/../../api/qy-lib.php'; require_once __DIR__ . '/../../api/legacy-lib.php'; $FQ = qy_all(); $fcl = crm_clients();
     $fcn = fn($code) => $fcl[qy_cid($FQ, $code)]['name'] ?? ($FQ['cus'][$code]['name'] ?? $code);
     foreach ((array)($FQ['ctr'] ?? []) as $c) if ($c['refs'] && $hit($c['no'], $c['name'], $fcn($c['code'])))

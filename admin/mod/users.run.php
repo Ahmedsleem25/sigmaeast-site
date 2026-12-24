@@ -95,8 +95,8 @@ if (in_array($act, ['usr_suspend', 'usr_resume', 'usr_del'], true)) {
 }
 if ($act === 'as_on') {
   $t = $_POST['as'] ?? ''; $users = sg_users();
-  if (isset(SG_ROLES[$t]) && $t !== 'custom' && $t !== 'admin') $_SESSION['as'] = ['label' => SG_ROLES[$t], 'perms' => sg_role_perms($t)];
-  elseif (isset($users[$t])) $_SESSION['as'] = ['label' => $users[$t]['name'] . ' (' . (SG_ROLES[$users[$t]['role']] ?? '') . ')', 'perms' => sg_perms_of($users[$t])];
+  if (isset(SG_ROLES[$t]) && $t !== 'custom' && $t !== 'admin') $_SESSION['as'] = ['label' => SG_ROLES[$t], 'perms' => sg_role_perms($t), 'role' => $t];
+  elseif (isset($users[$t])) $_SESSION['as'] = ['label' => $users[$t]['name'] . ' (' . (SG_ROLES[$users[$t]['role']] ?? '') . ')', 'perms' => sg_perms_of($users[$t]), 'role' => $users[$t]['role'] ?? ''];
   if (!empty($_SESSION['as'])) { sg_audit('بدء معاينة', $_SESSION['as']['label']); header('Location: ./'); exit; }
 }
 if ($act === 'as_off') { unset($_SESSION['as']); header('Location: ?p=usr'); exit; }

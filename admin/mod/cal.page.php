@@ -9,7 +9,7 @@ $AR_M = ['', 'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو',
 $upcoming = array_filter($bk, fn($b) => ($b['state'] ?? '') !== 'cancelled' && $b['to'] >= $today && (!$tsel || array_intersect($selIds, fl_targets_eq($b['target'], $eq))));
 uasort($upcoming, fn($a, $b) => strcmp($a['from'], $b['from']));
 // old work (main admin only, read-only): its contract periods show in this month's grid and in the current and coming list
-$lgOn = sg_is_admin(); $lgM = []; $lgUp = []; $lgCl = [];
+$lgOn = sg_sees_money(); $lgM = []; $lgUp = []; $lgCl = [];
 if ($lgOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgCl = crm_clients();
   $lgM = lg_in_range($lgD, "$ym-01", sprintf('%s-%02d', $ym, $nd)); uasort($lgM, fn($a, $b) => strcmp($a['from'], $b['from']));
   $lgUp = array_filter($lgD['ctr'], fn($c) => ($c['from'] ?? '') !== '' && (($c['to'] ?? '') === '' ? $c['from'] >= $today : $c['to'] >= $today)); uasort($lgUp, fn($a, $b) => strcmp($a['from'], $b['from'])); }

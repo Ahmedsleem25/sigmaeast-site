@@ -19,7 +19,7 @@ function lg_sum($d, $cid = '') {
 
 // Read-only views of old work for the dashboard, clients, contracts, collections and the schedule.
 // Shown to the main admin only, as the old-work page itself; these functions never write anything.
-function lg_on() { return function_exists('sg_is_admin') && sg_is_admin(); }
+function lg_on() { return function_exists('sg_sees_money') && sg_sees_money(); }
 function lg_ctr_state($c, $day) { $f = $c['from'] ?? ''; $t = $c['to'] ?? '';
   if ($f === '' && $t === '') return 'nodate'; if ($t !== '' && $t < $day) return 'ended'; if ($f !== '' && $f > $day) return 'later'; return $f !== '' && $t !== '' ? 'active' : 'nodate'; }
 const LG_CTR_ST = ['active' => ['شغّال', 'ok'], 'ended' => ['منتهي', 'plain'], 'later' => ['لم يبدأ', 'pr'], 'nodate' => ['بدون تاريخ', 'plain']];

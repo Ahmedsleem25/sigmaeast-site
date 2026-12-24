@@ -75,6 +75,9 @@ function sg_me_load() {
 function sg_me() { return $GLOBALS['SG_ME']; }
 function sg_previewing() { return !empty($_SESSION['as']) && (sg_me()['role'] ?? '') === 'admin'; }
 function sg_is_admin() { return (sg_me()['role'] ?? '') === 'admin' && !sg_previewing(); }
+// money figures and finance pages: the main admin and «مدير» see the same amounts (Ahmed, 24 Dec 2026: «ابني التاني»).
+// Changing money stays with the main admin; a manager only views. In preview the previewed role decides.
+function sg_sees_money() { if (sg_previewing()) return in_array($_SESSION['as']['role'] ?? '', ['admin', 'manager'], true); return in_array(sg_me()['role'] ?? '', ['admin', 'manager'], true); }
 function can($sec, $a = 'view') { return in_array($a, $GLOBALS['SG_PERMS'][$sec] ?? [], true); }
 
 // every POST action and the permission it needs; actions not listed are refused

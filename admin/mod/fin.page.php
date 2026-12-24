@@ -1,7 +1,7 @@
 <?php
 // Money summary (main admin only): every client with contract value, paid, remaining, late amount and since when, all sources together. Reads only.
 if (!defined('SIGMA_DATA')) exit;
-if (!sg_is_admin()) { echo '<main class="body"><p class="msg e">هذه الصفحة للأدمن الرئيسي فقط.</p></main>'; return; }
+if (!sg_sees_money()) { echo '<main class="body"><p class="msg e">هذه الصفحة للأدمن الرئيسي فقط.</p></main>'; return; }
 require_once __DIR__ . '/../../api/fin-lib.php';
 $FB = fin_board($reqs, $pay, $today);
 $ff = in_array($_GET['f'] ?? '', ['rem', 'late', 'run', 'done'], true) ? $_GET['f'] : '';

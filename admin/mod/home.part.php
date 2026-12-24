@@ -31,7 +31,7 @@ foreach ($invAll as $iv) {
 $overdue = ($canPay ? $lateSum : 0) + $invLate; $overdueN = ($canPay ? count($lateC) : 0) + $invLateN;
 $collected = ($canPay ? $paidMonth : 0) + $invMon;
 // old work (main admin only, read-only): its running contracts and this month's collections count like new ones
-$lgOn = sg_is_admin(); $LG = ['ctr' => [], 'pay' => []]; $lgAct = 0; $lgMon = 0;
+$lgOn = sg_sees_money(); $LG = ['ctr' => [], 'pay' => []]; $lgAct = 0; $lgMon = 0;
 if ($lgOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; $LG = lg_all(); $lgAct = lg_active_n($LG, $today); $lgMon = lg_month_paid($LG, $mon); }
 $collected += $lgMon;
 // money board on the home screen (main admin only, read-only): the same figures as «الملخص المالي», old and new work together (Ahmed, 16 Dec 2026)
@@ -220,7 +220,7 @@ draw();
 </script></section>
 <?php endif; ?>
 <?php if ($fleetOn): require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(false); if ($eqBlock !== '') echo '<section class="card" id="eqk" aria-label="مؤشرات المعدات"><h2>مؤشرات المعدات <a href="?p=eq">سجل المعدات</a></h2>' . $eqBlock . '</section>'; endif; ?>
-<?php if (sg_is_admin()): require_once __DIR__ . '/../../api/led-lib.php'; $LDd = led_all(); $LDs = led_summary($LDd); $LDacc = $LDd['acc']; uasort($LDacc, fn($a, $b) => strcmp($a['name'], $b['name']));
+<?php if (sg_sees_money()): require_once __DIR__ . '/../../api/led-lib.php'; $LDd = led_all(); $LDs = led_summary($LDd); $LDacc = $LDd['acc']; uasort($LDacc, fn($a, $b) => strcmp($a['name'], $b['name']));
  if ($LDacc): // a tile per account: custody, salary and advances in one account for each person, with the carried balance (final design file, 20 Dec 2026) ?>
 <section class="card" id="ledt" aria-label="حسابات العهد"><h2>حسابات العهد والرواتب والسلف <span class="mu"><?= count($LDacc) ?> حساب</span> <a href="?p=led">كل الحسابات</a></h2>
 <div class="ldt"><?php foreach ($LDacc as $lid => $la) { $sm = $LDs[$lid]; $by = []; foreach (['custody', 'salary', 'advance'] as $tk) { $v = ($sm['in'][$tk] ?? 0) - ($sm['out'][$tk] ?? 0); if (abs($v) > 0.009) $by[] = LED_TYPES[$tk] . ' <span class="num">' . number_format($v, 2) . '</span>'; }

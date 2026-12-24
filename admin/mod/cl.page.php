@@ -10,7 +10,7 @@ $allReq = crm_all_requests();
 $reqsOf = fn($c) => array_values(array_filter($allReq, fn($x) => in_array($x['id'], $c['reqs'] ?? [], true) || ($x['client'] ?? '') === $c['id']));
 $wcfg = crm_wathq_cfg(); $wready = crm_wathq_ready();
 $wqOff = true; // Wathq cancelled (Ahmed, 20 Dec 2026: «تفعيل Wathq ملغي، فلا تبنِ له أي شاشة أو خطوة»): its lookup and settings are hidden; uploading the CR with its QR stays
-$lgOn2 = sg_is_admin(); if ($lgOn2) require_once __DIR__ . '/../../api/legal-lib.php'; $LEG = $lgOn2 ? legal_all() : []; // legal action, main admin only (Ahmed, 20 Dec 2026)
+$lgOn2 = sg_sees_money(); if ($lgOn2) require_once __DIR__ . '/../../api/legal-lib.php'; $LEG = $lgOn2 ? legal_all() : []; // legal action, main admin only (Ahmed, 20 Dec 2026)
 $clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) {
   $c = $c + ['kind' => 'company', 'name' => '', 'unified' => '', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'cname' => '', 'crole' => '', 'phone' => '', 'email' => '', 'note' => '', 'level' => 'new', 'owner' => ''];
   if ($wqc) $c = array_merge($c, array_filter(['name' => $wqc['name'], 'unified' => preg_match('/^7\d{9}$/', $wqc['unified']) ? $wqc['unified'] : '', 'cr' => $wqc['cr'], 'city' => $wqc['city']]), ['level' => 'verified']);
@@ -44,7 +44,7 @@ $wqCard = function ($card, $from, $at) { ob_start(); ?>
 </dl><p class="mu" style="margin:8px 0 0;font-size:12.5px"><?= $from === 'cache' ? 'من نسخة محفوظة بتاريخ ' : 'من واثق بتاريخ ' ?><?= e(substr($at, 0, 10)) ?></p>
 <?php return ob_get_clean(); };
 // money per client, new work and old work together (main admin only, read-only): contract value, collected, remaining
-$acOn = sg_is_admin(); $acCtr = []; $acInv = []; $acLg = ['ctr' => [], 'pay' => []];
+$acOn = sg_sees_money(); $acCtr = []; $acInv = []; $acLg = ['ctr' => [], 'pay' => []];
 $acQy = ['inv' => [], 'cus' => []];
 if ($acOn) { require_once __DIR__ . '/../../api/legacy-lib.php'; require_once __DIR__ . '/../../api/qy-lib.php'; $acLg = lg_all(); $acQy = qy_all(); $acCtr = array_filter(sd_contracts(), fn($k) => ($k['state'] ?? '') !== 'void'); $acInv = array_filter(inv_all(), fn($i) => ($i['state'] ?? '') !== 'void'); }
 $acc = function ($c) use ($reqsOf, $acCtr, $acInv, $acLg, $acQy, $pay) {
@@ -98,7 +98,7 @@ require __DIR__ . '/pt.part.php'; // «شركاء النجاح»: show this clie
 <div><dt>المحصّل</dt><dd><?= money($A['paid']) ?> <small>ريال<?= $A['lp'] ? ' · منها ' . money($A['lp']) . ' من فواتير قيود والعقود المُدخلة يدوياً' : '' ?></small></dd></div>
 <div><dt>المتبقي</dt><dd><?= money($A['rem']) ?> <small>ريال</small></dd></div></dl></section>
 <?php endif; endif; ?>
-<?php if (sg_is_admin()): require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgS = lg_sum($lgD, $C['id']); ?>
+<?php if (sg_sees_money()): require_once __DIR__ . '/../../api/legacy-lib.php'; $lgD = lg_all(); $lgS = lg_sum($lgD, $C['id']); ?>
 <section class="card" id="lgcl"><h2>الفواتير والسندات <span class="mu"><?= $lgS['n'] ?> عقد · <?= $lgS['np'] ?> دفعة</span></h2><?php if (!$lgS['n'] && !$lgS['np']) echo '<p class="mu">لا توجد فواتير أو عقود مُدخلة يدوياً لهذا العميل.</p>'; else { ?>
 <dl class="facts" style="margin:0"><div><dt>قيمة العقود</dt><dd><?= money($lgS['total']) ?> <small>ريال</small></dd></div><div><dt>المحصّل</dt><dd><?= money($lgS['paid']) ?> <small>ريال</small></dd></div><div><dt>المتبقي</dt><dd><?= money($lgS['rem']) ?> <small>ريال</small></dd></div></dl><?php } ?>
 <p class="acts" style="margin:12px 0 0"><a class="btn gh sm" href="?p=lg&c=<?= e($C['id']) ?>">فتح الفواتير والسندات</a><?php if (!sg_previewing()) echo ' <a class="btn gh sm" href="?p=lg&c=' . e($C['id']) . '#addc">+ عقد يدوي</a>'; ?></p></section>
