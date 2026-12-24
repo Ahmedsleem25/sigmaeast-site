@@ -1,0 +1,82 @@
+<?php
+// English for the admin (Ahmed, 24 Dec 2026: «واضف تغير لغه انجليزي»). Phase 1: the frame (menu, top bar), the home page and the
+// equipment page. Other pages keep their Arabic text until they are added here. Stored data (names, descriptions) is not translated,
+// except the few fixed words the system writes itself (invoice, receipt, Qoyod).
+if (!defined('SIGMA_DATA')) exit;
+return ['frame' => [
+ // menu groups and pages
+ '>الرئيسية<' => '>Home<', '>المبيعات<' => '>Sales<', '>العمل<' => '>Work<', '>التشغيل<' => '>Operations<', '>الحسابات<' => '>Accounts<', '>العملاء والفريق<' => '>Clients & team<',
+ '>التقارير<' => '>Reports<', '>الإعدادات<' => '>Settings<', 'إشعاراتي' => 'My notifications', 'إقفال السنة' => 'Year close', 'الأسعار والشروط' => 'Prices & terms',
+ 'الأوراق الرسمية' => 'Official papers', 'التايم شيت' => 'Timesheet', 'التوجيهات والمتابعة' => 'Tasks & follow-up', 'الحسابات والعهد' => 'Accounts & custody',
+ 'الدخول والأمان' => 'Sign-in & security', 'الدفعات والمتأخرات' => 'Payments & overdue', 'الزوار ومناطقهم' => 'Visitors', 'السائقون والمشغلون' => 'Drivers & operators',
+ 'الشركات المعتمدة' => 'Approved companies', 'الطلبات وعروض الأسعار' => 'Requests & quotes', 'العدادات وتغيير الزيت' => 'Meters & oil change', '>العقود<' => '>Contracts<',
+ 'العملاء والتحقق' => 'Clients & verification', 'الفواتير الشهرية' => 'Monthly invoices', 'الفواتير والسندات' => 'Invoices & receipts', 'المستخدمون والصلاحيات' => 'Users & permissions',
+ 'المعدات الفاضية' => 'Idle equipment', 'المعدات والأطقم' => 'Equipment & crews', 'الملخص المالي' => 'Financial summary', 'الموظفون والعمولة' => 'Staff & commission',
+ 'بيانات الشركة والختم والتوقيع' => 'Company details, seal & signature', 'تقارير التحصيل' => 'Collection reports', 'تقويم التوفر' => 'Availability calendar', 'حقوق التصميم' => 'Design credits',
+ 'ربط قيود' => 'Qoyod link', 'سجل النشاط' => 'Activity log', 'كل الحسابات' => 'All accounts', 'لوحة العمل' => 'Work board', 'لوحة الإدارة' => 'Admin panel', 'لوحة سجما' => 'Sigma admin',
+ 'تسجيل الخروج' => 'Sign out', 'الأدمن الرئيسي' => 'Main admin', 'تصميم وتطوير' => 'Design & development', 'ابحث باسم عميل، رقم جوال، رقم عقد أو فاتورة، أو كود معدة' => 'Search a client, mobile, contract or invoice number, or machine code',
+ 'تسجيل حركة' => 'New entry', 'طلب جديد' => 'New request', 'القائمة' => 'Menu', 'فتح القائمة' => 'Open menu', 'الوضع الليلي / النهاري' => 'Night / day mode',
+], 'page' => [
+ // home (and the equipment page); used only on those pages, so single words never mix into other pages' sentences
+ 'صباح الخير' => 'Good morning', 'مساء الخير' => 'Good evening', 'أمور تحتاج متابعة' => 'items to follow up', 'لديك' => 'You have', 'يحتاج انتباهك اليوم' => 'Needs your attention today',
+ 'أمر · الأهم أولاً' => 'items · most important first', 'كله تمام' => 'All clear', 'عرض الكل' => 'Show all', 'توجيه' => 'Assign', 'توجيه هذا الأمر لشخص من الفريق' => 'Assign this to someone on the team',
+ 'لا توجد دفعات متأخرة أو طلبات جديدة أو أوراق تنتهي قريباً' => 'No overdue payments, new requests or papers expiring soon',
+ 'التحصيل والعملاء' => 'Collections & clients', 'كل العقود والفواتير · للعرض فقط' => 'All contracts and invoices · view only', 'كل العملاء' => 'All clients',
+ 'ابحث باسم العميل' => 'Search client name', 'بحث باسم العميل' => 'Search client name', 'فترة التحصيل' => 'Collection period', 'كل الفترات' => 'All periods', 'من تاريخ لتاريخ' => 'Date range',
+ 'عمر التأخير' => 'Overdue age', 'كل المتأخرات' => 'All overdue', 'مواعيد السداد' => 'Payment dates', 'خلال 30 يوم' => 'Within 30 days', 'خلال 7 أيام' => 'Within 7 days', 'خلال 3 شهور' => 'Within 3 months', 'خلال سنة' => 'Within a year',
+ 'مسح الفلاتر' => 'Clear filters', 'شغّال' => 'Running', 'منتهي' => 'Finished',
+ 'تحصيل شهر' => 'Collections for', 'المحصّل في الفترة' => 'Collected in period', 'المحصل في الفترة' => 'Collected in period', 'المفوتر في الفترة' => 'Billed in period', 'إجمالي العقود والفواتير' => 'Contracts & invoices total',
+ 'مستحق في الفترة' => 'Due in period', 'من الإجمالي' => 'of total', 'منها حجز جودة' => 'incl. retention',
+ 'عقود وفواتير بتاريخها' => 'contracts and invoices by date', 'مستحق خلال الشهر ولم يُحصّل' => 'Due this month, not collected',
+ 'الفواتير والتحصيل' => 'Invoices & collections', 'آخر 8 شهور بالريال · اضغط على شهر لعملائه' => 'Last 8 months in SAR · click a month for its clients', 
+ 'التحصيل شهر بشهر' => 'Collections month by month', 'قف على الشهر لملخصه، واضغط عليه لعملائه' => 'hover a month for its summary, click for its clients', 'ريال في الفترة' => 'SAR in period',
+ 'المدفوع والمتبقي' => 'Paid & remaining', 'اضغط على جزء لعملائه' => 'click a part for its clients', 'متبقٍ غير متأخر' => 'Remaining, not overdue', 
+ 'أعمار المتأخرات' => 'Overdue age', 'اضغط على عمود لعملائه' => 'click a bar for its clients', 'أقل من 30' => 'Under 30', 
+ 'المستحق في الأشهر القادمة' => 'Due in the coming months', 'اضغط على شهر لعملائه' => 'click a month for its clients',
+ 'رجوع' => 'Back', 'إغلاق' => 'Close', 'حسب العميل' => 'by client', 'اضغط على العميل لفواتيره' => 'click a client for their invoices', 'اضغط على البند لفتحه' => 'click an item to open it',
+ 'المتأخر حسب العميل' => 'Overdue by client', 'المدفوع حسب العميل' => 'Paid by client', 'المتبقي غير المتأخر حسب العميل' => 'Remaining (not overdue) by client', 'التحصيل في' => 'Collected in', 'المستحق في' => 'Due in',
+ 'المتبقي (ريال)' => 'Remaining (SAR)', 'متأخر من' => 'Overdue since', 'عرض كل العملاء' => 'Show all clients',
+ 'حركات التحصيل' => 'Collection entries', 'المبلغ (ريال)' => 'Amount (SAR)', 'عرض كل الحركات' => 'Show all entries',
+ 'آخر الفواتير' => 'Latest invoices', 'مواعيد السداد القادمة' => 'Upcoming payment dates', 'عرض كل المواعيد' => 'Show all dates',
+ 'لا يوجد عملاء بهذه الفلاتر.' => 'No clients with these filters.', 'لا يوجد تحصيل في هذه الفترة.' => 'No collections in this period.', 'لا توجد مواعيد سداد في هذه الفترة.' => 'No payment dates in this period.', 'لا توجد فواتير بهذه الفلاتر.' => 'No invoices with these filters.',
+ 'فاتورة قيود' => 'Qoyod invoice', 'سند قبض' => 'Receipt', 'إشعار دائن' => 'Credit note', 'سداد مستحق هذا الشهر' => 'Payment due this month', 'سداد فات موعده هذا الشهر' => 'Payment overdue this month',
+ 
+ // phrases with their own words (single words are kept out so they never mix into Arabic sentences)
+ '<th>العميل</th>' => '<th>Client</th>', '<th>المتبقي (ريال)</th>' => '<th>Remaining (SAR)</th>', '<th>المتأخر</th>' => '<th>Overdue</th>', '<th>متأخر من</th>' => '<th>Overdue since</th>',
+ '<th>الحركة</th>' => '<th>Entry</th>', '<th>المبلغ (ريال)</th>' => '<th>Amount (SAR)</th>', '<th>التاريخ</th>' => '<th>Date</th>', '<th>الفاتورة</th>' => '<th>Invoice</th>', '<th>البند</th>' => '<th>Item</th>', '<th>الموعد</th>' => '<th>Date</th>',
+ '<th>المعدة</th>' => '<th>Machine</th>', '<th>النوع</th>' => '<th>Type</th>', '<th>الحالة</th>' => '<th>Status</th>',
+ '<span>المدفوع</span>' => '<span>Paid</span>', '<span>المتبقي</span>' => '<span>Remaining</span>', '<span>المتأخر</span>' => '<span>Overdue</span>', '<span>المحصّل</span>' => '<span>Collected</span>', '<span>المحصل</span>' => '<span>Collected</span>',
+ '<span>العميل</span>' => '<span>Client</span>', '>الكل<' => '>All<', '>متأخر<' => '>Overdue<', '>تصفية<' => '>Filter<', '>مسدد<' => '>Paid<', '>أقل<' => '>Less<', '>فتح<' => '>Open<', '>صيانة<' => '>Maintenance<', '>مؤجرة<' => '>Rented<', '>متاحة<' => '>Available<',
+ "l:'المدفوع'" => "l:'Paid'", "l:'متأخر'" => "l:'Overdue'", "'الفواتير: '" => "'Invoices: '", "'المحصّل: '" => "'Collected: '", "'الإجمالي: '" => "'Total: '", "' حركة · '" => "' entries · '", "' عميل'" => "' clients'", "' عميل · '" => "' clients · '", "' بند · '" => "' items · '", "' فاتورة'" => "' invoices'", "' حركة'" => "' entries'", "' يوم'" => "' days'",
+ 'الإجمالي ' => 'Total ', 'الإجمالي: ' => 'Total: ', 'متأخر ' => 'Overdue ', ' حسب العميل' => ' by client', 'التحصيل في ' => 'Collected in ', 'المستحق في ' => 'Due in ', 'عرض كل العملاء' => 'Show all clients', 'عرض كل الحركات' => 'Show all entries', 'لا يوجد عملاء.' => 'No clients.', 'لا يوجد تحصيل' => 'No collections', 'لا توجد مبالغ' => 'No amounts',
+ '>الفواتير<' => '>Invoices<', '>المحصّل<' => '>Collected<', '>العملاء ' => '>Clients ', '>المدفوع<' => '>Paid<', '>متبقٍ غير متأخر<' => '>Remaining, not overdue<', '>المتأخر<' => '>Overdue<', 'مدفوع<' => 'paid<',
+ // attention list
+ 'سجل تجاري بانتظار المراجعة' => 'Commercial register to review', 'مستند ينتهي قريباً' => 'Document expiring soon', 'مستند منتهي' => 'Document expired', 'عملاء غير موثقين' => 'Unverified clients', 'معدات بدون سعر افتراضي' => 'Equipment without a default price',
+ 'أوراق رسمية غير مرفوعة' => 'Official papers not uploaded', 'التحقق بخطوتين غير مفعّل' => 'Two-step sign-in is off', 'عقد موقع بانتظار الاعتماد' => 'Signed contract to approve', 'تايم شيت بانتظار الاعتماد' => 'Timesheet to approve', 'تايم شيت مرفوض' => 'Timesheet returned',
+ 'مسودة فاتورة جاهزة للإصدار' => 'Invoice draft ready to issue', 'بيانات الحساب البنكي ناقصة' => 'Bank details missing', 'أصبحت معدة متاحة لطلب انتظار' => 'A machine is free for a waiting request', 'طلب تعديل من العميل' => 'Client asked for a change', 'فاتورة شهرية متأخرة' => 'Monthly invoice overdue',
+ 'إقفال شهر التايم شيت' => 'Close the timesheet month', 'العميل وافق على العرض' => 'Client accepted the quote', 'لم يصدر العقد بعد' => 'Contract not issued yet', 'دفعة قريبة' => 'Payment soon', 'دفعة متأخرة' => 'Payment overdue', 'قضية مفتوحة' => 'Open legal case',
+ 'دفعات بدون موعد' => 'Payments without a date', 'قائمة الانتظار' => 'Waiting list', 'وثيقة تنتهي قريباً' => 'Paper expiring soon', 'وعد سداد اليوم' => 'Payment promise today', 'وعد سداد فات موعده' => 'Payment promise missed', 'تغيير الزيت' => 'Oil change',
+ 'فتح الملف' => 'Open file', 'تسجيل الدفع' => 'Record payment', 'رفع الأوراق' => 'Upload papers', 'إصدار العقد' => 'Issue contract', 'مراجعة العقد' => 'Review contract', 'مراجعة الطلب' => 'Review request', 'تعديل وإرسال' => 'Edit and send',
+ 'إدخال الأسعار' => 'Enter prices', 'متابعة القضية' => 'Follow the case', 'استكمال الشهر' => 'Complete the month', 'توثيق العملاء' => 'Verify clients', 'تجديد المستند' => 'Renew document', 'مراجعة وإصدار' => 'Review and issue', 'متابعة السداد' => 'Follow payment',
+ 'متابعة الدفعة' => 'Follow payment', 'إعداد عرض سعر' => 'Prepare quote', 'تحديد المواعيد' => 'Set dates', 'مراجعة واعتماد' => 'Review and approve', 'إكمال البيانات' => 'Complete details', 'تواصل مع العميل أولاً' => 'Contact the client first', 'تحديث الورقة' => 'Update paper', 'متابعة الوعد' => 'Follow promise', 'العدادات' => 'Meters', 'تفعيل' => 'Turn on',
+ 'عميل جديد' => 'New client', 'طلب جديد' => 'New request', 'عميل بدون اسم' => 'Unnamed client', 'من صفحة العملاء' => 'from the clients page', 'وثّقهم برفع السجل التجاري وقراءة QR' => 'verify them by uploading the commercial register and reading its QR',
+ 'أي عرض يصدر قبل تسعيرها يطلع بسعر صفر' => 'any quote issued before pricing comes out at zero', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات' => 'set their dates so overdue alerts work', 'العروض والعقود لا تصدر قبل إكمالها' => 'quotes and contracts are not issued until complete',
+ 'حساب الأدمن الرئيسي' => 'main admin account', 'فعّله من الدخول والأمان بتطبيق المصادقة على جوالك' => 'turn it on in Sign-in & security with an authenticator app',
+ 'للمعدات · ' => 'for equipment · ', ' للسواقين' => ' for drivers', 'تستحق ' => 'due ', 'ينتهي ' => 'expires ', 'يستحق ' => 'due ', 'كان يستحق ' => 'was due ', 'رفعه ' => 'uploaded by ', 'رفعه العميل' => 'uploaded by the client',
+ 'دخول الطوارئ' => 'Emergency sign-in', 'تحصيل شهر ' => 'Collections for ', 'حتى اليوم' => 'to today', 'باقي القيمه المبلغ' => 'remaining',
+ // equipment
+ 'المعدات وأطقم الأسفلت' => 'Equipment & asphalt crews', 'مؤشرات المعدات' => 'Equipment indicators', 'كل المعدات' => 'All equipment', 'مؤجرة' => 'Rented', 'متاحة' => 'Available', 'في الصيانة' => 'In maintenance', 
+ 'واقفة بدون حجز' => 'Idle, not booked', 'نسبة التأجير' => 'Rental rate', 'مؤجرة من كل المعدات' => 'rented of all equipment', 'ساعات التشغيل هذا الشهر' => 'Operating hours this month', 'من التايم شيت' => 'from the timesheet',
+ 'المعدات حسب الحالة' => 'Equipment by status', 'المعدات حسب النوع' => 'Equipment by type', 'ساعات التشغيل حسب المعدة' => 'Operating hours by machine', 
+ 'حالة المعدات الآن' => 'Equipment now', 'كل معدة بسائقها اليوم وموقعها' => 'each machine with today\'s driver and location', 'السائق اليوم' => 'Driver today', 'الموقع أو العميل' => 'Location or client', 
+ 'تغيير الزيت قرّب' => 'Oil change soon', 'من العدادات' => 'from the meters', 'العدادات وتغيير الزيت' => 'Meters & oil change', 'لا توجد معدة قرب موعد تغيير الزيت.' => 'No machine is near its oil change.',
+ '>سجل المعدات<' => '>Equipment register<', 'أطقم الأسفلت' => 'Asphalt crews', '+ إضافة معدة' => '+ Add machine', 'إضافة معدة' => 'Add machine',
+ 'كل معدة بكود ورقم هيكل خاص بها. طقم الأسفلت = فرادة + رصاصة استيل + رصاصة كفرات.' => 'Each machine has its own code and chassis number. Asphalt crew = paver + steel roller + tire roller.', 'اضغط على أي جزء ليعرض السجل أدناه معداته فقط' => 'click any part to show only its machines in the register below', 'لا توجد ساعات مسجلة هذا الشهر.' => 'No hours recorded this month.',
+ // months and days
+ 'يناير' => 'January', 'فبراير' => 'February', 'مارس' => 'March', 'أبريل' => 'April', 'مايو' => 'May', 'يونيو' => 'June', 'يوليو' => 'July', 'أغسطس' => 'August', 'سبتمبر' => 'September', 'أكتوبر' => 'October', 'نوفمبر' => 'November', 'ديسمبر' => 'December',
+ 'الأحد' => 'Sunday', 'الاثنين' => 'Monday', 'الثلاثاء' => 'Tuesday', 'الأربعاء' => 'Wednesday', 'الخميس' => 'Thursday', 'الجمعة' => 'Friday', 'السبت' => 'Saturday',
+ 'ريال' => 'SAR', 
+], 're' => [
+ '/من (\d{1,2}) (\S+) حتى اليوم/u' => 'from $1 $2 to today', '/(\d+) دفعة حتى (\d{1,2}) (\S+)/u' => '$1 payments until $2 $3', '/>(\d+) سند</u' => '>$1 receipts<',
+ '/حُصّل (\d+)% مما يخص هذا الشهر · اضغط لعرض سندات الشهر/u' => '$1% of this month\'s amount collected · click to see this month\'s receipts', '/(\d+) ورقة/u' => '$1 papers', '/(\d+) من (\d+) موديل/u' => '$1 of $2 models', '/(\d+) عميل/u' => '$1 clients', '/<\/span> حركة/u' => '</span> entries', '/<\/span> عميل/u' => '</span> clients', '/<\/span> معدة/u' => '</span> machines', '/<\/span> من الإجمالي/u' => '</span> of total', '/(\d+) سجل في (\d+) يوم/u' => '$1 entries on $2 days',
+]];

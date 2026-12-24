@@ -30,6 +30,11 @@ require_once __DIR__ . '/../api/ts-lib.php';
 require_once __DIR__ . '/../api/vis-lib.php';
 sg_gate_check();
 header('Cache-Control: no-store');
+// admin language (Ahmed, 24 Dec 2026: «واضف تغير لغه انجليزي»): ?lang=en|ar keeps the choice in a cookie for a year
+if (isset($_GET['lang']) && in_array($_GET['lang'], ['ar', 'en'], true)) {
+  setcookie('sg_lang', $_GET['lang'], ['expires' => time() + 31536000, 'path' => '/admin/', 'secure' => !empty($_SERVER['HTTPS']), 'httponly' => true, 'samesite' => 'Lax']);
+  $q = $_GET; unset($q['lang']); header('Location: ./' . ($q ? '?' . http_build_query($q) : '')); exit; }
+$sgLang = ($_COOKIE['sg_lang'] ?? '') === 'en' ? 'en' : 'ar';
 $lockMin = sg_locked();
 // a password works only after it was changed from the dashboard (emergency route); the built-in default never signs in
 $pwOn = file_exists(SIGMA_PW_FILE);
@@ -381,7 +386,17 @@ function sg_kpi_rs($html) {
 // «مدير» sees the money pages but only the main admin changes money: post forms whose action they may not take are left out of the page
 $sgRoForms = function ($h) { if (!sg_sees_money() || sg_is_admin()) return $h;
   return preg_replace_callback('~<form\b[^>]*method="post"[^>]*>.*?</form>~is', function ($m) { return preg_match('~name="act" value="([a-z0-9_]+)"~i', $m[0], $a) && !sg_can_act($a[1], $GLOBALS['SG_EXTRA_ACTS'] ?? []) ? '' : $m[0]; }, $h) ?? $h; };
-ob_start(fn($h) => sg_ar_dates(sg_kpi_rs($sgRoForms($h))));
+$sgI18n = function ($h) use ($sgLang) { if ($sgLang !== 'en') return $h; static $D = null; $D ??= require __DIR__ . '/i18n-en.php';
+  global $page; $map = $D['frame'] + (in_array($page ?? '', ['home', 'eq', 'credits'], true) ? $D['page'] : []);
+  $h = preg_replace(array_keys($D['re']), array_values($D['re']), $h) ?? $h;
+  // text the page's own scripts write later (chart captions, counts) gets the same words in the browser
+  $js = '<script>(()=>{const M=' . json_encode(array_filter($map, fn($k) => !str_contains($k, '<') && !str_contains($k, "'"), ARRAY_FILTER_USE_KEY), JSON_UNESCAPED_UNICODE) . ',K=Object.keys(M).sort((a,b)=>b.length-a.length),U={"حركة":"entries","عميل":"clients","سند":"receipts","يوم":"days","ريال":"SAR","فاتورة":"invoices","بند":"items","معدة":"machines"};'
+   . 'const tr=t=>{if(!/[\u0600-\u06FF]/.test(t))return t;for(const k of K)if(t.includes(k))t=t.split(k).join(M[k]);return t.replace(/([\d][\d,.]*) (حركة|عميل|سند|يوم|ريال|فاتورة|بند|معدة)/g,(m,n,u)=>n+" "+U[u]).replace(/(^|[ ·(])(ريال)(?=$|[ ·)])/g,(m,a)=>a+"SAR")};'
+   . 'const run=r=>{const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const v=tr(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v}r.querySelectorAll&&r.querySelectorAll("[title],[placeholder],[aria-label]").forEach(e=>["title","placeholder","aria-label"].forEach(a=>{const v=e.getAttribute(a);if(v){const x=tr(v);if(x!==v)e.setAttribute(a,x)}}))};'
+   . 'const go=()=>{run(document.body);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(x=>x.nodeType===1?run(x):x.nodeType===3&&(x.nodeValue=tr(x.nodeValue))))).observe(document.body,{childList:true,subtree:true,characterData:false})};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go()})();</script>';
+  $h = strtr(str_replace('<html lang="ar" dir="rtl">', '<html lang="en" dir="ltr">', $h), $map);
+  $p = strrpos($h, '</body>'); return $p === false ? $h . $js : substr($h, 0, $p) . $js . substr($h, $p); };
+ob_start(fn($h) => $sgI18n(sg_ar_dates(sg_kpi_rs($sgRoForms($h)))));
 ?><!DOCTYPE html>
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="color-scheme" content="light dark"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f2340"><link rel="apple-touch-icon" href="../icons/admin-apple-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="لوحة سجما"><meta name="apple-mobile-web-app-status-bar-style" content="default"><script>(()=>{let t=null;try{t=localStorage.getItem("sg-theme")}catch(e){}if(t!=="light"&&t!=="dark")t=window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";document.documentElement.dataset.theme=t})()</script>
 <title><?= $auth ? e($NAV[$page][0] ?? '') . ' | ' : '' ?>لوحة سجما</title>
@@ -703,6 +718,25 @@ svg.lc .ar{fill:var(--bl);opacity:.1}svg.lc g.pt{cursor:pointer}svg.lc g.pt circ
 .eqnow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}@media(max-width:1100px){.eqnow{grid-template-columns:minmax(0,1fr)}}
 .eqnow .card{margin:0}.oil{list-style:none;margin:0;padding:0}.oil li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);font-size:14px}.oil li:last-child{border:0}
 .oil .dot{width:9px;height:9px;border-radius:50%}
+/* Dec 24 fixes (his «الارقام مش مظبوط» + «تنبيك اليوم اجعلها اصغر وفي الجانب بشكل مرتب» + «اختار خط افضل»):
+   numbers get the whole tile width (icon chip moves to the top corner), today's list is a narrow side panel, IBM Plex Sans Arabic */
+body,button,.btn,input,select,textarea,h1,h2,h3,.num,.en,.kpi b,.kpi>b,.code,.otp,.who .av,.nav a .cnt,.card>h2 .mu,.card>h2>a,.auth-form h2,svg text,.ch text,.dn .dv,.kitdv{font-family:"IBM Plex Sans Arabic","IBM Plex Sans",Tahoma,sans-serif!important}
+.kpi{padding:14px 16px 14px;min-height:96px}.kpi>span{padding-inline-end:44px!important;min-height:34px;display:flex!important;align-items:center}
+.kpi::after{top:12px;margin-top:0;inset-inline-end:12px;width:34px;height:34px;border-radius:10px;background-size:18px}
+.kpi>b,.kitt .kpi>b{display:block;white-space:nowrap;overflow:visible;text-align:start;direction:rtl;font-size:min(23px,10.5cqi)!important;margin:8px 0 2px;letter-spacing:-.2px}
+html[dir=ltr] .kpi>b{direction:ltr}.kpi>b>*{direction:ltr;unicode-bidi:isolate}
+@media(min-width:1201px){.body.hmg{grid-template-columns:minmax(0,1fr) 330px;align-items:start}.body.hmg>*{grid-column:1}
+ .body.hmg>#todo{grid-column:2;grid-row:1 / span 20;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}}
+#todo{padding:0}#todo>h2{font-size:14.5px;padding:12px 14px;margin:0}#todo .todo{margin:0}
+#todo .todo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 14px;align-items:center}
+#todo .todo li .k{grid-column:1/-1;font-size:11.5px;width:auto;justify-self:start;padding:1px 8px;border-radius:999px;background:var(--chip)}
+#todo .todo li .x b{font-size:13.5px}#todo .todo li .x span{font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#todo .todo li .w{font-size:11.5px;grid-column:1}#todo .todo li .btn{font-size:12px;padding:4px 10px;min-height:28px}
+#todo .todo li>a.btn,#todo .todo li>.btn{grid-column:2}#todo>p{padding:0 14px 12px}
+@media(min-width:1201px) and (max-width:1699px){.body.hmg .g2.hm-t{grid-template-columns:minmax(0,1fr)}}
+.hm-d{flex-wrap:wrap}.hm-d .lg{min-width:150px;flex:1}
+.lng{display:grid;place-items:center;min-width:42px;height:42px;padding:0 10px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:600 13px "IBM Plex Sans Arabic",sans-serif;text-decoration:none}
+.lng:hover{border-color:var(--ln2)}html[dir=ltr] .nav a[aria-current]{box-shadow:inset 3px 0 0 #F58921}
 .side .ngh,html[data-theme=dark] .side .ngh{background:none!important;border-color:transparent!important;color:var(--side-tx)!important}.side .ngh:hover,.side .ng.on>.ngh,.side .ng:hover>.ngh{color:#fff!important}.side .ngh:hover{background:#ffffff12!important}.side .credl{display:block;margin-top:10px;font-size:12px;color:var(--side-mu);text-decoration:none}.side .credl:hover{color:#fff}
 }
 </style></head><body>
@@ -845,6 +879,7 @@ document.querySelectorAll('.ngh').forEach(b=>{const g=b.parentNode,k=key(b);if(g
  <div class="bellm"><div class="bellh"><b>إشعاراتي</b><?php if ($ntU && !sg_previewing()): ?><form method="post"><?= $hid('nt_read') ?><button class="gh sm">تمت قراءة الكل</button></form><?php endif; ?></div>
  <?php if (!$ntL) echo '<p class="mu bell0">لا توجد إشعارات خاصة بك بعد.</p>'; else { echo '<ul class="belll">'; foreach ($ntL as $nx) echo '<li' . (empty($nx['read']) ? ' class="un"' : '') . '><a href="?p=task&amp;t=' . e($nx['tid']) . '#t-' . e($nx['tid']) . '"><small>' . e(NT_KIND[$nx['k']] ?? 'إشعار') . ' · ' . ard(date('Y-m-d', strtotime($nx['at']))) . ' · <span class="num" dir="ltr">' . e(date('H:i', strtotime($nx['at']))) . '</span></small><b>' . e($nx['title']) . '</b><span>' . e($nx['line']) . '</span></a></li>'; echo '</ul>'; } ?>
  <div class="bellf"><a href="?p=notif">كل إشعاراتي</a><a href="./#todo">يحتاج انتباهك اليوم<?= $tdN ? ' (<span class="num">' . $tdN . '</span>)' : '' ?></a></div></div></details>
+ <?php $lq = $_GET; $lq['lang'] = $sgLang === 'en' ? 'ar' : 'en'; ?><a class="lng" href="?<?= e(http_build_query($lq)) ?>" title="<?= $sgLang === 'en' ? 'العربية' : 'English' ?>" lang="<?= $sgLang === 'en' ? 'ar' : 'en' ?>"><?= $sgLang === 'en' ? 'عربي' : 'EN' ?></a>
  <button type="button" class="thm" id="thm" title="الوضع الليلي / النهاري" aria-label="تبديل الوضع الليلي والنهاري"><span class="i-moon"><?= ico('M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z', 18) ?></span><span class="i-sun"><?= ico('M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', 18) ?></span></button>
  <script>document.getElementById('thm').onclick=()=>{const r=document.documentElement,t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('sg-theme',t)}catch(e){}};</script></div>
 <div class="navx" id="navx" hidden></div>

@@ -52,7 +52,7 @@ $pct = fn($a, $b) => $b ? round(($a - $b) / $b * 100) : null;
 $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل العرض' => 'wr', 'وافق العميل' => 'ok', 'طلب تعديل' => 'wr', 'تم التسليم' => 'ok', 'تم التحصيل' => 'ok', 'ملغي' => 'dg'];
 ?>
 <header class="top"><div class="tt"><h1><?= $hour < 12 ? 'صباح الخير' : 'مساء الخير' ?></h1><p><?= $AR_D[(int)date('w')] ?> <?= ard($today) ?> · <?= $todo ? 'لديك ' . count($todo) . ' أمور تحتاج متابعة' : 'لا توجد أمور متأخرة اليوم' ?></p></div><?php if ($canReq): ?><a class="btn" href="?p=req#add">+ طلب جديد</a><?php endif; ?></header>
-<main class="body">
+<main class="body hmg">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php $tdS = $todo; usort($tdS, fn($a, $b) => (['dg' => 0, 'wr' => 1, 'pr' => 2, 'ok' => 3][$a[0]] ?? 4) <=> (['dg' => 0, 'wr' => 1, 'pr' => 2, 'ok' => 3][$b[0]] ?? 4)); ?>
 <section class="card att" id="todo"><h2>يحتاج انتباهك اليوم <span class="mu"><?= $tdS ? count($tdS) . ' أمر · الأهم أولاً' : 'كله تمام' ?></span></h2>
