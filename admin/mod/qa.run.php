@@ -21,6 +21,18 @@ if (str_starts_with($act, 'qa_') && sg_is_admin()) {
       else { $cls = crm_clients(); [, $n, $sample] = qa_plan($P, $qaBy, $cls);
         sigma_json_put(QA_PEND_FILE, ['at' => date('c'), 'P' => $P, 'n' => $n, 'sample' => $sample]); @chmod(SIGMA_DATA . '/' . QA_PEND_FILE, 0600);
         $msg = 'تم فحص قيود. راجع ما سيُنقل أدناه، وإذا كان صحيحاً فاضغط «إدخال».'; } }
+  } elseif ($act === 'qa_cus_check') { // clients' details: read from Qoyod, show what would be filled and what differs
+    if (qa_key() === '') $msg = 'احفظ مفتاح قيود أولاً.';
+    else { [$Q, $e] = qa_cus_fetch(qa_key());
+      if ($Q === null) $msg = 'قراءة العملاء من قيود وقفت: ' . $e;
+      else { $pl = qa_cus_plan($Q, crm_clients(), qy_all()); sigma_json_put(QA_CUS_FILE, ['at' => date('c')] + $pl); @chmod(SIGMA_DATA . '/' . QA_CUS_FILE, 0600);
+        $msg = 'تم قراءة بيانات ' . $pl['n'] . ' عميل من قيود. راجع ما سيُكتب أدناه، ولن يتغير شيء حتى تضغط «حفظ».'; } }
+  } elseif ($act === 'qa_cus_apply') {
+    $pl = sigma_json(QA_CUS_FILE);
+    if (!isset($pl['fill']) || strtotime($pl['at'] ?? '') < time() - 3600) $msg = 'اقرأ بيانات العملاء من قيود مرة أخرى أولاً (القراءة صالحة لمدة ساعة).';
+    else { $ticks = array_values(array_filter((array)($_POST['tk'] ?? []), 'is_string')); $done = qa_cus_apply($pl, $ticks, $qaBy); @unlink(SIGMA_DATA . '/' . QA_CUS_FILE);
+      $nf = 0; foreach ($done as $fs) $nf += count($fs);
+      $msg = $done ? 'تم: كُتبت ' . $nf . ' خانة في بيانات ' . count($done) . ' عميل. باقي بيانات العملاء كما هي.' : 'لم يتغير شيء.'; }
   } elseif ($act === 'qa_apply') {
     $pd = sigma_json(QA_PEND_FILE);
     if (empty($pd['P']) || strtotime($pd['at'] ?? '') < time() - 3600) $msg = 'افحص قيود مرة أخرى أولاً (الفحص صالح لمدة ساعة).';

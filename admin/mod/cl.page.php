@@ -12,7 +12,7 @@ $wcfg = crm_wathq_cfg(); $wready = crm_wathq_ready();
 $wqOff = true; // Wathq cancelled (Ahmed, 20 Dec 2026: «تفعيل Wathq ملغي، فلا تبنِ له أي شاشة أو خطوة»): its lookup and settings are hidden; uploading the CR with its QR stays
 $lgOn2 = sg_sees_money(); if ($lgOn2) require_once __DIR__ . '/../../api/legal-lib.php'; $LEG = $lgOn2 ? legal_all() : []; // legal action, main admin only (Ahmed, 20 Dec 2026)
 $clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) {
-  $c = $c + ['kind' => 'company', 'name' => '', 'unified' => '', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'cname' => '', 'crole' => '', 'phone' => '', 'email' => '', 'note' => '', 'level' => 'new', 'owner' => ''];
+  $c = $c + ['kind' => 'company', 'name' => '', 'unified' => '', 'cr' => '', 'vat' => '', 'nat' => '', 'city' => '', 'address' => '', 'cname' => '', 'crole' => '', 'phone' => '', 'email' => '', 'note' => '', 'level' => 'new', 'owner' => ''];
   if ($wqc) $c = array_merge($c, array_filter(['name' => $wqc['name'], 'unified' => preg_match('/^7\d{9}$/', $wqc['unified']) ? $wqc['unified'] : '', 'cr' => $wqc['cr'], 'city' => $wqc['city']]), ['level' => 'verified']);
   ob_start(); ?>
 <form method="post"><?= $hid('cl_save') ?><?php if (!$isNew) echo '<input type="hidden" name="cid" value="' . e($c['id']) . '">'; if ($wqc) echo '<input type="hidden" name="wq_num" value="' . e($wqc['num']) . '">'; ?>
@@ -25,6 +25,7 @@ $clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) 
  <label>الرقم الضريبي<input name="vat" dir="ltr" inputmode="numeric" maxlength="15" value="<?= e($c['vat']) ?>"></label>
  <label>العنوان الوطني المختصر<input name="nat" dir="ltr" maxlength="8" placeholder="ABCD1234" value="<?= e($c['nat']) ?>"></label>
  <label>المدينة<input name="city" maxlength="80" value="<?= e($c['city']) ?>"></label>
+ <label class="w2">العنوان<input name="address" maxlength="200" value="<?= e($c['address']) ?>"></label>
  <label>مسؤول التواصل<input name="cname" maxlength="80" value="<?= e($c['cname']) ?>"></label>
  <label>صفته<input name="crole" maxlength="60" value="<?= e($c['crole']) ?>"></label>
  <label>جوال المسؤول<input name="phone" dir="ltr" inputmode="tel" value="<?= e($c['phone'] ? '0' . substr($c['phone'], 3) : '') ?>"></label>

@@ -11,7 +11,7 @@ $clFields = function ($src) {
   $email = filter_var(trim((string)($src['email'] ?? '')), FILTER_VALIDATE_EMAIL) ? strtolower(substr(trim($src['email']), 0, 120)) : '';
   return ['kind' => ($src['kind'] ?? '') === 'person' ? 'person' : 'company', 'name' => sigma_clean($src['name'] ?? '', 160),
     'unified' => crm_digits($src['unified'] ?? '', 10), 'cr' => crm_digits($src['cr'] ?? '', 10), 'vat' => crm_digits($src['vat'] ?? '', 15),
-    'nat' => strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string)($src['nat'] ?? '')), 0, 8)), 'city' => sigma_clean($src['city'] ?? '', 80),
+    'nat' => strtoupper(substr(preg_replace('/[^A-Za-z0-9]/', '', (string)($src['nat'] ?? '')), 0, 8)), 'city' => sigma_clean($src['city'] ?? '', 80), 'address' => sigma_clean($src['address'] ?? '', 200),
     'cname' => sigma_clean($src['cname'] ?? '', 80), 'crole' => sigma_clean($src['crole'] ?? '', 60), 'phone' => sigma_phone_wa($src['phone'] ?? ''), 'email' => $email,
     'note' => sigma_clean($src['note'] ?? '', 400)];
 };

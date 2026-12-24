@@ -36,6 +36,22 @@ $NL = ['inv_new' => 'فاتورة جديدة', 'paid_chg' => 'فاتورة مو�
 <form method="post" action="?p=qa" style="margin-top:12px"><?= $hid('qa_apply') ?><label class="ck"><input type="checkbox" name="auto" value="1" checked> بعد ذلك تُنقل أي حركة جديدة تلقائياً كل <?= QA_AUTO_MIN ?> دقيقة</label>
 <p class="acts"><button>إدخال</button></p><p class="mu sm0">قبل الإدخال تُحفظ نسخة من الحسابات. المستندات التي عدّلتها أو حذفتها يدوياً لا تتغير.</p></form>
 <?php endif; ?></section>
+<section class="card" id="qcus"><h2>4. بيانات العملاء من قيود</h2>
+<p class="mu" style="margin-top:0">يقرأ من قيود الجوال والإيميل والرقم الضريبي والمدينة والعنوان، والسجل التجاري إن وُجد. الخانة الفارغة هنا تُملأ، والخانة المكتوبة هنا لا تتغير إلا إذا اخترت ذلك بنفسك. لا يُقرأ الحساب البنكي ولا الملفات، ولا يُكتب في قيود شيء.</p>
+<form method="post" action="?p=qa#qcus"><?= $hid('qa_cus_check') ?><button class="btn s">اقرأ بيانات العملاء من قيود</button></form>
+<?php $cp = sigma_json(QA_CUS_FILE); if (isset($cp['fill']) && strtotime($cp['at'] ?? '') >= time() - 3600): $FL = QA_CUS_F; $sv = fn($f, $v) => $f === 'phone' && preg_match('/^9665\d{8}$/', $v) ? '0' . substr($v, 3) : $v; ?>
+<h3 style="margin:16px 0 8px;font-size:15px">نتيجة القراءة <span class="mu"><?= e(substr($cp['at'], 11, 5)) ?> · <?= (int)$cp['n'] ?> عميل في قيود<?= $cp['same'] ? ' · ' . (int)$cp['same'] . ' خانة مطابقة' : '' ?><?= $cp['none'] ? ' · ' . (int)$cp['none'] . ' غير مربوط بعميل هنا' : '' ?></span></h3>
+<form method="post" action="?p=qa#qcus"><?= $hid('qa_cus_apply') ?>
+<?php if ($cp['fill']): ?><p style="margin:0 0 6px;font-size:14px"><b><?= count($cp['fill']) ?></b> خانة فارغة هنا ستُملأ من قيود:</p>
+<div class="tbl"><table><thead><tr><th>العميل</th><th>الخانة</th><th>من قيود</th></tr></thead><tbody>
+<?php foreach ($cp['fill'] as $x) echo '<tr><td><a href="?p=cl&amp;c=' . e($x['cid']) . '">' . e($x['name']) . '</a> <span class="code">' . e($x['code']) . '</span></td><td>' . e($FL[$x['f']]) . '</td><td' . (in_array($x['f'], ['phone', 'email', 'vat', 'cr'], true) ? ' class="en"' : '') . '>' . e($sv($x['f'], $x['new'])) . '</td></tr>'; ?>
+</tbody></table></div><?php else: ?><p>لا توجد خانة فارغة هنا عندها بيانات في قيود.</p><?php endif; ?>
+<?php if ($cp['diff']): ?><p style="margin:14px 0 6px;font-size:14px"><b><?= count($cp['diff']) ?></b> خانة مكتوبة هنا وتختلف عن قيود. تبقى كما هي، إلا التي تضع عليها علامة:</p>
+<div class="tbl"><table><thead><tr><th>استبدل</th><th>العميل</th><th>الخانة</th><th>المسجّل هنا</th><th>في قيود</th></tr></thead><tbody>
+<?php foreach ($cp['diff'] as $x) { $en = in_array($x['f'], ['phone', 'email', 'vat', 'cr'], true) ? ' class="en"' : ''; echo '<tr><td><input type="checkbox" name="tk[]" value="' . e($x['cid'] . '|' . $x['f']) . '" aria-label="استبدل ' . e($FL[$x['f']]) . ' لـ ' . e($x['name']) . '"></td><td><a href="?p=cl&amp;c=' . e($x['cid']) . '">' . e($x['name']) . '</a></td><td>' . e($FL[$x['f']]) . '</td><td' . $en . '>' . e($x['old']) . '</td><td' . $en . '>' . e($x['new']) . '</td></tr>'; } ?>
+</tbody></table></div><?php endif; ?>
+<?php if ($cp['fill'] || $cp['diff']): ?><p class="acts"><button>حفظ</button></p><p class="mu sm0">قبل الحفظ تُحفظ نسخة من بيانات العملاء، ويُسجّل كل تغيير في سجل النشاط.</p><?php else: ?><p class="mu">بيانات العملاء هنا مطابقة لقيود، ولا يوجد ما يُكتب.</p><?php endif; ?>
+</form><?php endif; ?></section>
 <section class="card"><h2>3. السحب التلقائي</h2>
 <p><?= $ws['last'] ? 'آخر سحب: ' . ard(substr($ws['last'], 0, 10)) . ' · ' . e(substr($ws['last'], 11, 5)) : 'لم يُسحب شيء بعد.' ?></p>
 <form method="post" action="?p=qa"><?= $hid('qa_auto') ?><label class="ck"><input type="checkbox" name="auto" value="1"<?= $ws['auto'] ? ' checked' : '' ?>> انقل الحركات الجديدة تلقائياً كل <?= QA_AUTO_MIN ?> دقيقة (لما تفتح «كل الحسابات»)</label> <button class="btn gh sm">حفظ</button></form></section>

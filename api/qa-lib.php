@@ -65,9 +65,7 @@ function qa_pull($key) {
   // customers: a code like the one in Qoyod's file (CUS021), else one made from Qoyod's id
   $cus = []; $P = ['cus' => [], 'inv' => [], 'rcpt' => [], 'crn' => [], 'miss' => $miss];
   foreach ($R['customers'] as $c) {
-    $id = (string)qa_f($c, ['id']); $name = trim((string)qa_f($c, ['name', 'organization', 'display_name']));
-    $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)qa_f($c, ['code', 'reference', 'customer_code'])));
-    if (!preg_match('/^[A-Z]{2,5}\d{1,6}$/', $code)) $code = $id !== '' && ctype_digit($id) ? 'CUS' . str_pad($id, 3, '0', STR_PAD_LEFT) : '';
+    $id = (string)qa_f($c, ['id']); $name = trim((string)qa_f($c, ['name', 'organization', 'display_name'])); $code = qa_cus_code($c);
     if ($code === '' || $name === '') continue;
     $cus[$id] = [$code, $name]; $P['cus'][] = ['code' => $code, 'name' => $name, 'status' => (string)qa_f($c, ['status'])];
   }
@@ -116,3 +114,56 @@ function qa_auto_pull() {
   sg_audit('سحب تلقائي من قيود', 'إدخال', $n['inv_new'] . ' فاتورة جديدة، ' . $n['paid_chg'] . ' تغيّر سدادها، ' . $n['cl_new'] . ' عميل جديد');
   return '';
 }
+
+// a customer's code like the one in Qoyod's file (CUS021), else one made from Qoyod's id
+function qa_cus_code($c) { $id = (string)qa_f($c, ['id']);
+  $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string)qa_f($c, ['code', 'reference', 'customer_code'])));
+  if (!preg_match('/^[A-Z]{2,5}\d{1,6}$/', $code)) $code = $id !== '' && ctype_digit($id) ? 'CUS' . str_pad($id, 3, '0', STR_PAD_LEFT) : '';
+  return $code; }
+
+// Clients' details from Qoyod (Ahmed, 24 Dec 2026: «يوجد بقيود العملاء يوجد بينات لهم كيف ياخدهم صفحه الادمن» → «ابنيها»).
+// GET only: the customers list, then each customer for its address. A field empty in the admin is filled; a field already written in the
+// admin is never changed unless he ticks that one difference (his rule: «اي شي تم تسجيله لا يتغير»). Bank details and files are not read.
+const QA_CUS_FILE = 'qoyod-cus-pending.json';
+const QA_CUS_F = ['phone' => 'الجوال', 'email' => 'الإيميل', 'vat' => 'الرقم الضريبي', 'cr' => 'السجل التجاري', 'city' => 'المدينة', 'address' => 'العنوان'];
+function qa_cus_fetch($key) {
+  [$rows, $e] = qa_list('customers', $key); if ($rows === null) return [null, 'العملاء: ' . $e]; if ($e === 'missing') return [null, 'لم يُرجع قيود قائمة العملاء.'];
+  $out = []; $n = 0;
+  foreach ($rows as $c) { $code = qa_cus_code($c); $id = (string)qa_f($c, ['id']); if ($code === '') continue;
+    if ($id !== '' && ctype_digit($id) && $n++ < 150) { [$j] = qa_get('customers/' . $id, $key); if (is_array($j)) { $one = $j['contact'] ?? $j['customer'] ?? $j; if (is_array($one)) $c = array_replace_recursive($c, $one); } }
+    $ph = preg_replace('/\D/', '', (string)qa_f($c, ['phone_number', 'phone', 'mobile', 'secondary_contact_number']));
+    $vat = preg_replace('/\D/', '', (string)qa_f($c, ['tax_number', 'vat_number']));
+    $cr = preg_replace('/\D/', '', (string)qa_f($c, ['commercial_registration', 'commercial_registration_number', 'cr_number', 'crn', 'registration_number']));
+    $b = is_array($c['billing_address'] ?? null) ? $c['billing_address'] : [];
+    $city = trim((string)qa_f($b, ['billing_city', 'city'], (string)qa_f($c, ['city', 'billing_city'])));
+    $addr = trim(implode('، ', array_filter([trim((string)qa_f($b, ['billing_address', 'address', 'street'])), ($bn = trim((string)qa_f($b, ['building_number']))) !== '' ? 'مبنى ' . $bn : '', trim((string)qa_f($b, ['billing_state', 'district'])), ($z = trim((string)qa_f($b, ['billing_zip', 'zip']))) !== '' ? 'الرمز البريدي ' . $z : ''])));
+    $out[$code] = ['name' => trim((string)qa_f($c, ['name', 'organization'])), 'phone' => $ph !== '' ? sigma_phone_wa($ph) : '', 'email' => strtolower(trim((string)qa_f($c, ['email']))),
+      'vat' => preg_match('/^3\d{13}3$/', $vat) ? $vat : '', 'cr' => preg_match('/^\d{10}$/', $cr) ? $cr : '', 'city' => sigma_clean($city, 60), 'address' => sigma_clean($addr, 200)]; }
+  return [$out, ''];
+}
+// the same value written two ways counts as the same: phones by their last 9 digits, the rest without spaces and case
+function qa_cus_same($f, $a, $b) { if ($f === 'phone') return substr(preg_replace('/\D/', '', $a), -9) === substr(preg_replace('/\D/', '', $b), -9);
+  $n = fn($x) => mb_strtolower(preg_replace('/[\s،,.\-]+/u', '', (string)$x)); return $n($a) === $n($b); }
+function qa_cus_plan($Q, $cls, $qy) {
+  $fill = []; $diff = []; $same = 0; $none = 0;
+  foreach ($Q as $code => $q) { $cid = $qy['cus'][$code]['cid'] ?? ''; if ($cid === '' || !isset($cls[$cid])) { $none++; continue; } $c = $cls[$cid];
+    foreach (QA_CUS_F as $f => $lb) { $nv = (string)($q[$f] ?? ''); if ($nv === '') continue; $ov = trim((string)($c[$f] ?? ''));
+      if ($ov === '') $fill[] = ['cid' => $cid, 'name' => $c['name'] ?? '', 'code' => $code, 'f' => $f, 'new' => $nv];
+      elseif (qa_cus_same($f, $ov, $nv)) $same++;
+      else $diff[] = ['cid' => $cid, 'name' => $c['name'] ?? '', 'code' => $code, 'f' => $f, 'old' => $ov, 'new' => $nv]; } }
+  return ['fill' => $fill, 'diff' => $diff, 'same' => $same, 'none' => $none, 'n' => count($Q)];
+}
+// write what was planned: every fill, and only the differences he ticked (keys "cid|field"); nothing else on the client changes
+function qa_cus_apply($pl, $ticks, $who) {
+  $cls = crm_clients(); $done = []; $bak = SIGMA_DATA . '/backup-before-qoyod-cusdata-' . date('Ymd-His') . '-clients.json';
+  $rows = $pl['fill']; foreach ($pl['diff'] as $d) if (in_array($d['cid'] . '|' . $d['f'], $ticks, true)) $rows[] = $d;
+  foreach ($rows as $r) { if (!isset($cls[$r['cid']])) continue; $c = &$cls[$r['cid']]; $ov = (string)($c[$r['f']] ?? '');
+    if (!isset($r['old']) && trim($ov) !== '') { unset($c); continue; } // written in the admin since the check: left as it is
+    if (isset($r['old']) && trim($ov) !== $r['old']) { unset($c); continue; }
+    $c[$r['f']] = $r['new']; $c['upd'] = date('c'); $c['upd_by'] = $who; $c['qy_hist'][] = ['at' => date('c'), 'by' => $who, 'f' => $r['f'], 'old' => $ov, 'new' => $r['new']];
+    $done[$r['cid']][] = QA_CUS_F[$r['f']]; unset($c); }
+  if ($done) { @copy(SIGMA_DATA . '/clients.json', $bak); crm_clients_put($cls);
+    foreach ($done as $cid => $fs) sg_audit('بيانات عميل من قيود', $cls[$cid]['name'] ?? $cid, implode('، ', $fs)); }
+  return $done;
+}
+
