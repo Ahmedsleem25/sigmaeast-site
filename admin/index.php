@@ -227,6 +227,7 @@ if ($auth) {
     http_response_code(404); exit('الملف غير موجود.');
   }
   pay_daily_mail();
+  require_once __DIR__ . '/../api/task-lib.php'; tk_tick(); // reminders the day before a task is due, and the late notice to its writer
   require_once __DIR__ . '/../api/rep-lib.php'; rep_tick(); // the automatic collection reports, if one is due (the server's scheduled job sends them too)
   ts_autofill(); // draft timesheet lines of the day for machines on a contract in force (once a day)
   $visits = sigma_read('visits.jsonl'); $clicks = sigma_read('clicks.jsonl'); $reqs = sigma_read('requests.jsonl');
@@ -299,6 +300,7 @@ $page = isset($_GET['q']) ? 'req' : (isset($_GET['rates']) ? 'rates' : preg_repl
 $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahmed's seven sections (20 Dec 2026)
   'home' => ['الرئيسية', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', 'home', 'الرئيسية'],
   'req' => ['الطلبات وعروض الأسعار', 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6', 'req', 'العمل'],
+  'task' => ['التوجيهات والمتابعة', 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2', 'any', 'العمل'],
   'board' => ['لوحة العمل', 'M4 4h5v16H4zM10 4h5v10h-5zM16 4h4v13h-4z', 'req', 'العمل'],
   'ctr' => ['العقود', 'M6 3h9l4 4v14H6zM9 12h7M9 16h5M14 3v4h4', 'ctr', 'العمل'],
   'eq' => ['المعدات والأطقم', 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'eq', 'التشغيل'],
@@ -730,6 +732,9 @@ if (!$auth): ?>
  if (can('co')) { $unv = 0; foreach (crm_clients() as $ucl) if (($ucl['level'] ?? 'new') === 'new') $unv++; if ($unv) $todo[] = ['wr', 'عملاء غير موثقين', $unv . ' عميل', 'وثّقهم برفع السجل التجاري وقراءة QR', '', '', '?p=cl&l=new', 'توثيق العملاء']; }
  if (can('set')) { $rtE = sigma_rates()['eq']; $noPr = 0; foreach (SIGMA_EQ as $rm => $_) if (!array_filter(array_map('floatval', (array)($rtE[$rm] ?? [])))) $noPr++; if ($noPr) $todo[] = ['wr', 'معدات بدون سعر افتراضي', $noPr . ' من ' . count(SIGMA_EQ) . ' موديل', 'أي عرض يصدر قبل تسعيرها يطلع بسعر صفر', '', '', '?rates=1', 'إدخال الأسعار']; }
  if (sg_is_admin() && ($pmis = sd_pay_missing())) $todo[] = ['dg', 'بيانات الحساب البنكي ناقصة', implode('، ', $pmis), 'العروض والعقود لا تصدر قبل إكمالها', '', 'dg', '?p=stamp', 'إكمال البيانات'];
+ // tasks directed to me (Ahmed, 24 Dec 2026): new, due today or late, until I mark them done
+ foreach (tk_all() as $tkx) if (($tkx['st'] ?? '') !== 'done' && in_array(sg_me()['id'] ?? '', (array)($tkx['to'] ?? []), true) && (($tkx['st'] ?? '') === 'new' || (($tkx['due'] ?? '') !== '' && $tkx['due'] <= $today))) {
+  $tkL = tk_late($tkx, $today); $todo[] = [$tkL || ($tkx['prio'] ?? '') === 'urgent' ? 'dg' : 'wr', $tkL ? 'مهمة متأخرة' : 'مهمة موجّهة إليك', $tkx['title'], 'من ' . ($tkx['by_name'] ?? '') . ' · ' . (TK_PRIO[$tkx['prio']][0] ?? 'عادي'), ($tkx['due'] ?? '') !== '' ? ($tkL ? 'كان موعدها ' : 'موعدها ') . strip_tags(ard($tkx['due'])) : '', $tkL ? 'dg' : '', '?p=task&t=' . $tkx['id'] . '#t-' . $tkx['id'], 'فتح المهمة']; }
  if (sg_is_admin() && !sg_totp_enabled()) $todo[] = ['pr', 'التحقق بخطوتين غير مفعّل', 'حساب الأدمن الرئيسي', 'فعّله من الدخول والأمان بتطبيق المصادقة على جوالك', '', '', '?p=acc#sec', 'تفعيل'];
 ?>
 <div class="app<?= $NAV ? ' nb' : '' ?>">

@@ -16,6 +16,7 @@ $perm_txt = function ($u) { $o = []; foreach (sg_perms_of($u) as $s => $a) $o[] 
 $meName = sg_me()['name'] ?? $who;
 
 if (in_array($act, ['usr_add', 'usr_edit'], true)) {
+  require_once __DIR__ . '/../../api/task-lib.php';
   $users = sg_users(); $isNew = $act === 'usr_add';
   $uid = $isNew ? sg_uid() : preg_replace('/[^a-f0-9]/', '', $_POST['uid'] ?? '');
   $old = $users[$uid] ?? null;
@@ -45,6 +46,7 @@ if (in_array($act, ['usr_add', 'usr_edit'], true)) {
   else {
     $u = ($old ?: ['id' => $uid, 'status' => 'invited', 'created' => date('c'), 'by' => $meName]);
     $u = array_merge($u, ['name' => $name, 'method' => $method, 'email' => $email, 'phone' => $phone, 'role' => $role, 'channel' => $channel,
+      'title' => array_key_exists($_POST['title'] ?? '', TK_TITLES) || ($_POST['title'] ?? '') === 'x' ? $_POST['title'] : '', 'title_x' => ($_POST['title'] ?? '') === 'x' ? sigma_clean($_POST['title_x'] ?? '', 60) : '',
       'perms' => $role === 'custom' ? $perms_from_post() : [], 'drv' => preg_replace('/[^a-f0-9]/', '', $_POST['drv'] ?? ($old['drv'] ?? '')), 'emp' => preg_replace('/[^a-f0-9]/', '', $_POST['emp'] ?? ($old['emp'] ?? ''))]);
     if ($isNew) {
       $link = sg_invite_make($u); $users[$uid] = $u; sg_users_put($users);
@@ -54,6 +56,7 @@ if (in_array($act, ['usr_add', 'usr_edit'], true)) {
     } else {
       $users[$uid] = $u; sg_users_put($users);
       $chg = [];
+      if (($old['title'] ?? '') !== $u['title'] || ($old['title_x'] ?? '') !== $u['title_x']) $chg[] = 'المسمى: ' . (tk_title($u) ?: 'بدون');
       if ($old['role'] !== $role) $chg[] = 'الدور: ' . (SG_ROLES[$old['role']] ?? $old['role']) . ' ← ' . SG_ROLES[$role];
       if ($perm_txt($old) !== $perm_txt($u)) $chg[] = 'الصلاحيات: ' . $perm_txt($u);
       if (($old['email'] ?? '') !== $email || ($old['phone'] ?? '') !== $phone || ($old['method'] ?? '') !== $method) $chg[] = 'بيانات الدخول تغيرت';
