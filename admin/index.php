@@ -330,7 +330,8 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'log' => ['سجل النشاط', 'M4 6h16M4 12h16M4 18h10', 'usr', 'الإعدادات'],
   'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2', 'admin', 'الإعدادات'],
   'notif' => ['إشعاراتي', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', 'any', ''],
-  'find' => ['البحث', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 'any', '']];
+  'find' => ['البحث', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 'any', ''],
+  'credits' => ['حقوق التصميم', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15 9.5a3.5 3.5 0 1 0 0 5', 'any', '']];
 // hide pages that are not built yet, and pages the user may not see (the server refuses them too)
 foreach ($NAV as $k => $n) if (!in_array($k, ['home', 'req', 'pay', 'co', 'vis', 'rates', 'acc', 'find'], true) && !is_file(__DIR__ . "/mod/$k.page.php")) unset($NAV[$k]);
 function sg_page_ok($perm) {
@@ -655,6 +656,55 @@ html[data-theme=dark] .ch rect,html[data-theme=dark] .dn circle,html[data-theme=
 .sgtt.on{opacity:1;transform:none}html[data-theme=dark] .sgtt{background:#E2D6BD;color:#13233A}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 }
+/* new look (Ahmed, 24 Dec 2026: «تمام مع المحافظة ما ذكر من إظهار التفصيل»): DashStack cards and tables, Car Rental equipment widgets,
+   Material Dashboard RTL navy sidebar (three free Figma Community designs, CC BY 4.0, credited on ?p=credits). Readex Pro, light and dark. */
+@media screen{
+:root{--bg:#F5F6FA;--sf:#FFFFFF;--sf2:#F8F9FC;--ln:#E6E8EF;--ln-s:#EEF0F5;--ln2:#D5D9E3;--ink:#1B2433;--ink2:#3A4357;--mu:#6B7385;--chip:#EEF1F7;
+ --side:#13233A;--side-act:#24375A;--side-tx:#C9D2E0;--side-mu:#8E9AB0;--brand:#D9680F;--cu:#D9680F;--or:#D9680F;--orS:#FDF0E4;
+ --ok:#0E7A52;--oks:#E6F4EE;--dg:#B23A32;--dgs:#FBECEB;--wr:#8A5A00;--wrs:#FBF3E2;--bl:#2E5AAC;--bls:#E9EFFA;
+ --sh:0 2px 10px rgba(20,30,60,.06);--shh:0 10px 28px rgba(20,30,60,.10);
+ --cb:#7E9BD6;--cn:#2E5AAC;--chv:#D9680F;--c-ok:#0E7A52;--c-wr:#2E5AAC;--c-dg:#B23A32;--sel:#EEF1F7;--k0:#2E5AAC;--k1:#D6E0F3}
+html[data-theme=dark]{--bg:#0F1623;--sf:#182132;--sf2:#1B2537;--ln:#263147;--ln-s:#202A3D;--ln2:#33405A;--ink:#EAEDF3;--ink2:#CDD3DF;--mu:#9AA3B5;--chip:#1F2A3E;
+ --side:#0A111D;--side-act:#1C2A42;--brand:#F59A4A;--cu:#F59A4A;--or:#F59A4A;--orS:#2E2113;
+ --ok:#5FD3A2;--oks:#0F2A20;--dg:#FF9A90;--dgs:#2A1515;--wr:#F0C060;--wrs:#2B2210;--bl:#8FB2F0;--bls:#15223A;--sh:none;--shh:0 10px 28px #0008;
+ --cb:#4F6FA8;--cn:#8FB2F0;--chv:#F59A4A;--c-ok:#5FD3A2;--c-wr:#8FB2F0;--c-dg:#FF9A90;--sel:#1F2A3E;--k0:#8FB2F0;--k1:#2A3A58}
+body{background:var(--bg)}
+@media(min-width:901px){.app{grid-template-columns:240px minmax(0,1fr)}.side{margin:14px;border-radius:16px;top:14px;height:calc(100vh - 28px)}}
+.nav a{border-radius:10px;min-height:42px}.nav a[aria-current]{background:var(--side-act);color:#fff;box-shadow:inset -3px 0 0 #F58921}.nav a[aria-current] svg{color:#F58921}
+.card{border-radius:14px;border-color:var(--ln);box-shadow:var(--sh)}
+.top h1{font-size:26px}
+/* KPI: white card, small label, big number, a soft colour chip with an icon at the far side */
+.kpi{padding:18px 18px 16px;padding-inline-end:76px;text-align:start;gap:2px;min-height:104px;justify-content:center;overflow:visible}
+.kpi>span,html[data-theme=dark] .kpi>span,html[data-theme=dark] .kpi:not(.ok):not(.dg):not(.wr):not(.pr):not(.bl)>span{background:none!important;color:var(--mu)!important;padding:0;font-weight:500;font-size:13px;text-align:start;display:block}
+.kpi>b,.kitt .kpi>b{justify-content:flex-end;margin:6px 0 2px;font-size:22px;color:var(--ink)}@media(min-width:1280px){.kpi>b,.kitt .kpi>b{font-size:24px}}.kpi.pr>b{color:var(--or)}
+.kpi>small{text-align:start;color:var(--mu);font-size:12.5px}
+.kpi::after{content:"";position:absolute;top:50%;inset-inline-end:16px;width:46px;height:46px;margin-top:-23px;border-radius:14px;background:var(--kc,var(--bls)) var(--ki) center/22px no-repeat}
+.kpi{--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232E5AAC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E")}
+.kpi.ok{--kc:var(--oks);--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E7A52' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
+.kpi.dg{--kc:var(--dgs);--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B23A32' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18v.1'/%3E%3C/svg%3E")}
+.kpi.wr{--kc:var(--orS);--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D9680F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7h18v12H3zM3 11h18M7 15h3'/%3E%3C/svg%3E")}
+.kpi.pr{--kc:var(--orS);--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D9680F' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 16l6-6 4 4 6-6M14 8h6v6'/%3E%3C/svg%3E")}
+.kpi.bl{--kc:var(--bls);--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232E5AAC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7v5l3 2'/%3E%3C/svg%3E")}
+html[data-theme=dark] .kpi::after{filter:brightness(1.35)}
+a.kpi:hover{box-shadow:var(--shh);border-color:var(--ln2)}
+/* tables: soft header band with rounded ends, codes as small grey chips */
+th{background:var(--bg);color:var(--mu);font-weight:500;font-size:12.5px;border:0}th:first-child{border-start-start-radius:8px;border-end-start-radius:8px}th:last-child{border-start-end-radius:8px;border-end-end-radius:8px}
+tr:hover td{background:color-mix(in srgb,var(--bg) 70%,transparent)}html[data-theme=dark] tr:hover td{background:#1C2639}
+.code,.en b.tagc{font-weight:600;background:var(--bg);border-radius:8px;padding:3px 9px;display:inline-block;direction:ltr}
+.pill.pr{background:var(--orS);color:var(--or)}.pill.bl{background:var(--bls);color:var(--bl)}
+.main .btn:not(.s):not(.gh):not(.dg),.main button:not(.s):not(.gh):not(.dg):not(.thm):not(.navb):not(.kitbr):not(.kitcc):not(.kitlg):not(.lnk):not(.ngh){background:var(--side);border-color:var(--side);color:#fff}
+html[data-theme=dark] .main .btn:not(.s):not(.gh):not(.dg),html[data-theme=dark] .main button:not(.s):not(.gh):not(.dg):not(.thm):not(.navb):not(.kitbr):not(.kitcc):not(.kitlg):not(.lnk):not(.ngh){background:#E2D6BD;border-color:#E2D6BD;color:#13233A}
+.sgtt{background:#13233A;color:#fff}
+/* line chart: invoices and collections month by month */
+svg.lc{width:100%;height:240px;display:block;direction:ltr}svg.lc text{font-size:11px;fill:var(--mu)}svg.lc .gl{stroke:var(--ln)}svg.lc .sa{fill:none;stroke:var(--bl);stroke-width:2.5}svg.lc .sb{fill:none;stroke:var(--ok);stroke-width:2.5}
+svg.lc .ar{fill:var(--bl);opacity:.1}svg.lc g.pt{cursor:pointer}svg.lc g.pt circle{fill:var(--sf);stroke-width:2}svg.lc g.pt:hover circle,svg.lc g.pt:focus circle{r:6}svg.lc .hit{fill:transparent}
+.lcl{display:flex;gap:16px;font-size:13px;color:var(--mu);flex-wrap:wrap;margin:0 0 4px}.lcl i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:6px}
+/* equipment now: status table + oil change soon */
+.eqnow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:16px}@media(max-width:1100px){.eqnow{grid-template-columns:minmax(0,1fr)}}
+.eqnow .card{margin:0}.oil{list-style:none;margin:0;padding:0}.oil li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln);font-size:14px}.oil li:last-child{border:0}
+.oil .dot{width:9px;height:9px;border-radius:50%}
+.side .ngh,html[data-theme=dark] .side .ngh{background:none!important;border-color:transparent!important;color:var(--side-tx)!important}.side .ngh:hover,.side .ng.on>.ngh,.side .ng:hover>.ngh{color:#fff!important}.side .ngh:hover{background:#ffffff12!important}.side .credl{display:block;margin-top:10px;font-size:12px;color:var(--side-mu);text-decoration:none}.side .credl:hover{color:#fff}
+}
 </style></head><body>
 <?php
 $wkd = '<span class="made"><span>تصميم وتطوير</span><a class="wkd" href="https://www.wkd-works.com" target="_blank" rel="noopener" title="WKD Works: تصميم المواقع وتطويرها"><img class="wkd-logo" src="../wkd-works-reversed.svg" alt="WKD Works" width="104" height="14"></a></span>';
@@ -752,7 +802,7 @@ if (!$auth): ?>
 <aside class="side" id="side" aria-label="القائمة">
  <div class="brand"><img src="../logo-lg.webp" alt="سجما المعمارية للمقاولات العامة" width="694" height="408"><small>لوحة الإدارة</small></div>
  <nav class="nav" aria-label="القائمة الرئيسية"><?php // seven sections; the open one is the current page's, and hovering or focusing a section opens its pages
- $nvG = []; foreach ($NAV as $k => $n) if (!in_array($k, ['find', 'sales', 'notif'], true)) $nvG[$n[3]][$k] = $n; $nvI = 0;
+ $nvG = []; foreach ($NAV as $k => $n) if (!in_array($k, ['find', 'sales', 'notif', 'credits'], true)) $nvG[$n[3]][$k] = $n; $nvI = 0;
  $nvA = function ($k, $l, $d) use ($page, $lateC, $expiring) { return '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; };
  $nvIco = ['العمل' => 'M4 7h16v13H4zM9 7V4h6v3', 'التشغيل' => 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'الحسابات' => 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'العملاء والفريق' => 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', 'التقارير' => 'M4 4h16v16H4zM8 15v-3M12 15V9M16 15v-5', 'الإعدادات' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-6l-.5 2.5-1.5 1L5 7l-2 4 2 1v0l-2 1 2 4 2-.5 1.5 1L9 20h6l.5-2.5 1.5-1 2 .5 2-4z'];
  foreach ($nvG as $g => $items) {
@@ -782,6 +832,7 @@ document.querySelectorAll('.ngh').forEach(b=>{const g=b.parentNode,k=key(b);if(g
   <div class="who"><span class="av"><?= e(mb_substr(sg_me()['name'] ?? $who, 0, 1)) ?></span><span><?= e((function_exists('tk_title') ? tk_title(sg_me() ?? []) : '') ?: (SG_ROLES[sg_me()['role'] ?? ''] ?? 'داخل باسم')) ?><b><?= e(sg_me()['name'] ?? $who) ?></b></span></div>
   <form method="post"><?= $hid('logout') ?><button>تسجيل الخروج</button></form>
   <?= $wkd ?>
+  <a class="credl" href="?p=credits">حقوق التصميم</a>
  </div>
 </aside>
 <div class="main">

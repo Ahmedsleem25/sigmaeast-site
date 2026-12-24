@@ -105,7 +105,8 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  <div class="kpi pr"><span>مستحق في الفترة</span><b data-k="n"><?= number_format($HT['n30'], 2) ?></b><small>ريال · <span data-k="nc">خلال 30 يوم</span></small></div>
 </div>
 <div class="hm-ch">
- <figure class="w2"><figcaption>التحصيل شهر بشهر <span class="mu" id="hmC4n"></span> <span class="mu">· قف على الشهر لملخصه، واضغط عليه لعملائه</span></figcaption><div id="hmC4"></div><div id="hmC4d" class="hm-md" hidden></div></figure>
+ <figure class="w2"><figcaption>الفواتير والتحصيل <span class="mu">آخر 8 شهور بالريال · اضغط على شهر لعملائه</span></figcaption><div class="lcl"><span><i style="background:var(--bl)"></i>الفواتير</span><span><i style="background:var(--ok)"></i>المحصّل</span></div><div id="hmC5"></div></figure>
+ <figure class="w2" id="hmF4"><figcaption>التحصيل شهر بشهر <span class="mu" id="hmC4n"></span> <span class="mu">· قف على الشهر لملخصه، واضغط عليه لعملائه</span></figcaption><div id="hmC4"></div><div id="hmC4d" class="hm-md" hidden></div></figure>
  <figure><figcaption>المدفوع والمتبقي <span class="mu">اضغط على جزء لعملائه</span></figcaption><div id="hmC1" class="hm-d"></div></figure>
  <figure><figcaption>أعمار المتأخرات <span class="mu">اضغط على عمود لعملائه</span></figcaption><div id="hmC2"></div></figure>
  <figure><figcaption>المستحق في الأشهر القادمة <span class="mu">اضغط على شهر لعملائه</span></figcaption><div id="hmC3"></div></figure>
@@ -114,6 +115,7 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
 <div class="g g2 hm-t">
  <div><h3 class="hm3">العملاء <span class="mu" id="hmCn"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>المتبقي (ريال)</th><th>المتأخر</th><th>متأخر من</th></tr></thead><tbody id="hmCl"></tbody></table></div><button type="button" class="btn s sm" id="hmMore" hidden>عرض كل العملاء</button></div>
  <div class="hm-co"><h3 class="hm3">حركات التحصيل <span class="mu" id="hmCon"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>الحركة</th><th>المبلغ (ريال)</th><th>التاريخ</th></tr></thead><tbody id="hmCo"></tbody></table></div><button type="button" class="btn s sm" id="hmMore3" hidden>عرض كل الحركات</button></div>
+ <div><h3 class="hm3">آخر الفواتير <span class="mu" id="hmBn"></span></h3><div class="tbl"><table><thead><tr><th>الفاتورة</th><th>العميل</th><th>المبلغ (ريال)</th><th>التاريخ</th></tr></thead><tbody id="hmBl"></tbody></table></div></div>
  <div><h3 class="hm3">مواعيد السداد القادمة <span class="mu" id="hmNn"></span></h3><div class="tbl"><table><thead><tr><th>العميل</th><th>البند</th><th>المبلغ (ريال)</th><th>الموعد</th></tr></thead><tbody id="hmNx"></tbody></table></div><button type="button" class="btn s sm" id="hmMore2" hidden>عرض كل المواعيد</button></div>
 </div>
 <p class="mu" style="font-size:13px;margin:10px 0 0">فواتير قيود تستحق بعد شهر من تاريخها، وحجز جودة الأعمال بعد سنة. الأرقام هنا للعرض فقط، والتعديل من صفحات الدفعات والفواتير وصفحة «الفواتير والسندات».</p>
@@ -150,6 +152,13 @@ function hbars(el,data,opt){
   const g='<g'+(d.key!==undefined?' data-key="'+esc(d.key)+'" class="ck" tabindex="0" role="button"':'')+(d.tip?' data-tip="'+esc(d.tip)+'"':'')+'><title>'+esc(d.l)+': '+f0(d.v)+' ريال</title><rect x="0" y="'+y+'" width="'+W+'" height="'+(RH-2)+'" class="hit"/><rect x="'+x+'" y="'+(y+6)+'" width="'+w+'" height="'+(RH-14)+'" rx="3" class="'+(d.cls||'b')+'"/><text x="'+(x-6)+'" y="'+(y+RH/2+3)+'" class="v" style="text-anchor:end">'+f0(d.v)+'</text><text x="'+(W-2)+'" y="'+(y+RH/2+4)+'" class="d nm" style="text-anchor:end">'+esc(nmT)+'</text></g>';
   return d.u&&d.key===undefined?'<a href="'+esc(d.u)+'">'+g+'</a>':g}).join('')+'</svg>';
 }
+// invoices and collections month by month, a point opens that month's clients in the chart below (24 Dec 2026)
+function lineCh(el,ms,A,B){const W=760,H=240,p=[22,56,30,14],mx=Math.max(1,...A,...B)*1.12,n=ms.length;
+ const X=i=>W-p[1]-(n>1?i*(W-p[1]-p[3])/(n-1):0),Y=v=>p[0]+(1-v/mx)*(H-p[0]-p[2]),pth=a=>a.map((v,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)).join(' ');
+ let g='';[0,.5,1].forEach(t=>{const v=mx/1.12*t,y=Y(v);g+='<line x1="'+p[3]+'" x2="'+(W-p[1])+'" y1="'+y+'" y2="'+y+'" class="gl"/><text x="'+(W-4)+'" y="'+(y+4)+'" text-anchor="end">'+(v>=1000?Math.round(v/1000).toLocaleString('en-US')+'k':Math.round(v))+'</text>'});
+ if(n>1)g+='<path d="'+pth(A)+' L'+X(n-1)+' '+(H-p[2])+' L'+X(0)+' '+(H-p[2])+'Z" class="ar"/>';g+='<path d="'+pth(A)+'" class="sa"/><path d="'+pth(B)+'" class="sb"/>';
+ ms.forEach((m,i)=>{const lab=M[+m.slice(5)-1]+' '+m.slice(0,4);g+='<g class="pt" data-key="c'+m+'" tabindex="0" role="button" data-tip="'+esc(lab+'\nالفواتير: '+f0(A[i])+' ريال\nالمحصّل: '+f0(B[i])+' ريال')+'"><rect class="hit" x="'+(X(i)-30)+'" y="0" width="60" height="'+H+'"/><circle cx="'+X(i)+'" cy="'+Y(A[i])+'" r="4" style="stroke:var(--bl)"/><circle cx="'+X(i)+'" cy="'+Y(B[i])+'" r="4" style="stroke:var(--ok)"/><text x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle">'+M[+m.slice(5)-1]+'</text></g>'});
+ el.innerHTML='<svg class="lc" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="الفواتير والتحصيل شهر بشهر">'+g+'</svg>'}
 // group items by client, largest first
 const byClient=(items,cls)=>{const by={};items.forEach(x=>{(by[x.k]=by[x.k]||[]).push(x)});return Object.entries(by).map(([k,it])=>({l:nm(k)||'عميل',v:it.reduce((a,x)=>a+x.a,0),key:'k:'+k,cls,tip:tipOf(nm(k)||'عميل',it)})).sort((a,b)=>b.v-a.v)};
 // one client's items, each bar opens its invoice or receipt
@@ -212,6 +221,10 @@ function draw(){
  K('pl').textContent=!r0?'كل الفترات':S.pm==='month'?M[+S.mo.slice(5)-1]+' '+S.mo.slice(0,4):S.pm==='year'?'سنة '+S.yr:(S.fr?dt(S.fr):'البداية')+' لـ '+(S.to?dt(S.to):'اليوم');
  let m0,m1;if(r0&&S.pm!=='range'||(r0&&S.fr&&S.to)){m0=r0[0].slice(0,7);m1=(r0[1]>D.today?D.today:r0[1]).slice(0,7)}else{const t=new Date(D.today+'T00:00:00');m1=D.today.slice(0,7);const s=new Date(t.getFullYear(),t.getMonth()-11,1);m0=s.getFullYear()+'-'+String(s.getMonth()+1).padStart(2,'0')}
  const ms=[];{let [y,m]=m0.split('-').map(Number);for(let i=0;i<36;i++){const k=y+'-'+String(m).padStart(2,'0');if(k>m1)break;ms.push(k);m++;if(m>12){m=1;y++}}}if(!ms.length)ms.push(m1);
+ {const billA=D.bill.filter(x=>okQ(x.k)&&okT(x.k)),m8=[];const t=new Date(D.today+'T00:00:00');for(let i=7;i>=0;i--){const d=new Date(t.getFullYear(),t.getMonth()-i,1);m8.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
+  lineCh($('hmC5'),m8,m8.map(m=>billA.filter(x=>x.d.slice(0,7)===m).reduce((a,x)=>a+x.a,0)),m8.map(m=>colA.filter(x=>x.d.slice(0,7)===m).reduce((a,x)=>a+x.a,0)));
+  const lb=billA.slice().sort((a,b)=>a.d<b.d?1:a.d>b.d?-1:0).slice(0,6);
+  $('hmBl').innerHTML=lb.length?lb.map(x=>'<tr><td>'+(x.u?'<a href="'+esc(x.u)+'">'+esc(x.w)+'</a>':esc(x.w))+'</td><td>'+esc(nm(x.k))+'</td><td><b class="num">'+f0(x.a)+'</b></td><td>'+dt(x.d)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا توجد فواتير بهذه الفلاتر.</td></tr>';$('hmBn').textContent=billA.length+' فاتورة';}
  if(S.cm){const it=colA.filter(x=>x.d.slice(0,7)===S.cm),lab=M[+S.cm.slice(5)-1]+' '+S.cm.slice(0,4);
   if(S.cmk){const mine=it.filter(x=>x.k===S.cmk);hbars($('hmC4'),itemBars(mine,'b-ok'),{title:nm(S.cmk)+' · التحصيل في '+lab,sub:mine.length+' حركة · '+f0(mine.reduce((a,x)=>a+x.a,0))+' ريال'})}
   else{const cb=byClient(it,'b-ok');hbars($('hmC4'),cb,{title:'التحصيل في '+lab+' حسب العميل',sub:cb.length+' عميل · '+f0(it.reduce((a,x)=>a+x.a,0))+' ريال',empty:'لا يوجد تحصيل في هذا الشهر.'})}}
@@ -234,10 +247,12 @@ $('hmC2').addEventListener('click',e=>{if(e.target.closest('[data-back]')){if(S.
 $('hmC1').addEventListener('click',e=>{if(e.target.closest('[data-back]')){S.dn='';draw();return}const d=e.target.closest('[data-dn]');if(!d)return;S.dn=d.dataset.dn;draw()});
 const pickM=(id,f)=>{const go=e=>{if(e.target.closest('[data-back]')){if(S[f+'k'])S[f+'k']='';else S[f]='';draw();return}const g=e.target.closest('g[data-key]');if(!g)return;const k=g.dataset.key;if(k.startsWith('k:')){S[f+'k']=k.slice(2);draw();return}S[f]=k.slice(1);S[f+'k']='';draw()};$(id).addEventListener('click',go);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}})};
 pickM('hmC4','cm');pickM('hmC3','nm');
+const lcGo=e=>{const g=e.target.closest('g[data-key]');if(!g)return;S.cm=g.dataset.key.slice(1);S.cmk='';draw();const f=$('hmF4');if(f&&f.scrollIntoView)f.scrollIntoView({block:'start',behavior:'smooth'})};
+$('hmC5').addEventListener('click',lcGo);$('hmC5').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();lcGo(e)}});
 [['hmC4d','cm'],['hmC3d','nm']].forEach(([id,f])=>$(id).addEventListener('click',e=>{if(e.target.closest('[data-close]')){S[f]='';S[f+'k']='';draw()}}));
 const tip=document.createElement('div');tip.className='hm-tip';tip.hidden=true;document.body.appendChild(tip);
 const showTip=(g,x,y)=>{tip.textContent=g.dataset.tip;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x-r.width/2))+'px';tip.style.top=Math.max(8,y-r.height-14)+'px'};
-['hmC1','hmC2','hmC3','hmC4'].forEach(id=>{const el=$(id);
+['hmC1','hmC2','hmC3','hmC4','hmC5'].forEach(id=>{const el=$(id);
  el.addEventListener('mousemove',e=>{const g=e.target.closest('g[data-tip]');if(!g){tip.hidden=true;return}g.querySelector('title')&&g.querySelector('title').remove();showTip(g,e.clientX,e.clientY)});
  el.addEventListener('mouseleave',()=>{tip.hidden=true});
  el.addEventListener('focusin',e=>{const g=e.target.closest('g[data-tip]');if(!g)return;const r=g.getBoundingClientRect();showTip(g,r.left+r.width/2,r.top)});el.addEventListener('focusout',()=>{tip.hidden=true})});

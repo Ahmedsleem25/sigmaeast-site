@@ -38,6 +38,27 @@ $eform = function ($e) use ($hid, $crews, $eq) {
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php require_once __DIR__ . '/eqk.part.php'; $eqBlock = kit_eq_block(true); if ($eqBlock !== '') echo '<section class="card"><h2>مؤشرات المعدات <span class="mu">اضغط على أي جزء ليعرض السجل أدناه معداته فقط</span></h2>' . $eqBlock . '</section>'; else echo '<div class="kpis" style="margin-bottom:16px"><div class="kpi"><span>كل المعدات</span><b>0</b></div></div>'; ?>
+<?php // equipment now (24 Dec 2026, from the «Car Rental» design): each machine with its driver today, where it is and its state; oil changes due soon
+ $nowL = array_filter($eq, fn($x) => is_array($x) && ($x['status'] ?? '') !== 'retired'); if ($nowL) { require_once __DIR__ . '/../../api/ts-lib.php';
+ $lk = ts_links(); $drA = fl_drivers(); $mtA = mt_all(); $oilL = [];
+ foreach ($nowL as $x) { $m = mt_state($x, $mtA); if (in_array($m['st'], ['late', 'soon'], true)) $oilL[] = [$x, $m]; }
+ usort($oilL, fn($a, $b) => $a[1]['left'] <=> $b[1]['left']);
+ $rk = ['rented' => 0, 'maintenance' => 1, 'available' => 2]; uasort($nowL, fn($a, $b) => [($rk[$a['status']] ?? 3), fl_no($a)] <=> [($rk[$b['status']] ?? 3), fl_no($b)]); ?>
+<div class="eqnow">
+<section class="card"><h2>حالة المعدات الآن <span class="mu">كل معدة بسائقها اليوم وموقعها</span></h2>
+<div class="tbl"><table><thead><tr><th>المعدة</th><th>النوع</th><th>السائق اليوم</th><th>الموقع أو العميل</th><th>الحالة</th></tr></thead><tbody>
+<?php foreach (array_slice($nowL, 0, 12, true) as $x): $dv = ts_link_driver($x['id'], $today, '07:00', '', $lk); $bb = fl_day_booking($x['id'], $today, $bk, $eq); $where = $bb ? (($bb['kind'] ?? '') === 'maint' ? 'في الصيانة' : ($bb['client'] ?? '')) : ''; $where = $where !== '' ? $where : ($x['site'] ?? ''); ?>
+<tr><td><a href="?p=eq&amp;e=<?= e($x['id']) ?>"><span class="code"><?= e(fl_no($x)) ?></span></a></td><td><?= e(FL_KINDS[$x['kind']] ?? 'أخرى') ?></td><td><?= $dv && isset($drA[$dv]) ? e($drA[$dv]['name']) : '<span class="mu">—</span>' ?></td><td><?= $where !== '' ? e($where) : '<span class="mu">—</span>' ?></td><td><span class="pill <?= ['available' => 'ok', 'rented' => 'pr', 'maintenance' => 'wr'][$x['status']] ?? '' ?>"><?= e(FL_STATUS[$x['status']] ?? $x['status']) ?></span></td></tr>
+<?php endforeach; ?></tbody></table></div>
+<?php if (count($nowL) > 12) echo '<p class="mu" style="margin:8px 0 0;font-size:13px">أول 12 معدة من ' . count($nowL) . '، والباقي في «سجل المعدات» أدناه.</p>'; ?>
+</section>
+<section class="card"><h2>تغيير الزيت قرّب <span class="mu">من العدادات</span></h2>
+<?php if ($oilL): ?><ul class="oil"><?php foreach (array_slice($oilL, 0, 6) as [$x, $m]) echo '<li><span class="code">' . e(fl_no($x)) . '</span><span>' . ($m['left'] <= 0 ? 'فات موعده بـ ' . number_format(-$m['left']) : 'باقي ' . number_format($m['left'])) . ' ' . e(mt_unit_tx($x)) . '</span><span class="dot" style="background:var(--' . ($m['left'] <= 0 ? 'dg' : 'or') . ')"></span></li>'; ?></ul>
+<?php else: ?><p class="mu" style="margin:0">لا توجد معدة قرب موعد تغيير الزيت. <?= array_filter($mtA['every']) ? '' : 'اكتب كل كم يتغير الزيت لكل نوع من <a href="?p=meter">العدادات</a> ليشتغل التنبيه.' ?></p><?php endif; ?>
+<p style="margin:10px 0 0"><a class="btn gh sm" href="?p=meter">العدادات وتغيير الزيت</a></p>
+</section>
+</div>
+<?php } ?>
 <?php require_once __DIR__ . '/sc.part.php'; echo $scBox($cEd); ?>
 <?php if ($editE && $cEd): ?><section class="card"><h2>تعديل <?= e(fl_no($editE)) ?></h2><?= $eform($editE) ?></section><?php endif; ?>
 <section class="card"><h2>أطقم الأسفلت</h2>
