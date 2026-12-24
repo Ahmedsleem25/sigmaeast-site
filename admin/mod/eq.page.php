@@ -6,7 +6,7 @@ $editE = $eq[preg_replace('/[^a-f0-9]/', '', $_GET['e'] ?? '')] ?? null;
 $fk = $_GET['k'] ?? ''; $fs = $_GET['s'] ?? ''; $fq = trim((string)($_GET['q2'] ?? ''));
 $list = array_filter($eq, fn($e) => (!$fk || $e['kind'] === $fk) && (!$fs || $e['status'] === $fs) && (!$fq || stripos($e['code'] . ' ' . fl_no($e) . ' ' . $e['name'] . ' ' . $e['chassis'] . ' ' . ($e['model'] ?? ''), $fq) !== false));
 uasort($list, fn($a, $b) => strcmp($a['code'], $b['code']));
-$ST_P = ['available' => 'ok', 'rented' => 'pr', 'maintenance' => 'wr'];
+$ST_P = ['available' => 'bl', 'rented' => 'ok', 'maintenance' => 'wr']; // as the approved preview: working green, available blue, maintenance amber
 $cnt = array_count_values(array_column($eq, 'status'));
 $docBad = function ($id) use ($docs, $eq) { $n = 0; foreach (fl_doc_kinds('eq', $eq[$id] ?? null) as $k => $l) { $s = fl_doc_state(fl_doc_of($docs, 'eq', $id, $k)); if ($s !== 'valid') $n++; } return $n; };
 $eform = function ($e) use ($hid, $crews, $eq) {

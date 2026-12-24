@@ -735,6 +735,15 @@ html[dir=ltr] .kpi>b{direction:ltr}.kpi>b>*{direction:ltr;unicode-bidi:isolate}
 #todo .todo li>a.btn,#todo .todo li>.btn{grid-column:2}#todo>p{padding:0 14px 12px}
 @media(min-width:1201px) and (max-width:1699px){.body.hmg .g2.hm-t{grid-template-columns:minmax(0,1fr)}}
 .hm-d{flex-wrap:wrap}.hm-d .lg{min-width:150px;flex:1}
+/* Dec 24 evening (his «اريد ان يكون نفس المعاينة بالنسبة لالوان الشارت والكروت»): colours exactly as the approved preview:
+   numbers dark with only «المتبقي» in orange, a 46px soft chip, solid chart colours by meaning (blue invoices/due, green collected,
+   aging green→blue→amber→red, donut green/blue/red) */
+.kpi>b,.kpi.ok>b,.kpi.dg>b,.kpi.wr>b,.kpi.pr>b,.kpi.bl>b,.kitt .kpi>b,html[data-theme=dark] .kpi>b{color:var(--ink)!important}.body.hmg .kpi.wr>b{color:var(--or)!important}
+.kpi::after{width:46px;height:46px;border-radius:14px;background-size:22px}.kpi>span{padding-inline-end:56px!important;min-height:46px}
+.ch .b,.ch .b-now{fill:var(--bl)}.ch .b-ok{fill:var(--ok)}.ch .b-dg{fill:var(--dg)}.ch .b-am{fill:var(--wr)}.ch .b-off{fill:var(--ln2)}
+.ch g.ck.on .b,.ch g.ck.on .b-now{fill:var(--bl)}.ch g.ck.on .b-ok{fill:var(--ok)}.ch g.ck.on .b-dg{fill:var(--dg)}.ch g.ck:hover rect{opacity:.85}
+.hm-ch figure:has(#hmC3) .ch .b-now{fill:var(--or)}
+.dn .s-ok{stroke:var(--ok)}.dn .s-wr{stroke:var(--bl)}.dn .s-dg{stroke:var(--dg)}.lg i.s-ok{background:var(--ok)}.lg i.s-wr{background:var(--bl)}.lg i.s-dg{background:var(--dg)}
 .lng{display:grid;place-items:center;min-width:42px;height:42px;padding:0 10px;border-radius:12px;border:1px solid var(--ln);background:var(--sf);color:var(--ink);font:600 13px "IBM Plex Sans Arabic",sans-serif;text-decoration:none}
 .lng:hover{border-color:var(--ln2)}html[dir=ltr] .nav a[aria-current]{box-shadow:inset 3px 0 0 #F58921}
 .side .ngh,html[data-theme=dark] .side .ngh{background:none!important;border-color:transparent!important;color:var(--side-tx)!important}.side .ngh:hover,.side .ng.on>.ngh,.side .ng:hover>.ngh{color:#fff!important}.side .ngh:hover{background:#ffffff12!important}.side .credl{display:block;margin-top:10px;font-size:12px;color:var(--side-mu);text-decoration:none}.side .credl:hover{color:#fff}

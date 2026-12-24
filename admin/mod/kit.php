@@ -10,7 +10,8 @@ function kit_rs() { return '<i class="rs" role="img" aria-label="ريال"></i>'
 // an amount with the riyal sign; $d decimals (halalas by default, his rule: «الارقام … بالهلله»)
 function kit_money($v, $d = 2) { return '<span class="num kitm">' . number_format((float)$v, $d) . kit_rs() . '</span>'; }
 // shades from the darkest (biggest value) to the lightest, mixed in CSS so night mode gets its own pair (--k0 / --k1, «رملي» 22 Dec 2026)
-function kit_shade($i, $n) { $t = $n > 1 ? $i / ($n - 1) * .85 : 0; return 'color-mix(in srgb,var(--k1) ' . round($t * 100) . '%,var(--k0))'; }
+function kit_shade($i, $n) { return 'var(--bl)'; } // bars: one solid blue, as in the preview he approved (24 Dec 2026: «نفس المعاينة بالنسبة لألوان الشارت والكروت»)
+function kit_pal($i) { return ['var(--ok)', 'var(--bl)', 'var(--wr)', 'var(--dg)', 'var(--or)', 'var(--mu)'][$i % 6]; } // donut parts: green, blue, amber, red, orange
 function kit_rank($data) { $v = $data; arsort($v); return array_flip(array_keys($v)); }
 function kit_empty() { return '<p class="kitn">لا توجد أرقام بهذه الفلاتر.</p>'; }
 // one item's opening tag: a button that filters, or a link
@@ -42,7 +43,7 @@ function kit_cols($data, $label, $opt = []) { if (!$data || max($data) <= 0.009)
 // donut: share of each part, the total in the middle, a legend with value and percentage
 function kit_donut($data, $label, $opt = []) { $data = array_filter($data, fn($v) => $v > 0.009); $t = array_sum($data); if ($t <= 0) return kit_empty();
   $rk = kit_rank($data); $n = count($data); $money = $opt['money'] ?? true; $f = $opt['f'] ?? ''; $a0 = -M_PI / 2; $arcs = ''; $lg = '';
-  foreach ($data as $k => $v) { $q = $v / $t; $c = $opt['colors'][$k] ?? kit_shade($rk[$k], $n); $lb = isset($opt['lab']) ? $opt['lab']($k) : (string)$k; $href = isset($opt['href']) ? $opt['href']($k) : null;
+  foreach ($data as $k => $v) { $q = $v / $t; $c = $opt['colors'][$k] ?? kit_pal($rk[$k]); $lb = isset($opt['lab']) ? $opt['lab']($k) : (string)$k; $href = isset($opt['href']) ? $opt['href']($k) : null;
     $at = ' fill="none" style="stroke:' . $c . '" stroke-width="20"' . ($href === null && $f !== '' ? ' class="kitsl" data-f="' . e($f) . '" data-v="' . e($k) . '"' : '');
     if ($q >= .9999) $arcs .= '<circle cx="60" cy="60" r="46"' . $at . '><title>' . e($lb) . '</title></circle>';
     else { $a1 = $a0 + 2 * M_PI * $q; $arcs .= '<path d="M' . round(60 + 46 * cos($a0), 2) . ' ' . round(60 + 46 * sin($a0), 2) . ' A46 46 0 ' . ($q > .5 ? 1 : 0) . ' 1 ' . round(60 + 46 * cos($a1), 2) . ' ' . round(60 + 46 * sin($a1), 2) . '"' . $at . '><title>' . e($lb) . ': ' . round($q * 100, 1) . '%</title></path>'; $a0 = $a1; }

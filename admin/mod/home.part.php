@@ -202,7 +202,7 @@ function draw(){
  if(S.a){const it=late.filter(x=>inAge(x.g));
   if(S.ak){const mine=it.filter(x=>x.k===S.ak);hbars($('hmC2'),itemBars(mine,'b-dg'),{title:nm(S.ak)+' · متأخر '+bL(S.a)+' يوم',sub:mine.length+' بند · '+f0(mine.reduce((a,x)=>a+x.a,0))+' ريال · اضغط على البند لفتحه',empty:'لا توجد بنود.'})}
   else{const cb=byClient(it,'b-dg');hbars($('hmC2'),cb,{title:'متأخر '+bL(S.a)+' يوم حسب العميل',sub:cb.length+' عميل · '+f0(it.reduce((a,x)=>a+x.a,0))+' ريال · اضغط على العميل لفواتيره',empty:'لا توجد متأخرات في هذه الفئة.'})}}
- else bars($('hmC2'),B.map(([k,l])=>{const [x,y]=k.split('-').map(Number);return {l:l+' يوم',key:k,on:S.a===k,cls:S.a&&S.a!==k?'b':'b-dg',v:late.filter(z=>z.g>=x&&z.g<=y).reduce((a,z)=>a+z.a,0),tip:tipOf('متأخر '+l+' يوم',late.filter(z=>z.g>=x&&z.g<=y))}}),{label:'المتأخرات حسب عمر التأخير'});
+ else bars($('hmC2'),B.map(([k,l])=>{const [x,y]=k.split('-').map(Number);return {l:l+' يوم',key:k,on:S.a===k,cls:S.a&&S.a!==k?'b-off':['b-ok','b','b-am','b-dg'][B.findIndex(z=>z[0]===k)]||'b-dg',v:late.filter(z=>z.g>=x&&z.g<=y).reduce((a,z)=>a+z.a,0),tip:tipOf('متأخر '+l+' يوم',late.filter(z=>z.g>=x&&z.g<=y))}}),{label:'المتأخرات حسب عمر التأخير'});
  const mo=[];const t0=new Date(D.today+'T00:00:00');for(let i=0;i<6;i++){const d=new Date(t0.getFullYear(),t0.getMonth()+i,1);mo.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
  if(S.nm){const it=next.filter(x=>x.d.slice(0,7)===S.nm),lab=M[+S.nm.slice(5)-1]+' '+S.nm.slice(0,4);
   if(S.nmk){const mine=it.filter(x=>x.k===S.nmk);hbars($('hmC3'),itemBars(mine,'b'),{title:nm(S.nmk)+' · المستحق في '+lab,sub:mine.length+' بند · '+f0(mine.reduce((a,x)=>a+x.a,0))+' ريال · اضغط على البند لفتحه'})}
