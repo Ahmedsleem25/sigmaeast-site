@@ -386,7 +386,7 @@ function sg_kpi_rs($html) {
 // «مدير» sees the money pages but only the main admin changes money: post forms whose action they may not take are left out of the page
 $sgRoForms = function ($h) { if (!sg_sees_money() || sg_is_admin()) return $h;
   return preg_replace_callback('~<form\b[^>]*method="post"[^>]*>.*?</form>~is', function ($m) { return preg_match('~name="act" value="([a-z0-9_]+)"~i', $m[0], $a) && !sg_can_act($a[1], $GLOBALS['SG_EXTRA_ACTS'] ?? []) ? '' : $m[0]; }, $h) ?? $h; };
-$sgI18n = function ($h) use ($sgLang) { if ($sgLang !== 'en') return $h; static $D = null; $D ??= require __DIR__ . '/i18n-en.php';
+$sgI18n = function ($h) use ($sgLang) { if ($sgLang !== 'en' || empty($_SESSION['ok'])) return $h; /* the sign-in page stays Arabic */ static $D = null; $D ??= require __DIR__ . '/i18n-en.php';
   global $page; $map = $D['frame'] + (in_array($page ?? '', ['home', 'eq', 'credits'], true) ? $D['page'] : []);
   $h = preg_replace(array_keys($D['re']), array_values($D['re']), $h) ?? $h;
   // text the page's own scripts write later (chart captions, counts) gets the same words in the browser
