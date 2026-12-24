@@ -674,11 +674,11 @@ body{background:var(--bg)}
 .card{border-radius:14px;border-color:var(--ln);box-shadow:var(--sh)}
 .top h1{font-size:26px}
 /* KPI: white card, small label, big number, a soft colour chip with an icon at the far side */
-.kpi{padding:18px 18px 16px;padding-inline-end:76px;text-align:start;gap:2px;min-height:104px;justify-content:center;overflow:visible}
+.kpi{padding:16px 16px 14px;padding-inline-end:66px;text-align:start;gap:2px;min-height:104px;justify-content:center;overflow:visible}
 .kpi>span,html[data-theme=dark] .kpi>span,html[data-theme=dark] .kpi:not(.ok):not(.dg):not(.wr):not(.pr):not(.bl)>span{background:none!important;color:var(--mu)!important;padding:0;font-weight:500;font-size:13px;text-align:start;display:block}
-.kpi>b,.kitt .kpi>b{justify-content:flex-end;margin:6px 0 2px;font-size:22px;color:var(--ink)}@media(min-width:1280px){.kpi>b,.kitt .kpi>b{font-size:24px}}.kpi.pr>b{color:var(--or)}
+.kpi>b,.kitt .kpi>b{justify-content:flex-end;margin:6px 0 2px;font-size:20px;color:var(--ink)}@media(min-width:1440px){.kpi>b,.kitt .kpi>b{font-size:23px}}.kpi.pr>b{color:var(--or)}
 .kpi>small{text-align:start;color:var(--mu);font-size:12.5px}
-.kpi::after{content:"";position:absolute;top:50%;inset-inline-end:16px;width:46px;height:46px;margin-top:-23px;border-radius:14px;background:var(--kc,var(--bls)) var(--ki) center/22px no-repeat}
+.kpi::after{content:"";position:absolute;top:50%;inset-inline-end:14px;width:40px;height:40px;margin-top:-20px;border-radius:12px;background:var(--kc,var(--bls)) var(--ki) center/22px no-repeat}
 .kpi{--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232E5AAC' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E")}
 .kpi.ok{--kc:var(--oks);--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230E7A52' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2' y='6' width='20' height='12' rx='2'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E")}
 .kpi.dg{--kc:var(--dgs);--ki:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23B23A32' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18v.1'/%3E%3C/svg%3E")}
