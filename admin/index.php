@@ -726,7 +726,7 @@ body,button,.btn,input,select,textarea,h1,h2,h3,.num,.en,.kpi b,.kpi>b,.code,.ot
 .kpi>b,.kitt .kpi>b{display:block;white-space:nowrap;overflow:visible;text-align:start;direction:rtl;font-size:min(23px,10.5cqi)!important;margin:8px 0 2px;letter-spacing:-.2px}
 html[dir=ltr] .kpi>b{direction:ltr}.kpi>b>*{direction:ltr;unicode-bidi:isolate}
 @media(min-width:1201px){.body.hmg{grid-template-columns:minmax(0,1fr) 330px;align-items:start}.body.hmg>*{grid-column:1}
- .body.hmg>#todo{grid-column:2;grid-row:1 / span 20;position:sticky;top:14px;max-height:calc(100vh - 28px);overflow:auto}}
+ .body.hmg>#todo{grid-column:2;grid-row:1 / span 20;position:static;max-height:calc(100vh - 28px);overflow:auto} /* his «لا ينزل مع الصفحه ويفضل بنفس الحجم»: stays in its place, same size */}
 #todo{padding:0}#todo>h2{font-size:14.5px;padding:12px 14px;margin:0}#todo .todo{margin:0}
 #todo .todo li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:10px 14px;align-items:center}
 #todo .todo li .k{grid-column:1/-1;font-size:11.5px;width:auto;justify-self:start;padding:1px 8px;border-radius:999px;background:var(--chip)}
