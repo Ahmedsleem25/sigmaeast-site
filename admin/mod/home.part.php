@@ -105,10 +105,10 @@ $stPill = ['جديد' => 'pr', 'قيد التسعير' => 'wr', 'أُرسل ال
  <div class="kpi pr"><span>مستحق في الفترة</span><b data-k="n"><?= number_format($HT['n30'], 2) ?></b><small>ريال · <span data-k="nc">خلال 30 يوم</span></small></div>
 </div>
 <div class="hm-ch">
- <figure class="w2"><figcaption>التحصيل شهر بشهر <span class="mu" id="hmC4n"></span> <span class="mu">· قف على الشهر لملخصه، واضغط عليه لتفاصيله</span></figcaption><div id="hmC4"></div><div id="hmC4d" class="hm-md" hidden></div></figure>
- <figure><figcaption>المدفوع والمتبقي</figcaption><div id="hmC1" class="hm-d"></div></figure>
- <figure><figcaption>أعمار المتأخرات <span class="mu">اضغط على عمود للتصفية</span></figcaption><div id="hmC2"></div></figure>
- <figure><figcaption>المستحق في الأشهر القادمة <span class="mu">اضغط على شهر لتفاصيله</span></figcaption><div id="hmC3"></div></figure>
+ <figure class="w2"><figcaption>التحصيل شهر بشهر <span class="mu" id="hmC4n"></span> <span class="mu">· قف على الشهر لملخصه، واضغط عليه لعملائه</span></figcaption><div id="hmC4"></div><div id="hmC4d" class="hm-md" hidden></div></figure>
+ <figure><figcaption>المدفوع والمتبقي <span class="mu">اضغط على جزء لعملائه</span></figcaption><div id="hmC1" class="hm-d"></div></figure>
+ <figure><figcaption>أعمار المتأخرات <span class="mu">اضغط على عمود لعملائه</span></figcaption><div id="hmC2"></div></figure>
+ <figure><figcaption>المستحق في الأشهر القادمة <span class="mu">اضغط على شهر لعملائه</span></figcaption><div id="hmC3"></div></figure>
  <div id="hmC3d" class="hm-md w2" hidden></div>
 </div>
 <div class="g g2 hm-t">
@@ -125,7 +125,7 @@ const D=JSON.parse(document.getElementById('hmData').textContent),$=id=>document
 const M=['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
 const f0=n=>(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const dt=d=>{const p=d.split('-');return (+p[2])+' '+M[+p[1]-1]+' '+p[0]};
-const S={cm:'',nm:'',q:'',t:'',a:'',p:30,all:false,all2:false,all3:false,k:'',pm:'',fr:'',to:'',mo:'',yr:''};
+const S={cm:'',nm:'',ak:'',cmk:'',nmk:'',dn:'',q:'',t:'',a:'',p:30,all:false,all2:false,all3:false,k:'',pm:'',fr:'',to:'',mo:'',yr:''};
 const pr=()=>S.pm==='range'?[S.fr||'0000-00-00',S.to||'9999-12-31']:S.pm==='month'&&S.mo?[S.mo+'-01',S.mo+'-31']:S.pm==='year'&&S.yr?[S.yr+'-01-01',S.yr+'-12-31']:null;
 const inP=d=>{const r=pr();return !r||(d>=r[0]&&d<=r[1])};
 const okK=k=>!S.k||k===S.k;
@@ -138,6 +138,22 @@ function bars(el,data,opt){ // data: [{l,v,cls,key,tip}] simple vertical bars, v
  el.innerHTML='<svg class="ch" viewBox="0 0 '+W+' '+(H+30)+'" role="img" aria-label="'+esc(opt.label)+'">'+data.map((d,i)=>{const h=Math.round(d.v/mx*(H-24)),x=i*sw+sw*.18,w=sw*.64;
   return '<g'+(d.key!==undefined?' data-key="'+esc(d.key)+'" class="ck'+(d.on?' on':'')+'" tabindex="0" role="button"':'')+(d.tip?' data-tip="'+esc(d.tip)+'"':'')+'><title>'+esc(d.l)+': '+f0(d.v)+' ريال</title><rect x="'+i*sw+'" y="0" width="'+sw+'" height="'+H+'" class="hit"/><rect x="'+x+'" y="'+(H-Math.max(h,2))+'" width="'+w+'" height="'+Math.max(h,2)+'" rx="3" class="'+(d.cls||'b')+'"/>'+(d.v?'<text x="'+(x+w/2)+'" y="'+(H-h-6)+'" class="v">'+f0(d.v)+'</text>':'')+'<text x="'+(x+w/2)+'" y="'+(H+18)+'" class="d">'+esc(d.l)+'</text></g>'}).join('')+'<line x1="0" y1="'+(H+.5)+'" x2="'+W+'" y2="'+(H+.5)+'" class="ax"/></svg>';
 }
+// drill-down (Ahmed, 24 Dec 2026: «اضغط علي اي شي في الشارت يتغير علي حسب بيانته»): a click turns the chart into the chart of what is inside
+// the bar (clients, then that client's invoices and payments), with a back button. Horizontal bars, names on the right.
+function hbars(el,data,opt){
+ const fg=el.closest('figure');if(fg)fg.classList.add('dd-on');
+ const W=760,LW=280,RH=30,top=data.slice(0,14),rest=data.slice(14),rows=rest.length?top.concat([{l:'باقي '+rest.length+' بند',v:rest.reduce((a,d)=>a+d.v,0),cls:'b'}]):top;
+ const mx=Math.max(1,...rows.map(d=>d.v)),H=Math.max(1,rows.length)*RH+6,BW=W-LW-110;
+ const head='<div class="dd-h"><button type="button" class="btn s sm" data-back="1">← رجوع</button> <b>'+esc(opt.title)+'</b> <small class="dd-s">'+esc(opt.sub||'')+'</small></div>';
+ if(!rows.length){el.innerHTML=head+'<p class="mu">'+esc(opt.empty||'لا توجد بيانات.')+'</p>';return}
+ el.innerHTML=head+'<svg class="ch hb" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(opt.title)+'">'+rows.map((d,i)=>{const y=i*RH+3,w=Math.max(2,Math.round(d.v/mx*BW)),x=W-LW-8-w,nmT=d.l.length>44?d.l.slice(0,43)+'…':d.l;
+  const g='<g'+(d.key!==undefined?' data-key="'+esc(d.key)+'" class="ck" tabindex="0" role="button"':'')+(d.tip?' data-tip="'+esc(d.tip)+'"':'')+'><title>'+esc(d.l)+': '+f0(d.v)+' ريال</title><rect x="0" y="'+y+'" width="'+W+'" height="'+(RH-2)+'" class="hit"/><rect x="'+x+'" y="'+(y+6)+'" width="'+w+'" height="'+(RH-14)+'" rx="3" class="'+(d.cls||'b')+'"/><text x="'+(x-6)+'" y="'+(y+RH/2+3)+'" class="v" style="text-anchor:end">'+f0(d.v)+'</text><text x="'+(W-2)+'" y="'+(y+RH/2+4)+'" class="d nm" style="text-anchor:end">'+esc(nmT)+'</text></g>';
+  return d.u&&d.key===undefined?'<a href="'+esc(d.u)+'">'+g+'</a>':g}).join('')+'</svg>';
+}
+// group items by client, largest first
+const byClient=(items,cls)=>{const by={};items.forEach(x=>{(by[x.k]=by[x.k]||[]).push(x)});return Object.entries(by).map(([k,it])=>({l:nm(k)||'عميل',v:it.reduce((a,x)=>a+x.a,0),key:'k:'+k,cls,tip:tipOf(nm(k)||'عميل',it)})).sort((a,b)=>b.v-a.v)};
+// one client's items, each bar opens its invoice or receipt
+const itemBars=(items,cls)=>items.slice().sort((a,b)=>b.a-a.a).map(x=>({l:x.w+' · '+dt(x.d),v:x.a,cls,u:x.u||undefined}));
 // hover card and click details for one month (Ahmed, 20 Dec 2026: «عند الوقوف علي شهر يتم الضغط عليه ويظهر تفاصيل الشهر»)
 const nm=k=>D.rows[k]?D.rows[k].n:'';
 // status pill, last action and nearest payment promise under the client's name
@@ -152,9 +168,10 @@ function monthBox(el,title,items,empty){
   +(items.length?'<div class="tbl"><table><thead><tr><th>العميل</th><th>البند</th><th>المبلغ (ريال)</th><th>التاريخ</th></tr></thead><tbody>'+items.slice().sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:b.a-a.a).map(x=>'<tr><td>'+esc(nm(x.k))+'</td><td>'+(x.u?'<a href="'+esc(x.u)+'">'+esc(x.w)+'</a>':esc(x.w))+'</td><td><b class="num'+(x.a<0?' dg':'')+'">'+f0(x.a)+'</b></td><td>'+dt(x.d)+'</td></tr>').join('')+'</tbody></table></div>':'<p class="mu">'+empty+'</p>');
 }
 function donut(el,parts){const t=parts.reduce((a,p)=>a+p.v,0)||1;let a=0,R=52,C=2*Math.PI*R,o='';
- parts.forEach(p=>{const l=p.v/t*C;o+='<circle r="'+R+'" cx="70" cy="70" fill="none" stroke-width="20" class="'+p.cls+'" stroke-dasharray="'+l+' '+(C-l)+'" stroke-dashoffset="'+(-a)+'"><title>'+esc(p.l)+': '+f0(p.v)+' ريال</title></circle>';a+=l});
- el.innerHTML='<svg viewBox="0 0 140 140" class="dn" role="img" aria-label="المدفوع والمتبقي"><g transform="rotate(-90 70 70)">'+o+'</g><text x="70" y="66" class="dv">'+Math.round(parts[0].v/t*100)+'%</text><text x="70" y="86" class="dl">مدفوع</text></svg><ul class="lg">'+parts.map(p=>'<li><i class="'+p.cls+'"></i>'+esc(p.l)+' <b class="num">'+f0(p.v)+'</b></li>').join('')+'</ul>';}
+ parts.forEach(p=>{const l=p.v/t*C;o+='<circle r="'+R+'" cx="70" cy="70" fill="none" stroke-width="20" class="'+p.cls+'"'+(p.key?' data-dn="'+p.key+'" tabindex="0" role="button" style="cursor:pointer"':'')+' stroke-dasharray="'+l+' '+(C-l)+'" stroke-dashoffset="'+(-a)+'"><title>'+esc(p.l)+': '+f0(p.v)+' ريال</title></circle>';a+=l});
+ el.innerHTML='<svg viewBox="0 0 140 140" class="dn" role="img" aria-label="المدفوع والمتبقي"><g transform="rotate(-90 70 70)">'+o+'</g><text x="70" y="66" class="dv">'+Math.round(parts[0].v/t*100)+'%</text><text x="70" y="86" class="dl">مدفوع</text></svg><ul class="lg">'+parts.map(p=>'<li'+(p.key?' data-dn="'+p.key+'" style="cursor:pointer"':'')+'><i class="'+p.cls+'"></i>'+esc(p.l)+' <b class="num">'+f0(p.v)+'</b></li>').join('')+'</ul>';}
 function draw(){
+ document.querySelectorAll('#hm figure.dd-on').forEach(f=>f.classList.remove('dd-on'));
  const keys=Object.keys(D.rows).filter(k=>okQ(k)&&okT(k)),late=D.late.filter(x=>okT(x.k)&&okQ(x.k)),lateA=late.filter(x=>inAge(x.g)),next=D.next.filter(x=>okT(x.k)&&okQ(x.k));
  const nextP=next.filter(x=>x.g<=S.p);let V=0,P=0,R=0,RT=0;const per={};
  keys.forEach(k=>{const r=D.rows[k],v=r.nv+r.lv,p=r.np+r.lp,rm=r.nr+r.lr;
@@ -167,12 +184,22 @@ function draw(){
  K('v').textContent=f0(V);K('p').textContent=f0(P);K('r').textContent=f0(R);K('l').textContent=f0(L);K('n').textContent=f0(N);
  K('c').textContent=list.length;K('pp').textContent=(V?Math.round(P/V*100):0)+'%';K('rt').textContent=RT>0.009?' · منها حجز جودة '+f0(RT):'';
  K('lc').textContent=list.filter(c=>c.late>0.009).length;K('nc').textContent=$('hmP').selectedOptions[0].textContent;
- donut($('hmC1'),[{l:'المدفوع',v:P,cls:'s-ok'},{l:'متبقٍ غير متأخر',v:Math.max(0,R-L),cls:'s-wr'},{l:'متأخر',v:Math.min(L,R),cls:'s-dg'}]);
+ const DN={p:['المدفوع حسب العميل','p'],r:['المتبقي غير المتأخر حسب العميل','r'],l:['المتأخر حسب العميل','l']};
+ if(S.dn){const pc=Object.values(per).map(c=>({l:c.n,u:c.u,v:S.dn==='p'?c.v-c.rem:S.dn==='l'?c.late:Math.max(0,c.rem-c.late),cls:S.dn==='l'?'b-dg':S.dn==='p'?'b-ok':'b'})).filter(d=>d.v>0.009).sort((a,b)=>b.v-a.v);
+  $('hmC1').classList.remove('hm-d');hbars($('hmC1'),pc,{title:DN[S.dn][0],sub:pc.length+' عميل · '+f0(pc.reduce((a,d)=>a+d.v,0))+' ريال',empty:'لا يوجد عملاء.'});}
+ else{$('hmC1').classList.add('hm-d');donut($('hmC1'),[{l:'المدفوع',v:P,cls:'s-ok',key:'p'},{l:'متبقٍ غير متأخر',v:Math.max(0,R-L),cls:'s-wr',key:'r'},{l:'متأخر',v:Math.min(L,R),cls:'s-dg',key:'l'}]);}
  const B=[['0-30','أقل من 30'],['31-90','31–90'],['91-180','91–180'],['181-99999','+180']];
- bars($('hmC2'),B.map(([k,l])=>{const [x,y]=k.split('-').map(Number);return {l:l+' يوم',key:k,on:S.a===k,cls:S.a&&S.a!==k?'b':'b-dg',v:late.filter(z=>z.g>=x&&z.g<=y).reduce((a,z)=>a+z.a,0),tip:tipOf('متأخر '+l+' يوم',late.filter(z=>z.g>=x&&z.g<=y))}}),{label:'المتأخرات حسب عمر التأخير'});
+ const bL=k=>(B.find(b=>b[0]===k)||['',''])[1];
+ if(S.a){const it=late.filter(x=>inAge(x.g));
+  if(S.ak){const mine=it.filter(x=>x.k===S.ak);hbars($('hmC2'),itemBars(mine,'b-dg'),{title:nm(S.ak)+' · متأخر '+bL(S.a)+' يوم',sub:mine.length+' بند · '+f0(mine.reduce((a,x)=>a+x.a,0))+' ريال · اضغط على البند لفتحه',empty:'لا توجد بنود.'})}
+  else{const cb=byClient(it,'b-dg');hbars($('hmC2'),cb,{title:'متأخر '+bL(S.a)+' يوم حسب العميل',sub:cb.length+' عميل · '+f0(it.reduce((a,x)=>a+x.a,0))+' ريال · اضغط على العميل لفواتيره',empty:'لا توجد متأخرات في هذه الفئة.'})}}
+ else bars($('hmC2'),B.map(([k,l])=>{const [x,y]=k.split('-').map(Number);return {l:l+' يوم',key:k,on:S.a===k,cls:S.a&&S.a!==k?'b':'b-dg',v:late.filter(z=>z.g>=x&&z.g<=y).reduce((a,z)=>a+z.a,0),tip:tipOf('متأخر '+l+' يوم',late.filter(z=>z.g>=x&&z.g<=y))}}),{label:'المتأخرات حسب عمر التأخير'});
  const mo=[];const t0=new Date(D.today+'T00:00:00');for(let i=0;i<6;i++){const d=new Date(t0.getFullYear(),t0.getMonth()+i,1);mo.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}
- bars($('hmC3'),mo.map((m,i)=>{const it=next.filter(x=>x.d.slice(0,7)===m),lab=M[+m.slice(5)-1]+' '+m.slice(0,4);return {l:M[+m.slice(5)-1],key:'n'+m,on:S.nm===m,cls:i?'b':'b-now',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('المستحق في '+lab,it)}}),{label:'المبالغ المستحقة في كل شهر من الأشهر الستة القادمة'});
- monthBox($('hmC3d'),S.nm?'المستحق في '+M[+S.nm.slice(5)-1]+' '+S.nm.slice(0,4):'',S.nm?next.filter(x=>x.d.slice(0,7)===S.nm):null,'لا توجد مبالغ مستحقة في هذا الشهر.');
+ if(S.nm){const it=next.filter(x=>x.d.slice(0,7)===S.nm),lab=M[+S.nm.slice(5)-1]+' '+S.nm.slice(0,4);
+  if(S.nmk){const mine=it.filter(x=>x.k===S.nmk);hbars($('hmC3'),itemBars(mine,'b'),{title:nm(S.nmk)+' · المستحق في '+lab,sub:mine.length+' بند · '+f0(mine.reduce((a,x)=>a+x.a,0))+' ريال · اضغط على البند لفتحه'})}
+  else{const cb=byClient(it,'b');hbars($('hmC3'),cb,{title:'المستحق في '+lab+' حسب العميل',sub:cb.length+' عميل · '+f0(it.reduce((a,x)=>a+x.a,0))+' ريال',empty:'لا توجد مبالغ مستحقة في هذا الشهر.'})}}
+ else bars($('hmC3'),mo.map((m,i)=>{const it=next.filter(x=>x.d.slice(0,7)===m),lab=M[+m.slice(5)-1]+' '+m.slice(0,4);return {l:M[+m.slice(5)-1],key:'n'+m,on:S.nm===m,cls:i?'b':'b-now',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('المستحق في '+lab,it)}}),{label:'المبالغ المستحقة في كل شهر من الأشهر الستة القادمة'});
+ monthBox($('hmC3d'),S.nm?'المستحق في '+M[+S.nm.slice(5)-1]+' '+S.nm.slice(0,4):'',S.nm?next.filter(x=>x.d.slice(0,7)===S.nm&&(!S.nmk||x.k===S.nmk)):null,'لا توجد مبالغ مستحقة في هذا الشهر.');
  const shown=S.all?list:list.slice(0,8);
  $('hmCl').innerHTML=shown.length?shown.map(c=>'<tr><td><a href="'+esc(c.u)+'"><b>'+esc(c.n)+'</b></a> <button type="button" class="lnk" data-q="'+esc(c.n)+'" title="عرض هذا العميل فقط">تصفية</button>'+fu(c)+'</td><td>'+(c.rem>0.009?'<b class="num">'+f0(c.rem)+'</b>':'<span class="pill ok">مسدد</span>')+'</td><td>'+(c.late>0.009?'<b class="num">'+f0(c.late)+'</b>':'<span class="mu">—</span>')+'</td><td>'+(c.since?dt(c.since)+' <span class="pill dg">'+c.g+' يوم</span>':'<span class="mu">—</span>')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد عملاء بهذه الفلاتر.</td></tr>';
  $('hmCn').textContent=list.length+' عميل';$('hmMore').hidden=list.length<=8;$('hmMore').textContent=S.all?'أقل':'عرض كل العملاء ('+list.length+')';
@@ -185,8 +212,11 @@ function draw(){
  K('pl').textContent=!r0?'كل الفترات':S.pm==='month'?M[+S.mo.slice(5)-1]+' '+S.mo.slice(0,4):S.pm==='year'?'سنة '+S.yr:(S.fr?dt(S.fr):'البداية')+' لـ '+(S.to?dt(S.to):'اليوم');
  let m0,m1;if(r0&&S.pm!=='range'||(r0&&S.fr&&S.to)){m0=r0[0].slice(0,7);m1=(r0[1]>D.today?D.today:r0[1]).slice(0,7)}else{const t=new Date(D.today+'T00:00:00');m1=D.today.slice(0,7);const s=new Date(t.getFullYear(),t.getMonth()-11,1);m0=s.getFullYear()+'-'+String(s.getMonth()+1).padStart(2,'0')}
  const ms=[];{let [y,m]=m0.split('-').map(Number);for(let i=0;i<36;i++){const k=y+'-'+String(m).padStart(2,'0');if(k>m1)break;ms.push(k);m++;if(m>12){m=1;y++}}}if(!ms.length)ms.push(m1);
- bars($('hmC4'),ms.slice(-24).map(m=>{const it=colA.filter(x=>x.d.slice(0,7)===m);return {l:M[+m.slice(5)-1]+(ms.length>12?' '+m.slice(2,4):''),key:'c'+m,on:S.cm===m,cls:'b-ok',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('التحصيل في '+M[+m.slice(5)-1]+' '+m.slice(0,4),it)}}),{label:'المحصّل في كل شهر'});
- monthBox($('hmC4d'),S.cm?'التحصيل في '+M[+S.cm.slice(5)-1]+' '+S.cm.slice(0,4):'',S.cm?colA.filter(x=>x.d.slice(0,7)===S.cm):null,'لا يوجد تحصيل في هذا الشهر.');
+ if(S.cm){const it=colA.filter(x=>x.d.slice(0,7)===S.cm),lab=M[+S.cm.slice(5)-1]+' '+S.cm.slice(0,4);
+  if(S.cmk){const mine=it.filter(x=>x.k===S.cmk);hbars($('hmC4'),itemBars(mine,'b-ok'),{title:nm(S.cmk)+' · التحصيل في '+lab,sub:mine.length+' حركة · '+f0(mine.reduce((a,x)=>a+x.a,0))+' ريال'})}
+  else{const cb=byClient(it,'b-ok');hbars($('hmC4'),cb,{title:'التحصيل في '+lab+' حسب العميل',sub:cb.length+' عميل · '+f0(it.reduce((a,x)=>a+x.a,0))+' ريال',empty:'لا يوجد تحصيل في هذا الشهر.'})}}
+ else bars($('hmC4'),ms.slice(-24).map(m=>{const it=colA.filter(x=>x.d.slice(0,7)===m);return {l:M[+m.slice(5)-1]+(ms.length>12?' '+m.slice(2,4):''),key:'c'+m,on:S.cm===m,cls:'b-ok',v:it.reduce((a,x)=>a+x.a,0),tip:tipOf('التحصيل في '+M[+m.slice(5)-1]+' '+m.slice(0,4),it)}}),{label:'المحصّل في كل شهر'});
+ monthBox($('hmC4d'),S.cm?'التحصيل في '+M[+S.cm.slice(5)-1]+' '+S.cm.slice(0,4):'',S.cm?colA.filter(x=>x.d.slice(0,7)===S.cm&&(!S.cmk||x.k===S.cmk)):null,'لا يوجد تحصيل في هذا الشهر.');
  $('hmC4n').textContent=f0(CL)+' ريال في الفترة';
  const shown3=S.all3?colP:colP.slice(0,8);
  $('hmCo').innerHTML=shown3.length?shown3.map(x=>'<tr><td>'+esc(D.rows[x.k]?D.rows[x.k].n:'')+'</td><td>'+esc(x.w)+'</td><td><b class="num'+(x.a<0?' dg':'')+'">'+f0(x.a)+'</b></td><td>'+dt(x.d)+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">لا يوجد تحصيل في هذه الفترة.</td></tr>';
@@ -197,15 +227,17 @@ function draw(){
 }
 $('hmQ').addEventListener('input',e=>{S.q=e.target.value.trim().toLowerCase();draw()});
 $('hmT').addEventListener('click',e=>{const a=e.target.closest('a[data-t]');if(!a)return;e.preventDefault();S.t=a.dataset.t;draw()});
-$('hmA').addEventListener('change',e=>{S.a=e.target.value;draw()});
+$('hmA').addEventListener('change',e=>{S.a=e.target.value;S.ak='';draw()});
 $('hmP').addEventListener('change',e=>{S.p=+e.target.value;draw()});
-$('hmC2').addEventListener('click',e=>{const g=e.target.closest('g[data-key]');if(!g)return;S.a=S.a===g.dataset.key?'':g.dataset.key;$('hmA').value=S.a;draw()});
-const pickM=(id,f)=>{const go=e=>{const g=e.target.closest('g[data-key]');if(!g)return;const m=g.dataset.key.slice(1);S[f]=S[f]===m?'':m;draw();const b=$(id+'d');if(S[f]&&b.scrollIntoView)b.scrollIntoView({block:'nearest'})};$(id).addEventListener('click',go);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}})};
+$('hmC2').addEventListener('click',e=>{if(e.target.closest('[data-back]')){if(S.ak)S.ak='';else{S.a='';$('hmA').value=''}draw();return}const g=e.target.closest('g[data-key]');if(!g)return;const k=g.dataset.key;
+ if(k.startsWith('k:'))S.ak=k.slice(2);else{S.a=k;S.ak='';$('hmA').value=S.a}draw()});
+$('hmC1').addEventListener('click',e=>{if(e.target.closest('[data-back]')){S.dn='';draw();return}const d=e.target.closest('[data-dn]');if(!d)return;S.dn=d.dataset.dn;draw()});
+const pickM=(id,f)=>{const go=e=>{if(e.target.closest('[data-back]')){if(S[f+'k'])S[f+'k']='';else S[f]='';draw();return}const g=e.target.closest('g[data-key]');if(!g)return;const k=g.dataset.key;if(k.startsWith('k:')){S[f+'k']=k.slice(2);draw();return}S[f]=k.slice(1);S[f+'k']='';draw()};$(id).addEventListener('click',go);$(id).addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go(e)}})};
 pickM('hmC4','cm');pickM('hmC3','nm');
-[['hmC4d','cm'],['hmC3d','nm']].forEach(([id,f])=>$(id).addEventListener('click',e=>{if(e.target.closest('[data-close]')){S[f]='';draw()}}));
+[['hmC4d','cm'],['hmC3d','nm']].forEach(([id,f])=>$(id).addEventListener('click',e=>{if(e.target.closest('[data-close]')){S[f]='';S[f+'k']='';draw()}}));
 const tip=document.createElement('div');tip.className='hm-tip';tip.hidden=true;document.body.appendChild(tip);
 const showTip=(g,x,y)=>{tip.textContent=g.dataset.tip;tip.hidden=false;const r=tip.getBoundingClientRect();tip.style.left=Math.max(8,Math.min(innerWidth-r.width-8,x-r.width/2))+'px';tip.style.top=Math.max(8,y-r.height-14)+'px'};
-['hmC2','hmC3','hmC4'].forEach(id=>{const el=$(id);
+['hmC1','hmC2','hmC3','hmC4'].forEach(id=>{const el=$(id);
  el.addEventListener('mousemove',e=>{const g=e.target.closest('g[data-tip]');if(!g){tip.hidden=true;return}g.querySelector('title')&&g.querySelector('title').remove();showTip(g,e.clientX,e.clientY)});
  el.addEventListener('mouseleave',()=>{tip.hidden=true});
  el.addEventListener('focusin',e=>{const g=e.target.closest('g[data-tip]');if(!g)return;const r=g.getBoundingClientRect();showTip(g,r.left+r.width/2,r.top)});el.addEventListener('focusout',()=>{tip.hidden=true})});
