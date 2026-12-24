@@ -729,7 +729,7 @@ if (!$auth): ?>
  if ($noDate) $todo[] = ['pr', 'دفعات بدون موعد', $noDate . ' دفعة', 'حدّد مواعيدها ليشتغل تنبيه المتأخرات', '', '', '?p=pay&f=nodate', 'تحديد المواعيد'];
  // final design file (20 Dec 2026): counts with a direct action for what blocks the work: papers not uploaded, unverified clients,
  // equipment without a default price, missing company payment details, and two-step sign-in for the main admin
- if ($fleetOn) { $flDocs = fl_docs(); $msE = 0; $msD = 0; $paperK = fn($ks) => array_diff_key($ks, ['svc' => 1, 'insp' => 1]);
+ if ($fleetOn) { $flDocs = fl_docs(); $msE = 0; $msD = 0; $paperK = fn($ks) => array_diff_key($ks, ['svc' => 1, 'insp' => 1, 'bank' => 1]);
   foreach ($flEqAll as $fid => $fx) foreach ($paperK(fl_doc_kinds('eq', $fx)) as $fk => $_) if (fl_doc_state(fl_doc_of($flDocs, 'eq', $fid, $fk)) === 'missing') $msE++;
   foreach ($flDr as $fid => $fx) foreach ($paperK(FL_DOCS_DRV) as $fk => $_) if (fl_doc_state(fl_doc_of($flDocs, 'drv', $fid, $fk)) === 'missing') $msD++;
   if ($msE + $msD) $todo[] = ['pr', 'أوراق رسمية غير مرفوعة', ($msE + $msD) . ' ورقة', $msE . ' للمعدات · ' . $msD . ' للسواقين', '', '', '?p=docs', 'رفع الأوراق']; 

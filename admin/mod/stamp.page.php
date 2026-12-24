@@ -1,5 +1,6 @@
 <?php
 if (!defined('SIGMA_DATA')) exit;
+require_once __DIR__ . '/../../api/banks-lib.php';
 $s = sd_settings(); $ro = sg_previewing();
 $img = function ($k, $kl) use ($s, $hid, $ro) { $x = $s[$k]; ob_start(); ?>
 <div class="card" style="margin:0"><h3 style="margin-top:0"><?= $kl ?></h3>
@@ -15,15 +16,17 @@ $img = function ($k, $kl) use ($s, $hid, $ro) { $x = $s[$k]; ob_start(); ?>
 <main class="body">
 <?php if ($msg) echo '<p class="msg' . (preg_match('/^(حُ|سُ|رُ|أُ|فُ|تم|أضيف|تمت)/u', $msg) ? '' : ' e') . '">' . e($msg) . '</p>'; ?>
 <?php if ($pm = sd_pay_missing()) echo '<p class="msg e">ناقص في بيانات الحساب البنكي: ' . e(implode('، ', $pm)) . '. العروض والعقود لا تصدر قبل إكمالها، والتحويل لحساب باسم الشركة فقط.</p>'; ?>
-<form method="post"><?= $hid('st_save') ?>
+<form method="post" enctype="multipart/form-data"><?= $hid('st_save') ?>
 <section class="card"><h2>بيانات الشركة <span class="mu">تظهر في ترويسة كل الأوراق وتذييلها</span></h2><div class="form w4">
 <?php $co = sd_co_all(); foreach (SD_CO_KEYS as $k => [$lb, $def]) echo '<label>' . e($lb) . '<input name="co[' . $k . ']" maxlength="160"' . (in_array($k, ['co_ar', 'addr_ar'], true) ? '' : ' dir="ltr"') . (in_array($k, ['cr', 'tax'], true) ? ' inputmode="numeric"' : '') . ' value="' . e($s['co'][$k] ?? '') . '" placeholder="' . e($def) . '"></label>'; ?>
 <label>الرقم الموحد للمنشأة <span class="mu">كما في صورة السجل التجاري</span><input name="unified" dir="ltr" inputmode="numeric" maxlength="10" placeholder="7XXXXXXXXX" value="<?= e($s['unified']) ?>"></label>
 </div><p class="mu" style="font-size:13px">الحقل الفارغ يأخذ البيان المكتوب فيه بالرمادي، وهو المستخدم في الأوراق الآن.</p></section>
 <section class="card"><h2>الحساب البنكي باسم الشركة <span class="mu">مطلوب قبل إصدار أي عرض أو عقد</span></h2><div class="form w4">
 <label>اسم الحساب<input name="acct" maxlength="120" value="<?= e($s['acct']) ?>"></label>
-<label>البنك<input name="bank" maxlength="80" value="<?= e($s['bank']) ?>"><?php if ($s['bank'] !== '') echo '<span class="mu" style="font-size:12px"><input type="checkbox" name="clr[bank]" value="1" style="width:auto"> مسح البنك</span>'; ?></label>
+<label>البنك<?= bank_select('bank', $s['bank']) ?><?php if ($s['bank'] !== '') echo '<span class="mu" style="font-size:12px"><input type="checkbox" name="clr[bank]" value="1" style="width:auto"> مسح البنك</span>'; ?></label>
 <label>رقم الآيبان<input name="iban" dir="ltr" maxlength="40" placeholder="SA0000000000000000000000" value="<?= e($s['iban']) ?>"><?php if ($s['iban'] !== '') echo '<span class="mu" style="font-size:12px"><input type="checkbox" name="clr[iban]" value="1" style="width:auto"> مسح الآيبان</span>'; ?></label>
+<label>رقم الحساب<input name="acct_no" dir="ltr" inputmode="numeric" maxlength="30" value="<?= e($s['acct_no'] ?? '') ?>"><?php if (($s['acct_no'] ?? '') !== '') echo '<span class="mu" style="font-size:12px"><input type="checkbox" name="clr[acct_no]" value="1" style="width:auto"> مسح رقم الحساب</span>'; ?></label>
+<label>ملف الحساب <span class="mu">شهادة الآيبان أو خطاب البنك</span><input type="file" name="bank_file" accept=".pdf,.jpg,.jpeg,.png"><?php if (!empty($s['bank_file']['n'])) echo '<span class="mu" style="font-size:12px"><a href="?file=cobank">' . e($s['bank_file']['o']) . '</a> · رُفع ' . ard(substr($s['bank_file']['at'], 0, 10)) . '</span>'; ?></label>
 </div><p class="mu" style="font-size:13px">يمكن كتابة الآيبان بالأرقام العربية أو الإنجليزية وبمسافات. ترك الخانة فارغة لا يمسح المحفوظ، والمسح بعلامة «مسح» فقط.</p></section>
 <section class="card"><h2>شروط إضافية</h2><label>تظهر في كل عرض وعقد جديد<textarea name="extra_terms" rows="4"><?= e($s['extra_terms']) ?></textarea></label></section>
 <section class="card" id="endc"><h2>بند إنهاء العقد عند الإخلال <span class="mu">صيغة مقترحة لمراجعتك</span></h2>

@@ -21,7 +21,7 @@ $dform = function ($d) use ($hid, $dr) { $isNew = !$d; $d = $d ?: ['name' => '',
 <?php if ($editD && $cEd): ?><section class="card"><h2>تعديل <?= e($editD['code']) ?></h2><?= $dform($editD) ?></section><?php endif; ?>
 <section class="card"><h2>القائمة</h2><?php if (!$dr) echo '<p class="empty">لا يوجد سائقون بعد.</p>'; else { ?>
 <div class="tbl"><table><thead><tr><th>الكود</th><th>الاسم</th><th>الجوال</th><th>الصفة</th><th>الوثائق</th><th></th></tr></thead><tbody>
-<?php foreach ($dr as $d): $bad = 0; foreach (FL_DOCS_DRV as $k => $l) if (fl_doc_state(fl_doc_of($docs, 'drv', $d['id'], $k)) !== 'valid') $bad++; ?>
+<?php foreach ($dr as $d): $bad = 0; foreach (array_diff_key(FL_DOCS_DRV, array_flip(FL_DOCS_OPT)) as $k => $l) if (fl_doc_state(fl_doc_of($docs, 'drv', $d['id'], $k)) !== 'valid') $bad++; ?>
 <tr><td class="en"><?= e($d['code']) ?></td><td><b><?= e($d['name']) ?></b><?= $d['status'] === 'off' ? ' <span class="pill plain">متوقف</span>' : '' ?></td><td class="en"><?= e(sg_mask($d['phone'])) ?></td><td><?= $d['role'] === 'operator' ? 'مشغّل' : 'سائق' ?></td>
 <td><a href="?p=docs&o=drv:<?= e($d['id']) ?>"><span class="pill <?= $bad ? 'wr' : 'ok' ?>"><?= $bad ? $bad . ' تحتاج متابعة' : 'مكتملة' ?></span></a></td>
 <td class="acts"><?php if ($cEd) echo '<a class="btn gh sm" href="?p=drv&d=' . e($d['id']) . '">تعديل</a> '; if ($cDel) echo '<details style="display:inline-block"><summary class="btn gh sm dg">حذف</summary><form method="post" class="bar" style="margin-top:6px">' . $hid('drv_del') . '<input type="hidden" name="id" value="' . e($d['id']) . '"><button class="btn sm dg">تأكيد</button></form></details>'; ?></td></tr>

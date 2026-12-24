@@ -71,19 +71,23 @@ if ($act === 'drv_del') {
   else { $n = $dr[$id]['code'] . ' ' . $dr[$id]['name']; unset($dr[$id]); sigma_json_put('drivers.json', $dr); sg_audit('حذف سائق', $n, (sigma_clean($_POST['reason'] ?? '', 200) !== '' ? 'السبب: ' . sigma_clean($_POST['reason'] ?? '', 200) : '')); $msg = 'حُذف ' . $n . '.'; }
 }
 if ($act === 'doc_save') {
+  require_once __DIR__ . '/../../api/banks-lib.php';
   $docs = fl_docs(); $owner = ($_POST['owner'] ?? '') === 'drv' ? 'drv' : 'eq'; $oid = preg_replace('/[^a-f0-9]/', '', $_POST['oid'] ?? '');
   $list = $owner === 'drv' ? fl_drivers() : fl_eq();
   $kinds = fl_doc_kinds($owner, $list[$oid] ?? null); $kind = array_key_exists($_POST['kind'] ?? '', $kinds) ? $_POST['kind'] : '';
   $exp = $fl_date($_POST['exp'] ?? '');
   if (!isset($list[$oid]) || !$kind) $msg = 'اختر المعدة أو السائق ونوع الورقة.';
-  elseif ($exp === '' && !in_array($kind, ['permits'], true)) $msg = 'اكتب تاريخ الانتهاء أو الموعد القادم، حتى يشتغل التنبيه.';
+  elseif ($kind === 'bank' && ($bkIb = bank_iban($_POST['iban'] ?? '')) !== '' && !preg_match('/^SA\d{22}$/', $bkIb)) $msg = 'رقم الآيبان السعودي يبدأ بـ SA ويليه 22 رقماً.';
+  elseif ($kind === 'bank' && bank_posted('bank') === '') $msg = 'اختر البنك أو اكتب اسمه.';
+  elseif ($exp === '' && !in_array($kind, FL_DOCS_NOEXP, true)) $msg = 'اكتب تاريخ الانتهاء أو الموعد القادم، حتى يشتغل التنبيه.';
   else {
     $cur = fl_doc_of($docs, $owner, $oid, $kind); $id = $cur['id'] ?? fl_id();
     $file = $cur['file'] ?? null; $err = '';
     if (!empty($_FILES['file']['name'])) { $sv = files_save($_FILES['file']); if (is_string($sv)) $err = $sv; else { if ($file) $hist = array_merge($cur['hist'] ?? [], [$file + ['exp' => $cur['exp'] ?? '']]); $file = $sv; } }
     if ($err) $msg = $err;
     else {
-      $docs[$id] = ['id' => $id, 'owner' => $owner, 'oid' => $oid, 'kind' => $kind, 'no' => sigma_clean($_POST['no'] ?? '', 40), 'exp' => $exp, 'file' => $file, 'hist' => $hist ?? ($cur['hist'] ?? []), 'by' => $meName, 'at' => date('c')];
+      $docs[$id] = ['id' => $id, 'owner' => $owner, 'oid' => $oid, 'kind' => $kind, 'no' => sigma_clean($_POST['no'] ?? '', 40), 'exp' => $exp, 'file' => $file, 'hist' => $hist ?? ($cur['hist'] ?? []), 'by' => $meName, 'at' => date('c')]
+        + ($kind === 'bank' ? ['bank' => bank_posted('bank'), 'iban' => bank_iban($_POST['iban'] ?? ''), 'acct_no' => bank_acct($_POST['acct_no'] ?? ''), 'no' => ''] : []);
       sigma_json_put('docs.json', $docs);
       sg_audit($cur ? 'تحديث ورقة رسمية' : 'إضافة ورقة رسمية', ($owner === 'eq' ? fl_no($list[$oid] ?? []) : ($list[$oid]['code'] ?? '')) . ' · ' . $kinds[$kind], 'ينتهي ' . $exp . (!empty($_FILES['file']['name']) ? ' · رُفع ملف' : ''));
       $msg = 'حُفظت ورقة «' . $kinds[$kind] . '» لـ ' . ($owner === 'eq' ? fl_no($list[$oid] ?? []) : ($list[$oid]['code'] ?? '')) . '.';

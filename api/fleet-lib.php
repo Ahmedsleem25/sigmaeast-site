@@ -13,7 +13,9 @@ const FL_MODELS = ['SG27-C5' => ['grader', 'SHANTUI'], 'SE220' => ['excavator', 
   '18 TON' => ['water', 'MAN'], 'MC1/RC2/MC70' => ['spray', 'ISUZU']];
 // official documents and service dates, per equipment and per driver (each item on its own)
 const FL_DOCS_EQ = ['customs' => 'البطاقة الجمركية', 'tuv' => 'شهادة / رخصة TÜV', 'ins' => 'التأمين'];
-const FL_DOCS_DRV = ['lic' => 'رخصة السائق / المشغّل', 'permits' => 'هوية السائق', 'tuv' => 'شهادة TÜV للمشغّل'];
+const FL_DOCS_DRV = ['lic' => 'رخصة السائق / المشغّل', 'permits' => 'هوية السائق', 'tuv' => 'شهادة TÜV للمشغّل', 'bank' => 'الحساب البنكي'];
+const FL_DOCS_NOEXP = ['permits', 'bank']; // no expiry date needed
+const FL_DOCS_OPT = ['bank']; // not an official paper: never counted as missing (Ahmed, 24 Dec 2026)
 // vehicles (the MAN water tanker and the Isuzu «وايت رش MC», which sprays MC1/RC2/MC70 for asphalt work) have their own papers, different from the heavy equipment (Ahmed, Dec 16 2026)
 const FL_VEH_KINDS = ['water', 'spray'];
 const FL_DOCS_VEH = ['vlic' => 'رخصة السيارة', 'reg' => 'الاستمارة', 'dlic' => 'رخصة السائق', 'vins' => 'تأمين السيارة', 'dmed' => 'التأمين الطبي للسائق', 'insp' => 'الفحص الدوري (الموعد القادم)'];

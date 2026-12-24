@@ -252,14 +252,19 @@ if ($act === 'st_save') {
   // and a field left empty never wipes a saved value unless «مسح» is ticked for it.
   $s = sd_settings(); $old = $s; $keep = fn($k, $v) => ($v === '' && empty($_POST['clr'][$k])) ? ($old[$k] ?? '') : $v;
   $s['unified'] = $keep('unified', preg_replace('/[^0-9]/', '', sd_digits($_POST['unified'] ?? '')));
-  $s['bank'] = $keep('bank', sigma_clean($_POST['bank'] ?? '', 80));
+  require_once __DIR__ . '/../../api/banks-lib.php';
+  // 24 Dec 2026: the bank is picked from the Saudi banks list (or typed under «بنك آخر»); account number and a file added. Old free-text bank kept as is.
+  $s['bank'] = $keep('bank', isset($_POST['bank_pick']) ? bank_posted('bank') : sigma_clean($_POST['bank'] ?? '', 80));
+  $s['acct_no'] = $keep('acct_no', bank_acct($_POST['acct_no'] ?? ''));
+  $bkErr = ''; if (!empty($_FILES['bank_file']['name'])) { $sv = files_save($_FILES['bank_file']); if (is_string($sv)) $bkErr = $sv; else { if (!empty($old['bank_file'])) $s['bank_file_hist'] = array_merge($old['bank_file_hist'] ?? [], [$old['bank_file']]); $s['bank_file'] = $sv + ['by' => $meName ?? '']; } }
   $ib = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', sd_digits($_POST['iban'] ?? ''))); $ibRaw = trim((string)($_POST['iban'] ?? ''));
   $s['iban'] = $keep('iban', $ib); $s['acct'] = sigma_clean($_POST['acct'] ?? '', 120) ?: ($old['acct'] ?: SD_CO_AR);
   $s['extra_terms'] = mb_substr(trim(strip_tags((string)($_POST['extra_terms'] ?? ''))), 0, 2000);
   $enRaw = trim(sd_digits($_POST['end_notice'] ?? '')); $s['end_notice'] = $enRaw === '' ? '' : (string)(int)$enRaw;
   $co = $s['co'] ?? []; foreach (SD_CO_KEYS as $k => $_) if (isset($_POST['co'][$k])) { $v = sigma_clean(in_array($k, ['cr', 'tax'], true) ? preg_replace('/[^0-9]/', '', sd_digits($_POST['co'][$k])) : sd_digits($_POST['co'][$k]), 160); $co[$k] = $v; }
   $s['co'] = $co;
-  if ($ibRaw !== '' && $ib === '') $msg = 'رقم الآيبان المكتوب غير مقروء. اكتبه بالحروف والأرقام: SA يليه 22 رقماً.';
+  if ($bkErr !== '') $msg = $bkErr;
+  elseif ($ibRaw !== '' && $ib === '') $msg = 'رقم الآيبان المكتوب غير مقروء. اكتبه بالحروف والأرقام: SA يليه 22 رقماً.';
   elseif ($s['iban'] !== '' && !preg_match('/^SA\d{22}$/', $s['iban'])) $msg = 'رقم الآيبان السعودي يبدأ بـ SA ويليه 22 رقماً.';
   elseif ($s['unified'] !== '' && !preg_match('/^7\d{9}$/', $s['unified'])) $msg = 'الرقم الموحد للمنشأة 10 أرقام يبدأ بـ 7.';
   elseif (($co['cr'] ?? '') !== '' && !preg_match('/^\d{10}$/', $co['cr'])) $msg = 'السجل التجاري 10 أرقام.';
@@ -267,8 +272,9 @@ if ($act === 'st_save') {
   elseif (($co['mail'] ?? '') !== '' && !filter_var($co['mail'], FILTER_VALIDATE_EMAIL)) $msg = 'البريد غير صحيح.';
   elseif ($s['end_notice'] !== '' && ((int)$s['end_notice'] < 1 || (int)$s['end_notice'] > 90 || !ctype_digit($enRaw))) $msg = 'مدة الإنذار قبل الإنهاء عدد أيام من 1 إلى 90، أو اتركها فارغة.';
   else {
-    $chg = []; foreach (['unified' => 'الرقم الموحد', 'bank' => 'البنك', 'iban' => 'الآيبان', 'acct' => 'اسم الحساب', 'extra_terms' => 'الشروط الإضافية', 'end_notice' => 'مدة الإنذار قبل الإنهاء'] as $k => $lb) if (($old[$k] ?? '') !== $s[$k]) $chg[] = $lb . (($s[$k] === '' && ($old[$k] ?? '') !== '') ? ' (مُسح)' : '');
+    $chg = []; foreach (['unified' => 'الرقم الموحد', 'bank' => 'البنك', 'acct_no' => 'رقم الحساب', 'iban' => 'الآيبان', 'acct' => 'اسم الحساب', 'extra_terms' => 'الشروط الإضافية', 'end_notice' => 'مدة الإنذار قبل الإنهاء'] as $k => $lb) if (($old[$k] ?? '') !== $s[$k]) $chg[] = $lb . (($s[$k] === '' && ($old[$k] ?? '') !== '') ? ' (مُسح)' : '');
     foreach (SD_CO_KEYS as $k => [$lb, $_]) if (($old['co'][$k] ?? '') !== ($co[$k] ?? '')) $chg[] = $lb;
+    if (($s['bank_file']['n'] ?? '') !== ($old['bank_file']['n'] ?? '')) $chg[] = 'ملف الحساب البنكي';
     sd_settings_put($s); sg_audit('تعديل بيانات الشركة والحساب', 'الإعدادات', $chg ? 'تغيّر: ' . implode('، ', $chg) : 'بدون تغيير');
     $msg = 'حُفظت بيانات الشركة. تظهر على العروض والعقود الجديدة، والنسخ الصادرة تبقى ببياناتها.';
   }
