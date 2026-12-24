@@ -3,6 +3,7 @@
 // and directors), edit or delete it (its writer or the main admin). Only tasks.json and uploaded files change.
 if (!defined('SIGMA_DATA')) exit;
 $TK_OUT = $TK_OUT ?? null;
+if ($act === 'nt_read' && !sg_previewing()) { require_once __DIR__ . '/../../api/task-lib.php'; $nn = nt_read(sg_me()['id'] ?? '', preg_replace('/[^a-f0-9]/', '', $_POST['nid'] ?? '')); $msg = $nn ? 'تمت قراءة الإشعارات.' : 'لا توجد إشعارات جديدة.'; }
 if (in_array($act, ['tk_add', 'tk_edit', 'tk_st', 'tk_reply', 'tk_del'], true)) {
   require_once __DIR__ . '/../../api/task-lib.php'; require_once __DIR__ . '/../../api/files-lib.php';
   $tkMe = sg_me(); $tkUsers = sg_users(); $tkAll = tk_all(); $tkNow = date('c'); $tkName = $tkMe['name'] ?? $who;
@@ -37,6 +38,8 @@ if (in_array($act, ['tk_add', 'tk_edit', 'tk_st', 'tk_reply', 'tk_del'], true)) 
       if ($due !== '' && $due < date('Y-m-d') && empty($tk['sent']['late'])) $tk['sent']['late'] = date('Y-m-d');
       $tkAll[$tkId] = $tk; tk_put($tkAll);
       $TK_OUT = ['id' => $tkId, 'sent' => []];
+      nt_add($new, 'new', $tk, 'من ' . $tkName . ((($tk['due'] ?? '') !== '') ? ' · موعدها ' . $tk['due'] : ''), $tkMe['id'] ?? '');
+      if ($act === 'tk_edit') nt_add(array_diff((array)$tk['to'], $new), 'edit', $tk, 'عدّلها ' . $tkName, $tkMe['id'] ?? '');
       foreach ($new as $uid) { $u = $tkUsers[$uid]; $TK_OUT['sent'][] = ['name' => $u['name'], 'res' => tk_mail_user($u, $tk, 'new', $tkUsers, $tkName), 'wa' => tk_wa($u, $tk, 'new', $tkUsers)]; }
       sg_audit($act === 'tk_add' ? 'توجيه مهمة' : 'تعديل مهمة', mb_substr($title, 0, 80), 'إلى ' . tk_names($tk, $tkUsers));
       $msg = $act === 'tk_add' ? 'تم توجيه ' . TK_KIND[$kind] . ' إلى ' . tk_names($tk, $tkUsers) . '.' : 'تم حفظ التعديل.';
@@ -51,6 +54,7 @@ if (in_array($act, ['tk_add', 'tk_edit', 'tk_st', 'tk_reply', 'tk_del'], true)) 
       $tk['hist'][] = ['at' => $tkNow, 'by' => $tkName, 'what' => 'غيّر الحالة: ' . TK_ST[$tk['st']][0] . ' ← ' . TK_ST[$st][0]];
       $tk['st'] = $st; $tk['done_at'] = $st === 'done' ? $tkNow : '';
       $tkAll[$tkId] = $tk; tk_put($tkAll);
+      nt_add(array_merge([$tk['by']], (array)$tk['to']), $st === 'done' ? 'done' : 'st', $tk, $tkName . ': ' . TK_ST[$st][0], $tkMe['id'] ?? '');
       if ($st === 'done' && ($tk['by'] ?? '') !== ($tkMe['id'] ?? '')) tk_mail_user($tkUsers[$tk['by']] ?? null, $tk, 'done', $tkUsers, $tkName);
       sg_audit('حالة مهمة', mb_substr($tk['title'], 0, 80), TK_ST[$st][0]);
       $msg = 'تم تغيير الحالة إلى «' . TK_ST[$st][0] . '».';
@@ -62,6 +66,7 @@ if (in_array($act, ['tk_add', 'tk_edit', 'tk_st', 'tk_reply', 'tk_del'], true)) 
     elseif ($text === '' && !$file) $msg = 'اكتب الرد أو أرفق ملفاً.';
     else {
       $tk['replies'][] = ['at' => $tkNow, 'uid' => $tkMe['id'] ?? '', 'by' => $tkName, 'text' => $text] + ($file ? ['file' => $file] : []);
+      nt_add(array_merge([$tk['by']], (array)$tk['to']), 'reply', $tk, $tkName . ': ' . mb_substr($text !== '' ? $text : 'أرفق ملفاً', 0, 120), $tkMe['id'] ?? '');
       $tkAll[$tkId] = $tk; tk_put($tkAll); sg_audit('رد على مهمة', mb_substr($tk['title'], 0, 80), $file ? 'مع ملف' : '');
       $msg = 'تم إضافة الرد.';
     }

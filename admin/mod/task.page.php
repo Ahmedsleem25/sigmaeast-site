@@ -15,10 +15,11 @@ $tkOpen = count(array_filter($tkAll, fn($t) => $t['st'] !== 'done')); $tkLate = 
 $tkToday = count(array_filter($tkAll, fn($t) => $t['st'] !== 'done' && ($t['due'] ?? '') === $today)); $tkWeek = count(array_filter($tkAll, fn($t) => $t['st'] === 'done' && substr($t['done_at'] ?? '', 0, 10) >= date('Y-m-d', strtotime('-6 days'))));
 $tkAct = array_filter($tkUsers, fn($u) => ($u['status'] ?? '') !== 'suspended');
 // a task started from «يحتاج انتباهك اليوم» on the home page: ?p=task&new=1&tt=…&tl=…
-$pre = ['title' => sigma_clean($_GET['tt'] ?? '', 200), 'link' => preg_match('/^\?[A-Za-z0-9=&_:%.#\-]{1,200}$/', (string)($_GET['tl'] ?? '')) ? (string)$_GET['tl'] : '', 'src' => sigma_clean($_GET['ts'] ?? '', 120)];
+if (($tkOne = preg_replace('/[^a-f0-9]/', '', $_GET['t'] ?? '')) !== '' && !sg_previewing()) nt_read($tkMy, '', $tkOne); // opening a task reads its notices
+$pre = ['to' => array_values(array_filter([preg_replace('/[^a-f0-9]/', '', $_GET['to'] ?? '')])), 'title' => sigma_clean($_GET['tt'] ?? '', 200), 'link' => preg_match('/^\?[A-Za-z0-9=&_:%.#\-]{1,200}$/', (string)($_GET['tl'] ?? '')) ? (string)$_GET['tl'] : '', 'src' => sigma_clean($_GET['ts'] ?? '', 120)];
 $tdItems = []; foreach ($todo ?? [] as [$k, $kl, $n, $d, $w, $wc, $u, $b]) $tdItems[] = ['t' => $kl . ': ' . $n . ($d !== '' ? ' · ' . $d : ''), 'l' => $u, 's' => $kl];
 $tkForm = function ($t) use ($hid, $tkAct, $pre, $tdItems) {
-  $isNew = !$t; $t = $t ?: ['kind' => 'task', 'title' => $pre['title'], 'note' => '', 'prio' => 'normal', 'due' => '', 'to' => [], 'link' => $pre['link'], 'src' => $pre['src']];
+  $isNew = !$t; $t = $t ?: ['kind' => 'task', 'title' => $pre['title'], 'note' => '', 'prio' => 'normal', 'due' => '', 'to' => $pre['to'], 'link' => $pre['link'], 'src' => $pre['src']];
   ob_start(); ?>
 <form method="post" class="tkf"><?= $hid($isNew ? 'tk_add' : 'tk_edit') ?><?= $isNew ? '' : '<input type="hidden" name="tid" value="' . e($t['id']) . '">' ?>
 <input type="hidden" name="link" value="<?= e($t['link'] ?? '') ?>"><input type="hidden" name="src" value="<?= e($t['src'] ?? '') ?>">

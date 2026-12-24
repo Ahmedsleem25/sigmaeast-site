@@ -43,11 +43,22 @@ $sends = array_reverse(sigma_read('sends.jsonl'));
 <label>رابط الدعوة (لا ترسله لغير صاحبه)<input readonly value="<?= e($INV_OUT['link']) ?>" dir="ltr" onclick="this.select()"></label></section><?php endif; ?>
 
 <?php if ($editU && $canEd): ?><section class="card"><h2>تعديل <?= e($editU['name']) ?></h2><?= $uform($editU) ?></section><?php endif; ?>
+<?php if ($editU): // this employee's tasks on their own page (Ahmed, 24 Dec 2026: «لماذا صفحه المهم الجديده منفصله عن صفحته بالصلحيات»)
+ $uT = array_filter(tk_all(), fn($t) => in_array($editU['id'], (array)($t['to'] ?? []), true));
+ uasort($uT, fn($a, $b) => [$a['st'] === 'done', !tk_late($a, $today), $a['due'] ?: '9999'] <=> [$b['st'] === 'done', !tk_late($b, $today), $b['due'] ?: '9999']);
+ $uO = count(array_filter($uT, fn($t) => $t['st'] !== 'done')); $uL = count(array_filter($uT, fn($t) => tk_late($t, $today))); $uD = count($uT) - $uO; ?>
+<section class="card" id="utasks"><h2>مهام <?= e($editU['name']) ?> <span class="mu"><?= $uO ?> مفتوحة · <?= $uL ?> متأخرة · <?= $uD ?> منتهية</span></h2>
+<?php if (tk_director(sg_me()) && !sg_previewing()): ?><p class="acts" style="margin:0 0 10px"><a class="btn sm" href="?p=task&amp;new=1&amp;to=<?= e($editU['id']) ?>#tkadd">توجيه مهمة له</a></p><?php endif; ?>
+<?php if (!$uT): ?><p class="mu" style="margin:0">لا توجد مهام موجّهة إليه بعد.</p>
+<?php else: ?><div class="tbl"><table><thead><tr><th>المهمة</th><th>الأولوية</th><th>الموعد</th><th>الحالة</th><th></th></tr></thead><tbody>
+<?php foreach ($uT as $t): $lt = tk_late($t, $today); echo '<tr><td><b>' . e($t['title']) . '</b><span class="l2">من ' . e($t['by_name'] ?? '') . '</span></td><td><span class="pill ' . (TK_PRIO[$t['prio']][1] ?? '') . '">' . (TK_PRIO[$t['prio']][0] ?? 'عادي') . '</span></td><td>' . (($t['due'] ?? '') !== '' ? ard($t['due']) : '<span class="mu">بدون موعد</span>') . '</td><td><span class="pill ' . ($lt ? 'dg' : (TK_ST[$t['st']][1] ?? '')) . '">' . ($lt ? 'متأخرة' : TK_ST[$t['st']][0]) . '</span></td><td class="act"><a class="btn s sm" href="?p=task&amp;t=' . e($t['id']) . '#t-' . e($t['id']) . '">فتح</a></td></tr>'; endforeach; ?>
+</tbody></table></div><?php endif; ?></section><?php endif; ?>
 
 <section class="card"><h2>المستخدمون <span class="mu num"><?= count($users) ?></span></h2>
 <div class="tbl"><table><thead><tr><th>المستخدم</th><th>الدخول (جوال / إيميل)</th><th>الدور والمسمى</th><th>الحالة</th><th></th></tr></thead><tbody>
 <?php foreach ($users as $u): $me = $u['id'] === (sg_me()['id'] ?? ''); ?>
-<tr><td><b><?= e($u['name']) ?></b><?= $me ? ' <span class="pill plain">أنت</span>' : '' ?><span class="l2">أُضيف <?= ard(substr($u['created'] ?? '', 0, 10)) ?><?= !empty($u['by']) ? ' · بواسطة ' . e($u['by']) : '' ?></span></td>
+<?php $uOpen = count(array_filter($tkAllU ??= tk_all(), fn($t) => $t['st'] !== 'done' && in_array($u['id'], (array)($t['to'] ?? []), true))); ?>
+<tr><td><b><?= e($u['name']) ?></b><?= $me ? ' <span class="pill plain">أنت</span>' : '' ?><?= $uOpen ? ' <a class="pill wr" href="?p=usr&amp;u=' . e($u['id']) . '#utasks">مهام مفتوحة: ' . $uOpen . '</a>' : '' ?><span class="l2">أُضيف <?= ard(substr($u['created'] ?? '', 0, 10)) ?><?= !empty($u['by']) ? ' · بواسطة ' . e($u['by']) : '' ?></span></td>
 <td><?= $u['method'] === 'phone' ? 'جوال' : 'إيميل' ?><span class="l2 en"><?= e($u['method'] === 'phone' ? $u['phone'] : $u['email']) ?></span></td>
 <td><?= e(SG_ROLES[$u['role']] ?? $u['role']) ?><?= tk_title($u) !== '' ? '<span class="l2">' . e(tk_title($u)) . '</span>' : '' ?></td>
 <td><span class="pill <?= $ST_P[$u['status']] ?? '' ?>"><?= e(SG_ST[$u['status']] ?? $u['status']) ?></span><?php if (!empty($u['inv']['exp']) && $u['inv']['exp'] < time()) echo '<span class="l2">الدعوة انتهت</span>'; ?></td>

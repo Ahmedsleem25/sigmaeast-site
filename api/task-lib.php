@@ -50,9 +50,30 @@ function tk_tick() {
   $today = date('Y-m-d'); $tom = date('Y-m-d', strtotime('+1 day')); $d = tk_all(); $users = function_exists('sg_users') ? sg_users() : sigma_json('users.json'); $n = 0;
   foreach ($d as $id => $t) {
     if (($t['st'] ?? '') === 'done' || ($t['due'] ?? '') === '') continue;
-    if ($t['due'] === $tom && empty($t['sent']['pre'])) { foreach ((array)$t['to'] as $uid) tk_mail_user($users[$uid] ?? null, $t, 'pre', $users, 'تذكير تلقائي'); $d[$id]['sent']['pre'] = $today; $n++; }
-    if ($t['due'] < $today && empty($t['sent']['late'])) { tk_mail_user($users[$t['by']] ?? null, $t, 'late', $users, 'تنبيه تلقائي'); $d[$id]['sent']['late'] = $today; $n++; }
+    if ($t['due'] === $tom && empty($t['sent']['pre'])) { foreach ((array)$t['to'] as $uid) tk_mail_user($users[$uid] ?? null, $t, 'pre', $users, 'تذكير تلقائي'); nt_add($t['to'], 'pre', $t, 'موعدها غداً'); $d[$id]['sent']['pre'] = $today; $n++; }
+    if ($t['due'] < $today && empty($t['sent']['late'])) { tk_mail_user($users[$t['by']] ?? null, $t, 'late', $users, 'تنبيه تلقائي'); nt_add(array_merge([$t['by']], (array)$t['to']), 'late', $t, 'فات موعدها ' . $t['due']); $d[$id]['sent']['late'] = $today; $n++; }
   }
   if ($n) tk_put($d);
   flock($lk, LOCK_UN); fclose($lk); return $n;
+}
+
+// Personal notifications («إشعاراتي», Ahmed, 24 Dec 2026: «لكل موظف يكون في اشعارات خاصه بيه»): each user's own list, shown under the bell.
+// notifs.json: user id => newest first, at most NT_MAX each. Read marks are the user's own. Nothing else is written.
+const NT_FILE = 'notifs.json'; const NT_MAX = 100;
+const NT_KIND = ['new' => 'مهمة جديدة', 'reply' => 'رد على مهمة', 'st' => 'تغيّرت حالة مهمة', 'pre' => 'تذكير بموعد', 'late' => 'مهمة متأخرة', 'done' => 'مهمة منتهية', 'edit' => 'تعديل مهمة'];
+function nt_all() { $d = sigma_json(NT_FILE); return is_array($d) ? $d : []; }
+// one notice to each user in $uids (the person who did the act is left out); $t the task it is about
+function nt_add($uids, $kind, $t, $line, $skip = '') {
+  $uids = array_values(array_unique(array_filter((array)$uids, fn($u) => $u !== '' && $u !== $skip))); if (!$uids) return;
+  $d = nt_all(); $now = date('c');
+  foreach ($uids as $u) { $L = (array)($d[$u] ?? []); array_unshift($L, ['id' => bin2hex(random_bytes(5)), 'at' => $now, 'k' => $kind, 'tid' => $t['id'], 'title' => mb_substr($t['title'], 0, 160), 'line' => mb_substr($line, 0, 200), 'read' => 0]); $d[$u] = array_slice($L, 0, NT_MAX); }
+  sigma_json_put(NT_FILE, $d);
+}
+function nt_mine($uid) { return (array)(nt_all()[$uid] ?? []); }
+function nt_unread($uid) { return count(array_filter(nt_mine($uid), fn($n) => empty($n['read']))); }
+// mark read: one notice, all of one task's notices, or all
+function nt_read($uid, $id = '', $tid = '') {
+  $d = nt_all(); if (empty($d[$uid])) return 0; $n = 0;
+  foreach ($d[$uid] as &$x) if (empty($x['read']) && ($id === '' && $tid === '' || $x['id'] === $id || ($tid !== '' && $x['tid'] === $tid))) { $x['read'] = 1; $n++; } unset($x);
+  if ($n) sigma_json_put(NT_FILE, $d); return $n;
 }

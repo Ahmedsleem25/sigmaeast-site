@@ -329,6 +329,7 @@ $NAV = [ // key => [label, icon, required permission, group]; groups follow Ahme
   'usr' => ['المستخدمون والصلاحيات', 'M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 20c1-4 4-6 7-6s6 2 7 6M19 8v4M17 10h4', 'usr', 'الإعدادات'],
   'log' => ['سجل النشاط', 'M4 6h16M4 12h16M4 18h10', 'usr', 'الإعدادات'],
   'acc' => ['الدخول والأمان', 'M6 11V8a6 6 0 0 1 12 0v3M5 11h14v10H5zM12 15v2', 'admin', 'الإعدادات'],
+  'notif' => ['إشعاراتي', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', 'any', ''],
   'find' => ['البحث', 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 'any', '']];
 // hide pages that are not built yet, and pages the user may not see (the server refuses them too)
 foreach ($NAV as $k => $n) if (!in_array($k, ['home', 'req', 'pay', 'co', 'vis', 'rates', 'acc', 'find'], true) && !is_file(__DIR__ . "/mod/$k.page.php")) unset($NAV[$k]);
@@ -461,6 +462,12 @@ a.tile:hover{border-color:var(--ln2)}a.tile:focus-visible{outline:3px solid #fbe
 .gs{flex:1;max-width:620px}.gs label{display:flex;align-items:center;gap:8px;border:1px solid var(--ln2);border-radius:10px;padding:0 12px;background:var(--sf2);color:var(--mu)}
 .gs input{border:0;background:transparent;font:inherit;flex:1;min-height:38px;padding:0;outline:0;color:var(--ink)}.gs label:focus-within{border-color:var(--navy2);box-shadow:0 0 0 3px #1d3a6626}
 .bell{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;color:var(--navy);border:1px solid var(--ln);background:var(--sf)}.bell:hover{border-color:var(--ln2)}
+.bellw{position:relative}.bellw>summary{list-style:none;cursor:pointer}.bellw>summary::-webkit-details-marker{display:none}
+.bellm{position:absolute;top:46px;inset-inline-end:0;width:min(360px,88vw);background:var(--sf);border:1px solid var(--ln);border-radius:14px;box-shadow:0 12px 32px rgba(14,27,42,.16);z-index:60;overflow:hidden}
+.bellh{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 14px;border-bottom:1px solid var(--ln)}.bellh form{margin:0}.bell0{margin:0;padding:14px}
+.belll{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto}.belll li+li{border-top:1px solid var(--ln)}.belll a{display:flex;flex-direction:column;gap:2px;padding:10px 14px;color:inherit;text-decoration:none}.belll a:hover{background:var(--sf2)}
+.belll small{color:var(--mu);font-size:12px}.belll b{font-weight:500}.belll li.un b{font-weight:700}.belll li.un{background:color-mix(in srgb,var(--brand) 7%,transparent)}.belll span{font-size:13px;color:var(--mu)}
+.bellf{display:flex;justify-content:space-between;gap:8px;padding:10px 14px;border-top:1px solid var(--ln);font-size:13px}
 .bell b{position:absolute;top:-6px;inset-inline-end:-6px;background:var(--brand);color:#fff;font:600 11px/18px "IBM Plex Sans";min-width:18px;height:18px;border-radius:9px;padding:0 5px;text-align:center}.bell.dg b{background:var(--dg)}
 .fab{position:fixed;bottom:22px;inset-inline-start:22px;z-index:20}.fab summary{list-style:none;display:flex;align-items:center;gap:8px;background:var(--brand);color:#fff;padding:12px 18px;border-radius:999px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px #0f234033}
 .fab summary::-webkit-details-marker{display:none}.fab[open] summary{background:var(--navy)}.fabm{position:absolute;bottom:56px;inset-inline-start:0;background:var(--sf);border:1px solid var(--ln);border-radius:12px;box-shadow:0 8px 24px #0f234026;min-width:230px;padding:6px}
@@ -741,7 +748,7 @@ if (!$auth): ?>
 <aside class="side" id="side" aria-label="القائمة">
  <div class="brand"><img src="../logo-lg.webp" alt="سجما المعمارية للمقاولات العامة" width="694" height="408"><small>لوحة الإدارة</small></div>
  <nav class="nav" aria-label="القائمة الرئيسية"><?php // seven sections; the open one is the current page's, and hovering or focusing a section opens its pages
- $nvG = []; foreach ($NAV as $k => $n) if ($k !== 'find' && $k !== 'sales') $nvG[$n[3]][$k] = $n; $nvI = 0;
+ $nvG = []; foreach ($NAV as $k => $n) if (!in_array($k, ['find', 'sales', 'notif'], true)) $nvG[$n[3]][$k] = $n; $nvI = 0;
  $nvA = function ($k, $l, $d) use ($page, $lateC, $expiring) { return '<a href="' . ($k === 'home' ? './' : ($k === 'rates' ? '?rates=1' : '?p=' . $k)) . '"' . ($k === $page ? ' aria-current="page"' : '') . '>' . ico($d, 18) . '<span>' . $l . '</span>' . ($k === 'pay' && $lateC ? '<span class="cnt" title="عملاء متأخرون">' . count($lateC) . '</span>' : '') . ($k === 'co' && $expiring ? '<span class="cnt wr" title="مستندات تنتهي خلال 30 يوماً">' . count($expiring) . '</span>' : '') . '</a>'; };
  $nvIco = ['العمل' => 'M4 7h16v13H4zM9 7V4h6v3', 'التشغيل' => 'M3 17h18M5 17l2-6h8l3 3v3M7 18.5a1.5 1.5 0 1 0 0-.01M17 18.5a1.5 1.5 0 1 0 0-.01', 'الحسابات' => 'M4 20h16M6 16V10M11 16V6M16 16v-4', 'العملاء والفريق' => 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c.7-3.5 3-5 6-5s5.3 1.5 6 5M17 11a2.5 2.5 0 1 0 0-5M21 20c-.4-2.5-1.8-4-4-4.5', 'التقارير' => 'M4 4h16v16H4zM8 15v-3M12 15V9M16 15v-5', 'الإعدادات' => 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 12l2-1-2-4-2 .5-1.5-1L15 4h-6l-.5 2.5-1.5 1L5 7l-2 4 2 1v0l-2 1 2 4 2-.5 1.5 1L9 20h6l.5-2.5 1.5-1 2 .5 2-4z'];
  foreach ($nvG as $g => $items) {
@@ -768,7 +775,7 @@ if (!$auth): ?>
 document.querySelectorAll('.ngh').forEach(b=>{const g=b.parentNode,k=key(b);if(g.querySelector('[aria-current]'))g.classList.add('cur');if(k in M&&!g.classList.contains('cur')){g.classList.toggle('on',!!M[k]);b.setAttribute('aria-expanded',!!M[k])}
  b.addEventListener('click',()=>{const o=!g.classList.contains('on');g.classList.toggle('on',o);b.setAttribute('aria-expanded',o);M[k]=o?1:0;try{localStorage.setItem('sg-nav',JSON.stringify(M))}catch(e){}})})})();</script>
  <div class="side-f">
-  <div class="who"><span class="av"><?= e(mb_substr(sg_me()['name'] ?? $who, 0, 1)) ?></span><span><?= e(SG_ROLES[sg_me()['role'] ?? ''] ?? 'داخل باسم') ?><b><?= e(sg_me()['name'] ?? $who) ?></b></span></div>
+  <div class="who"><span class="av"><?= e(mb_substr(sg_me()['name'] ?? $who, 0, 1)) ?></span><span><?= e((function_exists('tk_title') ? tk_title(sg_me() ?? []) : '') ?: (SG_ROLES[sg_me()['role'] ?? ''] ?? 'داخل باسم')) ?><b><?= e(sg_me()['name'] ?? $who) ?></b></span></div>
   <form method="post"><?= $hid('logout') ?><button>تسجيل الخروج</button></form>
   <?= $wkd ?>
  </div>
@@ -777,7 +784,12 @@ document.querySelectorAll('.ngh').forEach(b=>{const g=b.parentNode,k=key(b);if(g
 <?php if ($NAV): $tdN = count($todo); $tdD = count(array_filter($todo, fn($t) => $t[0] === 'dg'));
  $fab = array_filter(['req' => [can('req'), '?p=req#add', 'طلب أو عرض سعر جديد'], 'pay' => [can('pay'), '?p=pay&f=open', 'تسجيل دفعة من عميل'], 'ts' => [can('ts'), '?p=ts', 'تايم شيت اليوم'], 'led' => [sg_is_admin(), '?p=led#mv', 'حركة حساب أو عهدة'], 'lg' => [sg_is_admin(), '?p=lg#addp', 'دفعة أو عقد يدوي'], 'eq' => [can('eq'), '?p=eq', 'حالة معدة']], fn($x) => $x[0]); ?>
 <div class="gbar"><button type="button" class="navb" id="navb" aria-controls="side" aria-expanded="false" title="القائمة"><?= ico('M4 6h16M4 12h16M4 18h16', 20) ?><span class="sr">فتح القائمة</span></button><form class="gs" role="search" method="get" action="./"><input type="hidden" name="p" value="find"><label><span class="sr">ابحث في الأدمن</span><?= ico('M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-5-5', 17) ?><input type="search" name="s" value="<?= e($page === 'find' ? (string)($_GET['s'] ?? '') : '') ?>" placeholder="ابحث باسم عميل، رقم جوال، رقم عقد أو فاتورة، أو كود معدة" maxlength="80" autocomplete="off"></label></form>
- <a class="bell<?= $tdD ? ' dg' : '' ?>" href="./#todo" title="التنبيهات"><?= ico('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', 19) ?><span class="sr">التنبيهات</span><?= $tdN ? '<b class="num">' . $tdN . '</b>' : '' ?></a>
+ <?php // the bell: this user's own notifications first (Ahmed, 24 Dec 2026: «لكل موظف يكون في اشعارات خاصه بيه»), then today's list
+ $ntMe = sg_me()['id'] ?? ''; $ntL = $ntMe !== '' ? array_slice(nt_mine($ntMe), 0, 8) : []; $ntU = $ntMe !== '' ? nt_unread($ntMe) : 0; ?>
+ <details class="bellw"><summary class="bell<?= $ntU || $tdD ? ' dg' : '' ?>" title="الإشعارات"><?= ico('M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0', 19) ?><span class="sr">الإشعارات</span><?= $ntU ? '<b class="num">' . $ntU . '</b>' : ($tdN ? '<b class="num">' . $tdN . '</b>' : '') ?></summary>
+ <div class="bellm"><div class="bellh"><b>إشعاراتي</b><?php if ($ntU && !sg_previewing()): ?><form method="post"><?= $hid('nt_read') ?><button class="gh sm">تمت قراءة الكل</button></form><?php endif; ?></div>
+ <?php if (!$ntL) echo '<p class="mu bell0">لا توجد إشعارات خاصة بك بعد.</p>'; else { echo '<ul class="belll">'; foreach ($ntL as $nx) echo '<li' . (empty($nx['read']) ? ' class="un"' : '') . '><a href="?p=task&amp;t=' . e($nx['tid']) . '#t-' . e($nx['tid']) . '"><small>' . e(NT_KIND[$nx['k']] ?? 'إشعار') . ' · ' . ard(date('Y-m-d', strtotime($nx['at']))) . ' · <span class="num" dir="ltr">' . e(date('H:i', strtotime($nx['at']))) . '</span></small><b>' . e($nx['title']) . '</b><span>' . e($nx['line']) . '</span></a></li>'; echo '</ul>'; } ?>
+ <div class="bellf"><a href="?p=notif">كل إشعاراتي</a><a href="./#todo">يحتاج انتباهك اليوم<?= $tdN ? ' (<span class="num">' . $tdN . '</span>)' : '' ?></a></div></div></details>
  <button type="button" class="thm" id="thm" title="الوضع الليلي / النهاري" aria-label="تبديل الوضع الليلي والنهاري"><span class="i-moon"><?= ico('M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10z', 18) ?></span><span class="i-sun"><?= ico('M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4l-1.4 1.4M19.8 4.2l-1.4 1.4M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10z', 18) ?></span></button>
  <script>document.getElementById('thm').onclick=()=>{const r=document.documentElement,t=r.dataset.theme==='dark'?'light':'dark';r.dataset.theme=t;try{localStorage.setItem('sg-theme',t)}catch(e){}};</script></div>
 <div class="navx" id="navx" hidden></div>
