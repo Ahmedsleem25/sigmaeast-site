@@ -138,7 +138,7 @@ function qa_cus_fetch($key) {
     $city = trim((string)qa_f($b, ['billing_city', 'city'], (string)qa_f($c, ['city', 'billing_city'])));
     $addr = trim(implode('، ', array_filter([trim((string)qa_f($b, ['billing_address', 'address', 'street'])), ($bn = trim((string)qa_f($b, ['building_number']))) !== '' ? 'مبنى ' . $bn : '', trim((string)qa_f($b, ['billing_state', 'district'])), ($z = trim((string)qa_f($b, ['billing_zip', 'zip']))) !== '' ? 'الرمز البريدي ' . $z : ''])));
     $out[$code] = ['name' => trim((string)qa_f($c, ['name', 'organization'])), 'phone' => $ph !== '' ? sigma_phone_wa($ph) : '', 'email' => strtolower(trim((string)qa_f($c, ['email']))),
-      'vat' => preg_match('/^3\d{13}3$/', $vat) ? $vat : '', 'cr' => preg_match('/^\d{10}$/', $cr) ? $cr : '', 'city' => sigma_clean($city, 60), 'address' => sigma_clean($addr, 200)]; }
+      'vat' => preg_match('/^3\d{13}3$/', $vat) ? $vat : '', 'cr' => preg_match('/^\d{10}$/', $cr) ? $cr : '', 'city' => sigma_clean($city, 60), 'address' => sigma_clean($addr, 300)]; }
   return [$out, ''];
 }
 // the same value written two ways counts as the same: phones by their last 9 digits, the rest without spaces and case

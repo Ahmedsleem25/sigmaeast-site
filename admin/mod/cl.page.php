@@ -25,7 +25,7 @@ $clForm = function ($c, $isNew, $wqc = null) use ($hid, $users, $isAdmin, $cEd) 
  <label>الرقم الضريبي<input name="vat" dir="ltr" inputmode="numeric" maxlength="15" value="<?= e($c['vat']) ?>"></label>
  <label>العنوان الوطني المختصر<input name="nat" dir="ltr" maxlength="8" placeholder="ABCD1234" value="<?= e($c['nat']) ?>"></label>
  <label>المدينة<input name="city" maxlength="80" value="<?= e($c['city']) ?>"></label>
- <label class="w2">العنوان<input name="address" maxlength="200" value="<?= e($c['address']) ?>"></label>
+ <label class="w2">العنوان<input name="address" maxlength="300" value="<?= e($c['address']) ?>"></label>
  <label>مسؤول التواصل<input name="cname" maxlength="80" value="<?= e($c['cname']) ?>"></label>
  <label>صفته<input name="crole" maxlength="60" value="<?= e($c['crole']) ?>"></label>
  <label>جوال المسؤول<input name="phone" dir="ltr" inputmode="tel" value="<?= e($c['phone'] ? '0' . substr($c['phone'], 3) : '') ?>"></label>
